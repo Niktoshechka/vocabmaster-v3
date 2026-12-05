@@ -1,0 +1,2030 @@
+// app.js — VocabMaster v3
+// Поддержка больших баз (5000–10000+ слов): пагинация словаря, debounce поиска,
+// безопасный вывод, миграция данных, настройки озвучки, подсветка активной статьи,
+// дозагрузка JSON без потери прогресса, пайплайн большой тренировки (5 слов) и умные выборки.
+
+// ==========================================
+// 0. ХЕЛПЕРЫ
+// ==========================================
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+const CATEGORY_LABELS = {
+    noun: 'Noun',
+    verb: 'Verb',
+    adjective: 'Adjective',
+    adj: 'Adjective',
+    adverb: 'Adverb',
+    adv: 'Adverb',
+    collocation: 'Collocation',
+    idiom: 'Idiom',
+    ielts: 'IELTS',
+    custom: 'Своё слово'
+};
+
+const FREQ_LABELS = {
+    1: '🔥 Top-50 (База)',
+    2: '⭐ Средняя частота',
+    3: '🎓 Продвинутый (C1–C2)'
+};
+
+function esc(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function normText(s) {
+    return String(s ?? '').trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+}
+
+function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function clone(x) {
+    return JSON.parse(JSON.stringify(x));
+}
+
+function debounce(fn, delay = 200) {
+    let timer = null;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+    };
+}
+
+function showToast(message, type = 'info') {
+    const box = document.getElementById('toast-container');
+    if (!box) return;
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    box.appendChild(el);
+    setTimeout(() => el.classList.add('hide'), 2800);
+    setTimeout(() => el.remove(), 3300);
+}
+
+// ==========================================
+// 1. ЗАГРУЗКА И СОХРАНЕНИЕ ДАННЫХ (с защитой)
+// ==========================================
+function readStored(key) {
+    let raw = null;
+    try {
+        raw = localStorage.getItem(key);
+    } catch (e) {
+        return null;
+    }
+    if (raw === null) return null;
+    try {
+        return JSON.parse(raw);
+    } catch (e) {
+        try { localStorage.setItem(`${key}_corrupt_backup`, raw); } catch (_) { /* ignore */ }
+        console.warn(`Повреждённые данные в ${key}`, e);
+        return null;
+    }
+}
+
+function readList(key) {
+    const v = readStored(key);
+    return Array.isArray(v) ? v : null;
+}
+
+function safeId(id, prefix) {
+    if (typeof id === 'string' && /^[\w-]+$/.test(id)) return id;
+    return `${prefix}${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
+
+function inferCategoryFromId(id, rawCategory) {
+    if (CATEGORY_LABELS[rawCategory]) return rawCategory;
+    if (typeof id === 'string') {
+        if (/^adj_/i.test(id)) return 'adj';
+        if (/^adv_/i.test(id)) return 'adv';
+        if (/^verb_/i.test(id)) return 'verb';
+        if (/^noun_/i.test(id)) return 'noun';
+    }
+    return 'noun';
+}
+
+function normalizeWord(w) {
+    if (!w || typeof w.word !== 'string' || !w.word.trim()) return null;
+    const status = Number(w.status);
+    const id = safeId(w.id, 'w_');
+    let examples = [];
+    if (Array.isArray(w.examples)) {
+        examples = w.examples
+            .filter(ex => ex && typeof ex.en === 'string' && ex.en.trim())
+            .map(ex => ({ en: ex.en, ru: typeof ex.ru === 'string' ? ex.ru : '' }));
+    } else if (typeof w.example === 'string' && w.example.trim()) {
+        examples = [{ en: w.example, ru: '' }];
+    }
+    return {
+        ...w,
+        id,
+        word: w.word.trim(),
+        transcription: typeof w.transcription === 'string' ? w.transcription : '',
+        translation: typeof w.translation === 'string' ? w.translation : '',
+        level: LEVELS.includes(w.level) ? w.level : 'B1',
+        category: inferCategoryFromId(id, w.category),
+        status: [0, 1, 2, 3].includes(status) ? status : 0,
+        lastReviewed: typeof w.lastReviewed === 'number' ? w.lastReviewed : 0,
+        forgotten: Boolean(w.forgotten),
+        examples,
+        family: Array.isArray(w.family)
+            ? w.family
+                .filter(f => f && typeof f.word === 'string')
+                .map(f => ({ word: f.word, pos: String(f.pos || ''), translation: String(f.translation || '') }))
+            : []
+    };
+}
+
+function normalizeArticle(a) {
+    if (!a || typeof a.title !== 'string' || typeof a.content !== 'string' || !a.content.trim()) return null;
+    return {
+        ...a,
+        id: safeId(a.id, 'art_'),
+        title: a.title,
+        level: LEVELS.includes(a.level) ? a.level : 'B1',
+        category: typeof a.category === 'string' ? a.category : 'Text',
+        content: a.content
+    };
+}
+
+function normalizeVerb(v) {
+    if (!v || typeof v.v1 !== 'string' || typeof v.v2 !== 'string' || typeof v.v3 !== 'string') return null;
+    const freq = Number(v.freq);
+    return {
+        ...v,
+        id: safeId(v.id, 'iv_'),
+        v1: v.v1.toLowerCase(),
+        ru: typeof v.ru === 'string' ? v.ru : '',
+        freq: [1, 2, 3].includes(freq) ? freq : 2,
+        status: Number(v.status) === 1 ? 1 : 0
+    };
+}
+
+function normalizeList(list, fn) {
+    const seen = new Set();
+    return list.map(fn).filter(Boolean).map(item => {
+        if (seen.has(item.id)) item.id = safeId(null, `${String(item.id).split('_')[0]}_`);
+        seen.add(item.id);
+        return item;
+    });
+}
+
+// Синхронизирует категории у слов из стартовой базы и добавляет отсутствующие слова
+function syncAndMergeWords(userList, starterList) {
+    const starterById = new Map(starterList.map(i => [i.id, i]));
+    // Слово без id-совпадения сопоставляем со стартовой базой только если в ней оно одно:
+    // у слов с несколькими значениями (fly A1 / fly C1, flat noun / adj) иначе перепутаем записи
+    const wordCount = new Map();
+    starterList.forEach(i => {
+        const k = i.word.toLowerCase();
+        wordCount.set(k, (wordCount.get(k) || 0) + 1);
+    });
+    const starterByWord = new Map(starterList
+        .filter(i => wordCount.get(i.word.toLowerCase()) === 1)
+        .map(i => [i.word.toLowerCase(), i]));
+
+    const updatedUserList = userList.map(item => {
+        const byId = starterById.get(item.id);
+        const match = byId || starterByWord.get(item.word.toLowerCase());
+        if (!match) return item;
+        const next = { ...item };
+        if (item.category !== match.category) next.category = match.category;
+        // по id уровень берём из стартовой базы (исправления уровней по WFF)
+        if (byId && item.level !== match.level) next.level = match.level;
+        return next;
+    });
+
+    // Дубль = то же слово, та же часть речи и тот же уровень (разные значения на разных уровнях допустимы)
+    const dupKey = i => `${i.word.toLowerCase()}|${i.category}|${i.level}`;
+    const haveIds = new Set(updatedUserList.map(i => i.id));
+    const haveKeys = new Set(updatedUserList.map(dupKey));
+    const toAdd = starterList.filter(i => {
+        const key = dupKey(i);
+        if (haveIds.has(i.id) || haveKeys.has(key)) return false;
+        haveIds.add(i.id);
+        haveKeys.add(key);
+        return true;
+    });
+
+    return updatedUserList.concat(toAdd);
+}
+
+function mergeMissing(userList, starterList) {
+    const have = new Set(userList.map(i => i.id));
+    return userList.concat(starterList.filter(i => !have.has(i.id)));
+}
+
+let words = [];
+let articles = [];
+let irregularVerbs = [];
+let translationCache = {};
+let settings = { accent: 'en-US', rate: 0.92, voiceURI: '', sound: true, volume: 0.6, vibrate: true };
+
+// Свои слова и наборы (хранятся отдельно от базы: vm_user_words, vm_user_sets)
+let userWords = [];
+let userSets = [];
+
+function allWords() {
+    return userWords.length ? words.concat(userWords) : words;
+}
+
+function findWordById(id) {
+    return words.find(w => w.id === id) || userWords.find(w => w.id === id) || null;
+}
+
+function normalizeUserWord(w) {
+    const base = normalizeWord(w);
+    if (!base) return null;
+    const noLevel = !w.level || w.level === 'none';
+    return {
+        ...base,
+        custom: true,
+        level: noLevel ? 'none' : base.level,
+        category: (w && CATEGORY_LABELS[w.category]) ? w.category : 'custom'
+    };
+}
+
+function normalizeUserSet(s) {
+    if (!s || typeof s.name !== 'string' || !s.name.trim()) return null;
+    return {
+        id: safeId(s.id, 'set_'),
+        name: s.name.trim(),
+        wordIds: Array.isArray(s.wordIds) ? s.wordIds.filter(x => typeof x === 'string') : []
+    };
+}
+
+function saveData() {
+    try {
+        localStorage.setItem('vm_user_words', JSON.stringify(userWords));
+        localStorage.setItem('vm_user_sets', JSON.stringify(userSets));
+        localStorage.setItem('vm_words', JSON.stringify(words));
+        localStorage.setItem('vm_articles', JSON.stringify(articles));
+        localStorage.setItem('vm_verbs', JSON.stringify(irregularVerbs));
+        localStorage.setItem('vm_trans_cache', JSON.stringify(translationCache));
+        return true;
+    } catch (e) {
+        showToast('Не удалось сохранить данные: хранилище браузера недоступно или переполнено.', 'error');
+        return false;
+    }
+}
+
+function saveSettings() {
+    try {
+        localStorage.setItem('vm_settings', JSON.stringify(settings));
+    } catch (e) { /* ignore */ }
+}
+
+function initData() {
+    const baseWords = Array.isArray(window.INITIAL_WORDS) ? window.INITIAL_WORDS : INITIAL_WORDS;
+    const baseArticles = Array.isArray(window.INITIAL_ARTICLES) ? window.INITIAL_ARTICLES : INITIAL_ARTICLES;
+    const baseVerbs = Array.isArray(window.IRREGULAR_VERBS) ? window.IRREGULAR_VERBS : IRREGULAR_VERBS;
+
+    const normalizedStarterWords = normalizeList(clone(baseWords), normalizeWord);
+    words = normalizeList(readList('vm_words') ?? clone(baseWords), normalizeWord);
+    articles = normalizeList(readList('vm_articles') ?? clone(baseArticles), normalizeArticle);
+    irregularVerbs = normalizeList(readList('vm_verbs') ?? clone(baseVerbs), normalizeVerb);
+    userWords = normalizeList(readList('vm_user_words') ?? [], normalizeUserWord);
+    userSets = normalizeList(readList('vm_user_sets') ?? [], normalizeUserSet);
+
+    const cache = readStored('vm_trans_cache');
+    translationCache = (cache && typeof cache === 'object' && !Array.isArray(cache)) ? cache : {};
+
+    let storedVersion = 0;
+    try { storedVersion = Number(localStorage.getItem('vm_data_version')) || 0; } catch (e) { /* ignore */ }
+
+    // Подтягиваем новые слова и статьи как при росте DATA_VERSION, так и при подключении новых файлов
+    if (storedVersion < DATA_VERSION || words.length < normalizedStarterWords.length || articles.length < baseArticles.length) {
+        words = syncAndMergeWords(words, normalizedStarterWords);
+        articles = mergeMissing(articles, normalizeList(clone(baseArticles), normalizeArticle));
+        irregularVerbs = mergeMissing(irregularVerbs, normalizeList(clone(baseVerbs), normalizeVerb));
+        try { localStorage.setItem('vm_data_version', String(DATA_VERSION)); } catch (e) { /* ignore */ }
+    }
+    saveData();
+}
+
+function initSettings() {
+    const s = readStored('vm_settings') || {};
+    settings = {
+        accent: s.accent === 'en-GB' ? 'en-GB' : 'en-US',
+        rate: (typeof s.rate === 'number' && s.rate >= 0.5 && s.rate <= 1.3) ? s.rate : 0.92,
+        voiceURI: typeof s.voiceURI === 'string' ? s.voiceURI : '',
+        sound: s.sound !== false,
+        volume: (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) ? s.volume : 0.6,
+        vibrate: s.vibrate !== false
+    };
+}
+
+// ==========================================
+// 2. ОЗВУЧКА (Web Speech API)
+// ==========================================
+let availableVoices = [];
+
+function normLang(l) {
+    return String(l || '').replace('_', '-').toLowerCase();
+}
+
+function voicesForAccent() {
+    return availableVoices.filter(v => normLang(v.lang) === settings.accent.toLowerCase());
+}
+
+function pickVoice() {
+    return voicesForAccent().find(v => v.voiceURI === settings.voiceURI) || null;
+}
+
+function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    availableVoices = window.speechSynthesis.getVoices().filter(v => normLang(v.lang).startsWith('en'));
+    renderVoiceOptions();
+}
+
+function renderVoiceOptions() {
+    const sel = document.getElementById('voice-select');
+    if (!sel) return;
+    const list = voicesForAccent();
+    sel.innerHTML = '<option value="">Авто (голос по умолчанию)</option>' +
+        list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join('');
+    sel.value = list.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
+}
+
+function speakText(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = settings.accent;
+    utterance.rate = settings.rate;
+    const voice = pickVoice();
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+}
+
+function updateBackupInfo() {
+    const el = document.getElementById('backup-info');
+    if (!el) return;
+    let iso = null;
+    try { iso = localStorage.getItem('vm_last_backup'); } catch (e) { /* ignore */ }
+    el.textContent = iso
+        ? `Последний бэкап: ${new Date(iso).toLocaleDateString('ru-RU')}`
+        : 'Бэкап ещё не скачивался. Скачайте его на вкладке «База / Импорт».';
+}
+
+function openSettings() {
+    updateBackupInfo();
+    if (typeof refreshLevelSettings === 'function') refreshLevelSettings();
+    document.getElementById('rate-range').value = settings.rate;
+    document.getElementById('rate-value').textContent = `${settings.rate.toFixed(2)}×`;
+    renderVoiceOptions();
+    document.getElementById('settings-modal').classList.remove('hidden');
+}
+
+function closeSettings() {
+    document.getElementById('settings-modal').classList.add('hidden');
+}
+
+document.getElementById('accent-select').addEventListener('change', (e) => {
+    settings.accent = e.target.value === 'en-GB' ? 'en-GB' : 'en-US';
+    settings.voiceURI = '';
+    saveSettings();
+    renderVoiceOptions();
+});
+
+document.getElementById('voice-select').addEventListener('change', (e) => {
+    settings.voiceURI = e.target.value;
+    saveSettings();
+});
+
+document.getElementById('rate-range').addEventListener('input', (e) => {
+    settings.rate = Number(e.target.value);
+    document.getElementById('rate-value').textContent = `${settings.rate.toFixed(2)}×`;
+    saveSettings();
+});
+
+document.getElementById('test-voice-btn').addEventListener('click', () => {
+    speakText('Practice makes perfect.');
+});
+
+if ('speechSynthesis' in window) {
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+}
+
+document.addEventListener('click', (e) => {
+    const speakEl = e.target.closest('[data-speak]');
+    if (speakEl) {
+        speakText(speakEl.dataset.speak);
+        return;
+    }
+    const articleBtn = e.target.closest('[data-speak-article]');
+    if (articleBtn) {
+        const art = articles.find(a => a.id === articleBtn.dataset.speakArticle);
+        if (art) speakText(art.content);
+        return;
+    }
+    const wordEl = e.target.closest('.clickable-word');
+    if (wordEl) {
+        openWordModal(wordEl.dataset.word);
+    }
+});
+
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+    });
+});
+
+// ==========================================
+// 3. НАВИГАЦИЯ ПО ВКЛАДКАМ
+// ==========================================
+document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+        btn.classList.add('active');
+        const targetTab = btn.dataset.tab;
+        document.getElementById(`tab-${targetTab}`).classList.add('active');
+
+        if (targetTab === 'dictionary') renderDictionary(true);
+        if (targetTab === 'practice') updateDeckBadges();
+        if (targetTab === 'verbs') renderVerbsList();
+        if (targetTab === 'reader') renderArticlesList();
+        if (targetTab === 'stats') renderStats();
+        if (targetTab === 'sets' && typeof renderSetsTab === 'function') renderSetsTab();
+        if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
+    });
+});
+
+// ==========================================
+// 4. СЛОВАРЬ, ФИЛЬТРАЦИЯ И ПАГИНАЦИЯ (для 10 000+ слов)
+// ==========================================
+const DICT_PAGE_SIZE = 50;
+let filteredWordsCache = [];
+let dictShownCount = 0;
+
+function getExamplesList(item) {
+    if (Array.isArray(item.examples) && item.examples.length > 0) return item.examples;
+    if (item.example) return [{ en: item.example, ru: '' }];
+    return [];
+}
+
+function buildWordCardHtml(item) {
+    const examples = getExamplesList(item);
+    const examplesHtml = examples.map((ex, idx) => `
+        <div class="word-example" style="margin-top: 6px;">
+            <div>
+                <strong>${idx + 1}.</strong> "${esc(ex.en)}"
+                <span class="speak-inline" data-speak="${esc(ex.en)}">🔊</span>
+            </div>
+            ${ex.ru ? `<div style="color: #475569; font-style: normal; font-size: 0.82rem; margin-top: 2px;">${esc(ex.ru)}</div>` : ''}
+        </div>
+    `).join('');
+
+    const familyHtml = item.family.length > 0 ? `
+        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">🌱 Word Family (Однокоренные):</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                ${item.family.map(f => `
+                    <span data-speak="${esc(f.word)}" title="${esc(f.translation)} (нажми для озвучки)" style="cursor: pointer; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 0.8rem;">
+                        <b>${esc(f.word)}</b> <span style="color: var(--primary); font-size: 0.72rem;">(${esc(f.pos)})</span> — <span style="color: #475569;">${esc(f.translation)}</span>
+                    </span>
+                `).join('')}
+            </div>
+        </div>
+    ` : '';
+
+    // Ссылка на диалоги, где слово встречается (если слово есть в какой-то сцене)
+    let dlgHtml = '';
+    if (window.DialogsUI && DialogsUI.scenesWithWord) {
+        const sc = DialogsUI.scenesWithWord(item.word).slice(0, 2);
+        if (sc.length) {
+            dlgHtml = `<div style="margin-top: 8px;">${sc.map(s =>
+                `<button class="dlg-word-link" data-dlg-scene="${esc(s.id)}">💬 В диалоге: ${esc(s.title)}</button>`).join(' ')}</div>`;
+        }
+    }
+
+    return `
+        <div class="word-card">
+            <div>
+                <div class="word-top">
+                    <div>
+                        <div class="word-title">${esc(item.word)}</div>
+                        <div class="transcription">${esc(item.transcription)}</div>
+                        <div class="badges">
+                            <span class="badge">${esc(item.level)}</span>
+                            <span class="badge cat">${esc(CATEGORY_LABELS[item.category] || item.category)}</span>
+                        </div>
+                    </div>
+                    <button class="speak-btn" data-speak="${esc(item.word)}" title="Прослушать">🔊</button>
+                </div>
+                <p class="word-translation" style="margin-top: 10px;">${esc(item.translation)}</p>
+                ${examplesHtml}
+                ${familyHtml}
+                ${dlgHtml}
+            </div>
+            <div>
+                <select class="status-selector" onchange="updateWordStatus('${esc(item.id)}', this.value)">
+                    <option value="0" ${item.status === 0 ? 'selected' : ''}>🔴 Незнакомо</option>
+                    <option value="1" ${item.status === 1 ? 'selected' : ''}>🟡 Знакомо</option>
+                    <option value="2" ${item.status === 2 ? 'selected' : ''}>🔵 Хорошо знаю</option>
+                    <option value="3" ${item.status === 3 ? 'selected' : ''}>🟢 Выучил полностью</option>
+                </select>
+            </div>
+        </div>
+    `;
+}
+
+function updateLoadMoreButton() {
+    const tabDict = document.getElementById('tab-dictionary');
+    let btnWrap = document.getElementById('dict-load-more-wrap');
+    if (!btnWrap) {
+        btnWrap = document.createElement('div');
+        btnWrap.id = 'dict-load-more-wrap';
+        btnWrap.style.cssText = 'text-align: center; margin: 22px 0 10px;';
+        tabDict.appendChild(btnWrap);
+    }
+
+    const remaining = filteredWordsCache.length - dictShownCount;
+    if (remaining > 0) {
+        const nextBatch = Math.min(remaining, DICT_PAGE_SIZE);
+        btnWrap.innerHTML = `
+            <button class="btn-secondary" style="max-width: 340px; width: 100%; font-weight: 700;" onclick="loadMoreDictionaryWords()">
+                ⬇️ Показать ещё ${nextBatch} (осталось ${remaining})
+            </button>
+        `;
+        btnWrap.classList.remove('hidden');
+    } else {
+        btnWrap.innerHTML = '';
+        btnWrap.classList.add('hidden');
+    }
+}
+
+function loadMoreDictionaryWords() {
+    const listEl = document.getElementById('words-list');
+    const slice = filteredWordsCache.slice(dictShownCount, dictShownCount + DICT_PAGE_SIZE);
+    if (slice.length === 0) return;
+
+    listEl.insertAdjacentHTML('beforeend', slice.map(buildWordCardHtml).join(''));
+    dictShownCount += slice.length;
+    document.getElementById('words-count').textContent =
+        `Показано ${dictShownCount} из ${filteredWordsCache.length} слов (всего в базе: ${words.length})`;
+    updateLoadMoreButton();
+}
+
+function matchesCategoryFilter(wordCategory, filterValue) {
+    if (filterValue === 'all') return true;
+    if (filterValue === 'adjective') return wordCategory === 'adjective' || wordCategory === 'adj';
+    if (filterValue === 'adverb') return wordCategory === 'adverb' || wordCategory === 'adv';
+    return wordCategory === filterValue;
+}
+
+function renderDictionary(reset = true) {
+    const search = document.getElementById('search-input').value.trim().toLowerCase();
+    const level = document.getElementById('filter-level').value;
+    const category = document.getElementById('filter-category').value;
+    const status = document.getElementById('filter-status').value;
+
+    filteredWordsCache = words.filter(w => {
+        const matchLevel = level === 'all' || w.level === level;
+        if (!matchLevel) return false;
+        const matchCat = matchesCategoryFilter(w.category, category);
+        if (!matchCat) return false;
+        const matchStatus = status === 'all' || w.status === Number(status);
+        if (!matchStatus) return false;
+        if (!search) return true;
+        return w.word.toLowerCase().includes(search) ||
+               w.translation.toLowerCase().includes(search) ||
+               w.family.some(f => f.word.toLowerCase().includes(search));
+    });
+
+    const listEl = document.getElementById('words-list');
+    if (reset) {
+        listEl.innerHTML = '';
+        dictShownCount = 0;
+    }
+
+    if (filteredWordsCache.length === 0) {
+        document.getElementById('words-count').textContent = `Найдено слов: 0 (всего в базе: ${words.length})`;
+        listEl.innerHTML = '<p class="placeholder-text" style="grid-column: 1 / -1;">По этим фильтрам ничего не найдено.</p>';
+        updateLoadMoreButton();
+        return;
+    }
+
+    loadMoreDictionaryWords();
+}
+
+function updateWordStatus(id, newStatus) {
+    const wordObj = words.find(w => w.id === id);
+    if (wordObj) {
+        const prev = wordObj.status;
+        const next = Number(newStatus);
+        wordObj.status = next;
+        wordObj.lastReviewed = Date.now();
+        if (next === 0 && prev > 0) wordObj.forgotten = true;
+        if (next >= 2) wordObj.forgotten = false;
+        if (next === 0) { wordObj.nextReview = 0; wordObj.srsStep = 0; }
+        else if (!wordObj.nextReview) scheduleReview(wordObj, 'hint');
+        saveData();
+        updateDeckBadges();
+    }
+}
+
+document.getElementById('search-input').addEventListener('input', debounce(() => renderDictionary(true), 180));
+['filter-level', 'filter-category', 'filter-status'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => renderDictionary(true));
+});
+
+// ==========================================
+// 5. РЕЖИМЫ ТРЕНИРОВОК СЛОВ И БОЛЬШАЯ ТРЕНИРОВКА (5 СЛОВ)
+// ==========================================
+let practiceQueue = [];
+let currentPracticeIndex = 0;
+let currentMode = '';
+let currentDeck = 'default';
+let scrambleLetters = [];
+let scrambleAnswer = [];
+let currentContextForm = '';
+
+let bigSession = {
+    active: false,
+    phase: 'triage',      // 'triage' (отбор 5 слов) | 'drills' (4 упражнения)
+    candidates: [],
+    candidateIdx: 0,
+    selected: [],
+    failedIds: new Set()
+};
+
+const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000; // запасной интервал для слов без расписания
+
+// --- Трудные слова ---
+// Счётчик wrongCount растёт на каждой ошибке и уменьшается на каждом верном ответе (не ниже 0):
+// слово считается трудным, пока ошибок на HARD_MIN_ERRORS больше, чем верных ответов, и пока оно не выучено полностью.
+const HARD_MIN_ERRORS = 2;
+const HARD_CORRECT_WEIGHT = 0.5;   // вес верного ответа для слов, которые когда-то были трудными
+function isHardWord(w) {
+    return (w.wrongCount || 0) >= HARD_MIN_ERRORS && w.status < 3;
+}
+
+// --- Интервальные повторения ---
+// Лесенка интервалов в днях: после каждого верного ответа «в срок» слово переходит на ступень выше.
+// Ошибка возвращает слово на первую ступень. Верный ответ раньше срока (зубрёжка в тот же день) ступень не повышает.
+const SRS_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function isWordDue(w, now = Date.now()) {
+    if (w.nextReview) return now >= w.nextReview && w.status >= 1;
+    return (w.status === 1 || w.status === 2) && (now - (w.lastReviewed || 0) >= REVIEW_INTERVAL_MS);
+}
+
+// Единственное место, где считается расписание: вызывается из applyResult и при ручной смене статуса
+function scheduleReview(w, result, now = Date.now()) {
+    const step = Number(w.srsStep) || 0;
+    const dueNow = !w.nextReview || now >= w.nextReview;
+    if (result === 'wrong') {
+        w.srsStep = 0;
+        w.nextReview = now + SRS_INTERVALS_DAYS[0] * DAY_MS;
+    } else if (result === 'correct') {
+        if (dueNow) {
+            const next = Math.min(step + 1, SRS_INTERVALS_DAYS.length);
+            w.srsStep = next;
+            w.nextReview = now + SRS_INTERVALS_DAYS[next - 1] * DAY_MS;
+        }
+    } else if (!w.nextReview) {   // подсказка или первое знакомство: расписание без повышения ступени
+        w.srsStep = step;
+        w.nextReview = now + SRS_INTERVALS_DAYS[0] * DAY_MS;
+    }
+}
+
+function getDeckWords(deck) {
+    const now = Date.now();
+    const all = allWords();
+    if (deck === 'due') {
+        return all.filter(w => isWordDue(w, now));
+    }
+    if (deck === 'forgotten') {
+        return all.filter(w => w.forgotten && w.status < 3);
+    }
+    if (deck === 'hard') {
+        return all.filter(isHardWord);
+    }
+    if (deck === 'learned') {
+        return all.filter(w => w.status >= 2);
+    }
+    return all;
+}
+
+// --- Общий пул тренировок: уровень пользователя, категория, набор, статус ---
+// Уровни по значению фильтра: 'all' → без ограничения, 'user' → уровень пользователя
+// (для промежуточного, например A2+, это текущий и соседний нижний), иначе один выбранный уровень.
+function userPoolLevels() {
+    const info = typeof getUserLevelInfo === 'function' ? getUserLevelInfo() : null;
+    if (!info) return null;
+    const i = LEVELS.indexOf(info.level);
+    if (i < 0) return null;
+    return info.plus && i > 0 ? [info.level, LEVELS[i - 1]] : [info.level];
+}
+
+function levelsForFilter(value) {
+    if (value === 'all') return null;
+    if (value === 'user') return userPoolLevels();
+    return [value];
+}
+
+function readPracticeFilters() {
+    const val = id => { const el = document.getElementById(id); return el ? el.value : 'all'; };
+    const un = document.getElementById('only-unlearned');
+    return {
+        level: val('practice-level') || 'user',
+        category: val('practice-category'),
+        setId: val('practice-set'),
+        onlyUnlearned: Boolean(un && un.checked)
+    };
+}
+
+// Пул: слова базы + свои слова. Свои слова без уровня проходят фильтр уровня всегда.
+// Если выбран набор, берутся только слова набора, фильтр уровня к ним не применяется.
+function buildPracticePool(deck, f) {
+    const levelSet = levelsForFilter(f.level);
+    const hasSet = f.setId && f.setId !== 'none';
+    let ids = null;
+    if (hasSet) {
+        const s = userSets.find(x => x.id === f.setId);
+        ids = new Set(s ? s.wordIds : []);
+    }
+    return getDeckWords(deck).filter(w => {
+        if (ids) {
+            if (!ids.has(w.id)) return false;
+        } else if (w.custom && w.level === 'none') {
+            return false;   // свои слова без уровня попадают в пул только через выбранный набор
+        } else if (levelSet && !levelSet.includes(w.level)) {
+            return false;
+        }
+        if (!w.custom && !matchesCategoryFilter(w.category, f.category)) return false;   // у своих слов категории нет
+        if (deck === 'default' && f.onlyUnlearned && w.status >= 3) return false;
+        return true;
+    });
+}
+
+function updateDeckBadges() {
+    const dueEl = document.getElementById('badge-due');
+    const forgEl = document.getElementById('badge-forgotten');
+    const learnEl = document.getElementById('badge-learned');
+    const hardEl = document.getElementById('badge-hard');
+    const f = { ...readPracticeFilters(), onlyUnlearned: false };
+    const dueCount = buildPracticePool('due', f).length;
+    if (dueEl) dueEl.textContent = dueCount;
+    const dueBanner = document.getElementById('due-banner');
+    if (dueBanner) {
+        dueBanner.classList.toggle('hidden', dueCount === 0);
+        dueBanner.innerHTML = dueCount ? `🔁 Пора повторить: <b>${dueCount}</b> ${dueCount === 1 ? 'слово' : 'слов'} <button class="btn-primary" onclick="repeatDueWords()">Повторить</button>` : '';
+    }
+    if (forgEl) forgEl.textContent = buildPracticePool('forgotten', f).length;
+    if (learnEl) learnEl.textContent = buildPracticePool('learned', f).length;
+    if (hardEl) hardEl.textContent = buildPracticePool('hard', f).length;
+    if (typeof updateTrainerAvailability === 'function') updateTrainerAvailability();
+    if (typeof refreshPracticeSetOptions === 'function') refreshPracticeSetOptions();
+    if (typeof refreshExamBanner === 'function') refreshExamBanner();
+}
+
+['practice-level', 'practice-category', 'practice-set'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', updateDeckBadges);
+});
+
+// Из страницы «Прогресс»: открыть тренировку на трудных словах (все уровни, без набора и категории)
+function repeatHardWords() {
+    const nav = document.querySelector('.nav-btn[data-tab="practice"]');
+    if (nav) nav.click();
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('practice-level', 'all'); set('practice-category', 'all'); set('practice-set', 'none');
+    selectPracticeDeck('hard');
+    updateDeckBadges();
+    startPractice('quiz');
+}
+
+function repeatDueWords() {
+    selectPracticeDeck('due');
+    startPractice('quiz');
+}
+
+function selectPracticeDeck(deck) {
+    currentDeck = deck;
+    document.querySelectorAll('.deck-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.deck === deck);
+    });
+    const unlearnedWrap = document.getElementById('only-unlearned-wrap');
+    if (unlearnedWrap) {
+        unlearnedWrap.style.display = deck === 'default' ? 'flex' : 'none';
+    }
+}
+
+function findFormInSentence(word, sentence) {
+    const base = word.trim().toLowerCase();
+    if (!base) return null;
+
+    const patterns = [];
+    if (base.includes(' ')) {
+        patterns.push(escapeRegExp(base).replace(/\s+/g, '\\s+'));
+    } else {
+        patterns.push(`${escapeRegExp(base)}(?:s|es|d|ed|ing|er|ers)?`);
+        if (base.endsWith('e')) patterns.push(`${escapeRegExp(base.slice(0, -1))}(?:ing|ed|er|ers)`);
+        if (base.endsWith('y')) patterns.push(`${escapeRegExp(base.slice(0, -1))}(?:ies|ied)`);
+    }
+
+    for (const p of patterns) {
+        const m = new RegExp(`(^|[^A-Za-z])(${p})(?![A-Za-z])`, 'i').exec(sentence);
+        if (m) return { form: m[2], index: m[1].length };
+    }
+    return null;
+}
+
+function hasMatchingContext(wordObj) {
+    return getExamplesList(wordObj).some(ex => findFormInSentence(wordObj.word, ex.en));
+}
+
+function pickDistractors(current, count = 4) {
+    const used = new Set([normText(current.translation)]);
+    const sameCat = shuffle(words.filter(w => w.id !== current.id && matchesCategoryFilter(w.category, current.category)).slice(0, 80));
+    const others = shuffle(words.filter(w => w.id !== current.id && !matchesCategoryFilter(w.category, current.category)).slice(0, 80));
+    const result = [];
+    for (const w of [...sameCat, ...others]) {
+        const key = normText(w.translation);
+        if (!key || used.has(key)) continue;
+        used.add(key);
+        result.push(w);
+        if (result.length === count) break;
+    }
+    return result;
+}
+
+function startPractice(mode) {
+    let pool = buildPracticePool(currentDeck, readPracticeFilters());
+
+    if (mode === 'context') pool = pool.filter(w => hasMatchingContext(w));
+    if (mode === 'scramble') pool = pool.filter(w => !w.word.includes(' '));
+
+    if (pool.length === 0) {
+        showToast('В этой подборке пока нет подходящих слов.', 'error');
+        return;
+    }
+
+    currentMode = mode;
+
+    // Новые тренажёры (trainers.js): очередь строит сам модуль
+    if (window.TRAINER_MODES && window.TRAINER_MODES[mode]) {
+        const queue = buildTrainerQueue(mode, pool);
+        if (!queue || queue.length === 0) return;
+        bigSession.active = false;
+        practiceQueue = queue;
+        currentPracticeIndex = 0;
+        document.getElementById('practice-setup').classList.add('hidden');
+        document.getElementById('practice-arena').classList.remove('hidden');
+        renderPracticeCard();
+        return;
+    }
+
+    if (mode === 'mixed') {
+        const variantEl = document.querySelector('input[name="big-variant"]:checked');
+        bigSession = {
+            active: true,
+            phase: 'triage',
+            variant: variantEl ? variantEl.value : 'classic',
+            candidates: shuffle(pool),
+            candidateIdx: 0,
+            selected: [],
+            failedIds: new Set()
+        };
+        document.getElementById('practice-setup').classList.add('hidden');
+        document.getElementById('practice-arena').classList.remove('hidden');
+        renderBigTriageCard();
+        return;
+    }
+
+    bigSession.active = false;
+    const selectedWords = shuffle(pool).slice(0, 12);
+    practiceQueue = selectedWords.map(w => ({ wordObj: w, taskType: mode }));
+    currentPracticeIndex = 0;
+
+    document.getElementById('practice-setup').classList.add('hidden');
+    document.getElementById('practice-arena').classList.remove('hidden');
+    renderPracticeCard();
+}
+
+function exitPractice() {
+    bigSession.active = false;
+    if (window.Sound) Sound.resetStreak();
+    if (typeof trainerCleanup === 'function') trainerCleanup();
+    document.getElementById('practice-arena').classList.add('hidden');
+    document.getElementById('practice-setup').classList.remove('hidden');
+    updateDeckBadges();
+}
+
+// --- ЭТАП 1 БОЛЬШОЙ ТРЕНИРОВКИ: ОТБОР 5 НЕЗНАКОМЫХ СЛОВ ---
+function renderBigTriageCard() {
+    const stageEl = document.getElementById('practice-stage-label');
+    const progEl = document.getElementById('practice-progress');
+    const arena = document.getElementById('arena-content');
+
+    if (stageEl) stageEl.textContent = 'Этап 1: Отбор 5 слов';
+    progEl.textContent = `Отобрано: ${bigSession.selected.length} / 5`;
+
+    if (bigSession.selected.length >= 5 || bigSession.candidateIdx >= bigSession.candidates.length) {
+        if (bigSession.selected.length === 0) {
+            arena.innerHTML = `
+                <h2>🎉 Отлично!</h2>
+                <p style="margin: 15px 0; color: var(--text-muted);">Вы отметили все просмотренные слова как знакомые!</p>
+                <button class="btn-primary" onclick="exitPractice()">Вернуться к режимам</button>
+            `;
+            return;
+        }
+        startBigDrillsPhase();
+        return;
+    }
+
+    const currentWord = bigSession.candidates[bigSession.candidateIdx];
+    const examples = getExamplesList(currentWord);
+    const wordSafe = esc(currentWord.word);
+
+    speakText(currentWord.word);
+    arena.innerHTML = `
+        <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">Знаете это слово? Отберите 5 незнакомых для тренировки</p>
+        <h2 style="font-size: 2rem; margin: 12px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
+        <p class="transcription">${esc(currentWord.transcription)}</p>
+        <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
+        <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+            <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
+            ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 25px;">
+            <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="handleBigTriage(false)">❌ Не знаю (в тренировку)</button>
+            <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="handleBigTriage(true)">✅ Знаю</button>
+        </div>
+    `;
+}
+
+function handleBigTriage(isKnown) {
+    const wordObj = bigSession.candidates[bigSession.candidateIdx];
+    bigSession.candidateIdx++;
+
+    if (isKnown) {
+        if (wordObj.status === 0) wordObj.status = 1;
+        wordObj.lastReviewed = Date.now();
+        wordObj.forgotten = false;
+        scheduleReview(wordObj, 'hint');
+        saveData();
+    } else {
+        bigSession.selected.push(wordObj);
+    }
+    renderBigTriageCard();
+}
+
+// --- ЭТАП 2 БОЛЬШОЙ ТРЕНИРОВКИ: ПРОГОН ПЯТЁРКИ ЧЕРЕЗ 4 ТРЕНАЖЁРА ---
+function startBigDrillsPhase() {
+    bigSession.phase = 'drills';
+    const picked = bigSession.selected;
+    const queue = [];
+
+    shuffle(picked).forEach(w => queue.push({ wordObj: w, taskType: 'quiz' }));
+
+    shuffle(picked).forEach(w => {
+        if (!w.word.includes(' ')) queue.push({ wordObj: w, taskType: 'scramble' });
+    });
+
+    shuffle(picked).forEach(w => queue.push({ wordObj: w, taskType: 'spelling' }));
+
+    shuffle(picked).forEach(w => {
+        if (hasMatchingContext(w)) queue.push({ wordObj: w, taskType: 'context' });
+    });
+
+    // «Расширенная» версия: плюс «На слух», «Собери фразу» и финальный «Найди пары» для всех слов
+    if (bigSession.variant === 'extended' && typeof extendBigQueue === 'function') {
+        extendBigQueue(queue, picked);
+    }
+
+    practiceQueue = queue;
+    currentPracticeIndex = 0;
+    renderPracticeCard();
+}
+
+function nextPracticeStep() {
+    currentPracticeIndex++;
+    renderPracticeCard();
+}
+
+function showNextButton(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const wrap = document.createElement('div');
+    wrap.style.marginTop = '15px';
+    wrap.innerHTML = '<button class="btn-primary" onclick="nextPracticeStep()">Понятно, дальше →</button>';
+    container.appendChild(wrap);
+}
+
+// Единая точка пересчёта статуса слова для всех режимов.
+// result: 'correct' (+1), 'wrong' (−1 и «забытое»), 'hint' («С подсказкой»: статус не повышается и не понижается).
+function applyResult(wordObj, result) {
+    wordObj.lastReviewed = Date.now();
+    scheduleReview(wordObj, result);
+    if (result === 'correct') {
+        if (wordObj.status < 3) {
+            // слова, на которых раньше ошибались: верный ответ засчитывается как 0.5, нужно два ответа на шаг
+            if (wordObj.hardEver) {
+                wordObj.statusPart = (wordObj.statusPart || 0) + HARD_CORRECT_WEIGHT;
+                if (wordObj.statusPart >= 1) { wordObj.status += 1; wordObj.statusPart = 0; }
+            } else {
+                wordObj.status += 1;
+            }
+        }
+        wordObj.forgotten = false;
+        if (wordObj.wrongCount > 0) wordObj.wrongCount--;
+    } else if (result === 'wrong') {
+        if (wordObj.status > 0) wordObj.status -= 1;
+        wordObj.forgotten = true;
+        wordObj.wrongCount = (wordObj.wrongCount || 0) + 1;   // для «самых трудных слов»
+        wordObj.statusPart = 0;
+        if (wordObj.wrongCount >= HARD_MIN_ERRORS) wordObj.hardEver = true;
+    }
+    saveData();
+    updateDeckBadges();
+}
+
+// result необязателен: без него берётся isCorrect. requeue=false: не возвращать слово в очередь большой тренировки.
+function recordDrillAnswer(item, isCorrect, result, requeue = true) {
+    const wordObj = findWordById(item.wordObj.id);
+    if (!wordObj) return;
+    const res = result || (isCorrect ? 'correct' : 'wrong');
+    if (res === 'correct' && window.Daily) Daily.add();   // цель дня и серия
+    if (item.taskType !== 'multi' && window.Sound) Sound.feedback(res);   // звук и анимация (режимы с несколькими словами звучат сами)
+
+    if (bigSession.active) {
+        if (res === 'wrong') {
+            bigSession.failedIds.add(wordObj.id);
+            wordObj.forgotten = true;
+            wordObj.wrongCount = (wordObj.wrongCount || 0) + 1;
+            wordObj.statusPart = 0;
+            if (wordObj.wrongCount >= HARD_MIN_ERRORS) wordObj.hardEver = true;
+            if (requeue) practiceQueue.push({ ...item, wordObj: item.wordObj });
+            saveData();
+        }
+        return;
+    }
+
+    applyResult(wordObj, res);
+}
+
+function bindEnter(inputId, handler) {
+    const input = document.getElementById(inputId);
+    if (input) {
+        input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') handler();
+        });
+    }
+}
+
+const NO_AUTOCORRECT = 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
+
+const STAGE_NAMES = {
+    flashcards: 'Карточки',
+    quiz: 'Тест (5 вариантов)',
+    scramble: 'Собери слово',
+    spelling: 'Написание',
+    context: 'Контекст'
+};
+
+function renderPracticeCard() {
+    const stageEl = document.getElementById('practice-stage-label');
+
+    if (currentPracticeIndex >= practiceQueue.length) {
+        if (bigSession.active) {
+            bigSession.selected.forEach(w => {
+                const target = findWordById(w.id);
+                if (target) {
+                    if (target.status < 1) target.status = 1;
+                    target.lastReviewed = Date.now();
+                    scheduleReview(target, 'hint');
+                    if (!bigSession.failedIds.has(target.id)) {
+                        target.forgotten = false;
+                    }
+                }
+            });
+            saveData();
+            updateDeckBadges();
+            if (window.Sound) Sound.play('done');
+
+            document.getElementById('arena-content').innerHTML = `
+                <h2>🎉 Пятёрка слов освоена!</h2>
+                <p style="margin: 12px 0; color: var(--text-muted);">
+                    Вы проработали слова: <b>${bigSession.selected.map(w => esc(w.word)).join(', ')}</b>.<br>
+                    Все они переведены в статус <b>«🟡 Знакомо»</b>.
+                </p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+                    <button class="btn-primary" style="flex:1;" onclick="startPractice('mixed')">🔥 Следующие 5 слов →</button>
+                    <button class="btn-secondary" style="flex:1;" onclick="exitPractice()">К выбору режима</button>
+                </div>
+            `;
+            return;
+        }
+
+        if (window.Sound) Sound.play('done');
+        document.getElementById('arena-content').innerHTML = `
+            <h2>🎉 Тренировка завершена!</h2>
+            <p style="margin: 15px 0; color: var(--text-muted);">Статусы слов обновлены.</p>
+            <button class="btn-primary" onclick="exitPractice()">Вернуться к выбору режима</button>
+        `;
+        return;
+    }
+
+    const item = practiceQueue[currentPracticeIndex];
+    if (typeof trainerCleanup === 'function') trainerCleanup();
+
+    // Новые режимы (trainers.js) рисуют себя сами
+    if (window.TRAINER_RENDERERS && window.TRAINER_RENDERERS[item.taskType]) {
+        if (stageEl) {
+            const name = STAGE_NAMES[item.taskType] || 'Тренировка';
+            stageEl.textContent = bigSession.active ? `Этап 2: ${name}` : name;
+        }
+        document.getElementById('practice-progress').textContent = `${currentPracticeIndex + 1} / ${practiceQueue.length}`;
+        window.TRAINER_RENDERERS[item.taskType](item, document.getElementById('arena-content'));
+        return;
+    }
+
+    const currentWord = item.wordObj;
+    const examples = getExamplesList(currentWord);
+    const arena = document.getElementById('arena-content');
+    const wordSafe = esc(currentWord.word);
+
+    let quizOptions = null;
+    if (item.taskType === 'quiz') {
+        const distractors = pickDistractors(currentWord, 4);
+        if (distractors.length === 0) item.taskType = 'flashcards';
+        else quizOptions = shuffle([currentWord, ...distractors]);
+    }
+    let contextPick = null;
+    if (item.taskType === 'context') {
+        const candidates = examples
+            .map(ex => ({ ex, hit: findFormInSentence(currentWord.word, ex.en) }))
+            .filter(c => c.hit);
+        if (candidates.length === 0) item.taskType = 'flashcards';
+        else contextPick = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    const taskType = item.taskType;
+
+    if (stageEl) {
+        stageEl.textContent = bigSession.active
+            ? `Этап 2: ${STAGE_NAMES[taskType] || taskType}`
+            : (STAGE_NAMES[taskType] || 'Тренировка');
+    }
+    document.getElementById('practice-progress').textContent = `${currentPracticeIndex + 1} / ${practiceQueue.length}`;
+
+    if (taskType === 'flashcards') {
+        speakText(currentWord.word);
+        arena.innerHTML = `
+            <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
+            <h2 style="font-size: 2rem; margin: 15px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
+            <p class="transcription">${esc(currentWord.transcription)}</p>
+            <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
+            <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+                <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
+                ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="handleFlashcard(false)">❌ Не знаю</button>
+                <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="handleFlashcard(true)">✅ Знаю</button>
+            </div>
+        `;
+    } else if (taskType === 'scramble') {
+        scrambleAnswer = [];
+        scrambleLetters = shuffle(currentWord.word.toLowerCase().split(''));
+        arena.innerHTML = `
+            <span class="badge">${esc(currentWord.level)} • Собери слово</span>
+            <h2 style="margin: 15px 0;">${esc(currentWord.translation)}</h2>
+            <div id="scramble-slots" style="min-height: 48px; border-bottom: 2px solid var(--primary); margin: 15px auto; max-width: 320px; font-size: 1.5rem; font-weight: 800; letter-spacing: 4px; padding: 6px; color: var(--primary);"></div>
+            <div id="scramble-letters" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 20px 0;">
+                ${scrambleLetters.map((char, idx) => `
+                    <button class="btn-secondary scramble-tile" id="tile-${idx}" style="width: 44px; height: 44px; font-size: 1.2rem; font-weight: 700; padding: 0;" onclick="pickScrambleLetter(${idx})">${esc(char)}</button>
+                `).join('')}
+            </div>
+            <div id="scramble-feedback" style="margin: 10px 0; font-weight: 600;"></div>
+            <div id="scramble-tools" style="display: flex; gap: 8px; justify-content: center;">
+                <button class="btn-secondary" onclick="undoScrambleLetter()">⌫ Убрать букву</button>
+                <button class="btn-secondary" onclick="renderPracticeCard()">🔄 Заново</button>
+            </div>
+        `;
+    } else if (taskType === 'quiz') {
+        speakText(currentWord.word);
+        arena.innerHTML = `
+            <span class="badge">${esc(currentWord.level)}</span>
+            <h2 style="font-size: 1.8rem; margin: 15px 0;">${wordSafe}</h2>
+            <button class="speak-btn" data-speak="${wordSafe}">🔊</button>
+            <div class="quiz-options">
+                ${quizOptions.map(opt => `<button class="quiz-opt-btn" data-correct="${opt.id === currentWord.id}" onclick="checkQuizAnswer(this)">${esc(opt.translation)}</button>`).join('')}
+            </div>
+        `;
+    } else if (taskType === 'spelling') {
+        speakText(currentWord.word);
+        arena.innerHTML = `
+            <span class="badge">${esc(currentWord.level)}</span>
+            <p style="color: var(--text-muted); margin-top: 10px;">Перевод:</p>
+            <h2 style="margin: 8px 0 15px;">${esc(currentWord.translation)}</h2>
+            <button class="speak-btn" data-speak="${wordSafe}">🔊 Послушать слово</button>
+            <input type="text" id="spelling-input" placeholder="Напишите слово на английском..." style="margin-top: 20px; text-align: center;" ${NO_AUTOCORRECT}>
+            <div id="spelling-feedback" style="margin-top: 12px; font-weight: 600;"></div>
+            <button id="spelling-check-btn" class="btn-primary" style="margin-top: 15px;" onclick="checkSpelling()">Проверить</button>
+        `;
+        bindEnter('spelling-input', checkSpelling);
+    } else if (taskType === 'context') {
+        const { ex, hit } = contextPick;
+        currentContextForm = hit.form;
+        const masked = ex.en.slice(0, hit.index) + '_______' + ex.en.slice(hit.index + hit.form.length);
+        const formHint = normText(hit.form) !== normText(currentWord.word)
+            ? '<p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 10px;">Слово в предложении может стоять в другой форме, но подойдёт и начальная.</p>'
+            : '';
+        arena.innerHTML = `
+            <span class="badge">${esc(currentWord.level)}</span>
+            <p style="color: var(--text-muted); margin-top: 10px;">Вставьте пропущенное слово (${esc(currentWord.translation)}):</p>
+            <h3 style="margin: 18px 0 8px; line-height: 1.6;">"${esc(masked)}"</h3>
+            ${ex.ru ? `<p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 15px;">(${esc(ex.ru)})</p>` : ''}
+            ${formHint}
+            <input type="text" id="context-input" placeholder="Введите слово..." style="text-align: center;" ${NO_AUTOCORRECT}>
+            <div id="context-feedback" style="margin-top: 12px; font-weight: 600;"></div>
+            <button id="context-check-btn" class="btn-primary" style="margin-top: 15px;" onclick="checkContext()">Проверить</button>
+        `;
+        bindEnter('context-input', checkContext);
+    }
+}
+
+function handleFlashcard(isCorrect) {
+    recordDrillAnswer(practiceQueue[currentPracticeIndex], isCorrect);
+    nextPracticeStep();
+}
+
+function updateScrambleSlots() {
+    document.getElementById('scramble-slots').textContent = scrambleAnswer.map(i => scrambleLetters[i]).join('');
+}
+
+function pickScrambleLetter(idx) {
+    if (scrambleAnswer.includes(idx)) return;
+    const item = practiceQueue[currentPracticeIndex];
+    const currentWord = item.wordObj;
+
+    const tile = document.getElementById(`tile-${idx}`);
+    tile.disabled = true;
+    tile.style.opacity = '0.3';
+    scrambleAnswer.push(idx);
+    updateScrambleSlots();
+
+    if (scrambleAnswer.length < scrambleLetters.length) return;
+
+    const formed = scrambleAnswer.map(i => scrambleLetters[i]).join('');
+    const feedback = document.getElementById('scramble-feedback');
+    const tools = document.getElementById('scramble-tools');
+    if (tools) tools.classList.add('hidden');
+    document.querySelectorAll('.scramble-tile').forEach(b => { b.disabled = true; });
+    speakText(currentWord.word);
+
+    if (formed === currentWord.word.toLowerCase()) {
+        feedback.innerHTML = `<span style="color: var(--status-3);">✅ Верно! ${esc(currentWord.word)}</span>`;
+        recordDrillAnswer(item, true);
+        setTimeout(nextPracticeStep, 1100);
+    } else {
+        feedback.innerHTML = `<span style="color: var(--status-0);">❌ Ошибка. Твой вариант: <b>${esc(formed)}</b><br>Правильно: <b>${esc(currentWord.word)}</b></span>`;
+        recordDrillAnswer(item, false);
+        showNextButton('scramble-feedback');
+    }
+}
+
+function undoScrambleLetter() {
+    const idx = scrambleAnswer.pop();
+    if (idx === undefined) return;
+    const tile = document.getElementById(`tile-${idx}`);
+    tile.disabled = false;
+    tile.style.opacity = '1';
+    updateScrambleSlots();
+}
+
+function checkQuizAnswer(btn) {
+    const isCorrect = btn.dataset.correct === 'true';
+    const item = practiceQueue[currentPracticeIndex];
+    document.querySelectorAll('.quiz-opt-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === 'true') b.classList.add('correct');
+    });
+
+    if (isCorrect) {
+        recordDrillAnswer(item, true);
+        setTimeout(nextPracticeStep, 1000);
+    } else {
+        btn.classList.add('wrong');
+        recordDrillAnswer(item, false);
+        showNextButton('arena-content');
+    }
+}
+
+function checkSpelling() {
+    const checkBtn = document.getElementById('spelling-check-btn');
+    if (!checkBtn || checkBtn.disabled) return;
+    checkBtn.disabled = true;
+
+    const item = practiceQueue[currentPracticeIndex];
+    const currentWord = item.wordObj;
+    const userVal = document.getElementById('spelling-input').value;
+    const feedback = document.getElementById('spelling-feedback');
+
+    if (normText(userVal) === normText(currentWord.word)) {
+        feedback.innerHTML = `<span style="color: var(--status-3);">✅ Верно! ${esc(currentWord.word)}</span>`;
+        recordDrillAnswer(item, true);
+        setTimeout(nextPracticeStep, 1100);
+    } else {
+        feedback.innerHTML = `<span style="color: var(--status-0);">❌ Ошибка. Ты написал: <b>${esc(userVal.trim() || '(пусто)')}</b><br>Правильно: <b>${esc(currentWord.word)}</b></span>`;
+        recordDrillAnswer(item, false);
+        showNextButton('spelling-feedback');
+    }
+}
+
+function checkContext() {
+    const checkBtn = document.getElementById('context-check-btn');
+    if (!checkBtn || checkBtn.disabled) return;
+    checkBtn.disabled = true;
+
+    const item = practiceQueue[currentPracticeIndex];
+    const currentWord = item.wordObj;
+    const userVal = document.getElementById('context-input').value;
+    const feedback = document.getElementById('context-feedback');
+    const accepted = [normText(currentContextForm), normText(currentWord.word)];
+
+    if (accepted.includes(normText(userVal))) {
+        feedback.innerHTML = '<span style="color: var(--status-3);">✅ Отлично!</span>';
+        recordDrillAnswer(item, true);
+        setTimeout(nextPracticeStep, 1100);
+    } else {
+        feedback.innerHTML = `<span style="color: var(--status-0);">❌ Неверно. Твой ответ: <b>${esc(userVal.trim() || '(пусто)')}</b><br>Правильное слово: <b>${esc(currentContextForm)}</b></span>`;
+        recordDrillAnswer(item, false);
+        showNextButton('context-feedback');
+    }
+}
+
+// ==========================================
+// 6. НЕПРАВИЛЬНЫЕ ГЛАГОЛЫ
+// ==========================================
+let verbsQueue = [];
+let currentVerbIndex = 0;
+
+function renderVerbsList() {
+    const search = document.getElementById('verb-search').value.toLowerCase();
+    const freq = document.getElementById('verb-freq-filter').value;
+    const status = document.getElementById('verb-status-filter').value;
+
+    const totalEl = document.getElementById('verbs-total');
+    if (totalEl) totalEl.textContent = irregularVerbs.length;
+
+    const filtered = irregularVerbs.filter(v => {
+        const matchSearch = v.v1.includes(search) || v.v2.toLowerCase().includes(search) || v.v3.toLowerCase().includes(search) || v.ru.toLowerCase().includes(search);
+        const matchFreq = freq === 'all' || v.freq === Number(freq);
+        const matchStatus = status === 'all' || v.status === Number(status);
+        return matchSearch && matchFreq && matchStatus;
+    });
+
+    document.getElementById('verbs-count').textContent = `Показано глаголов: ${filtered.length}`;
+    const listEl = document.getElementById('verbs-list');
+    listEl.innerHTML = '';
+
+    filtered.forEach(v => {
+        const speakPhrase = `${v.v1}, ${v.v2.split('/')[0].trim()}, ${v.v3.split('/')[0].trim()}`;
+        const card = document.createElement('div');
+        card.className = 'word-card';
+        card.innerHTML = `
+            <div>
+                <div class="word-top">
+                    <div>
+                        <span class="badge">${esc(FREQ_LABELS[v.freq])}</span>
+                        <div style="font-size: 1.15rem; font-weight: 800; margin-top: 8px; color: var(--text-main);">
+                            ${esc(v.v1)} — <span style="color: var(--primary);">${esc(v.v2)}</span> — <span style="color: #0f766e;">${esc(v.v3)}</span>
+                        </div>
+                    </div>
+                    <button class="speak-btn" data-speak="${esc(speakPhrase)}" title="Озвучить все 3 формы">🔊</button>
+                </div>
+                <p class="word-translation" style="margin-top: 8px;">${esc(v.ru)}</p>
+            </div>
+            <div>
+                <select class="status-selector" onchange="updateVerbStatus('${esc(v.id)}', this.value)">
+                    <option value="0" ${v.status === 0 ? 'selected' : ''}>🔴 Не выучил</option>
+                    <option value="1" ${v.status === 1 ? 'selected' : ''}>🟢 Выучил</option>
+                </select>
+            </div>
+        `;
+        listEl.appendChild(card);
+    });
+}
+
+function updateVerbStatus(id, val) {
+    const verb = irregularVerbs.find(v => v.id === id);
+    if (verb) {
+        verb.status = Number(val);
+        saveData();
+    }
+}
+
+['verb-search', 'verb-freq-filter', 'verb-status-filter'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderVerbsList);
+});
+
+function startVerbsPractice() {
+    const freq = document.getElementById('verb-freq-filter').value;
+    let pool = irregularVerbs.filter(v => (freq === 'all' || v.freq === Number(freq)) && v.status === 0);
+    if (pool.length === 0) {
+        pool = irregularVerbs.filter(v => freq === 'all' || v.freq === Number(freq));
+    }
+    if (pool.length === 0) {
+        showToast('Нет глаголов для тренировки.', 'error');
+        return;
+    }
+
+    verbsQueue = shuffle(pool).slice(0, 10);
+    currentVerbIndex = 0;
+
+    document.getElementById('verbs-browser').classList.add('hidden');
+    document.getElementById('verbs-arena').classList.remove('hidden');
+    renderVerbCard();
+}
+
+function exitVerbsPractice() {
+    document.getElementById('verbs-arena').classList.add('hidden');
+    document.getElementById('verbs-browser').classList.remove('hidden');
+    renderVerbsList();
+}
+
+function nextVerbStep() {
+    currentVerbIndex++;
+    renderVerbCard();
+}
+
+function renderVerbCard() {
+    if (currentVerbIndex >= verbsQueue.length) {
+        document.getElementById('verbs-arena-content').innerHTML = `
+            <h2>🎉 Тренировка глаголов завершена!</h2>
+            <p style="margin: 15px 0; color: var(--text-muted);">Отличная работа над неправильными глаголами.</p>
+            <button class="btn-primary" onclick="exitVerbsPractice()">Вернуться к списку</button>
+        `;
+        return;
+    }
+
+    const v = verbsQueue[currentVerbIndex];
+    document.getElementById('verbs-progress').textContent = `${currentVerbIndex + 1} / ${verbsQueue.length}`;
+    speakText(v.v1);
+
+    document.getElementById('verbs-arena-content').innerHTML = `
+        <span class="badge">${esc(FREQ_LABELS[v.freq])}</span>
+        <p style="color: var(--text-muted); margin-top: 10px;">Напишите 2-ю (Past Simple) и 3-ю (Past Participle) формы:</p>
+        <h2 style="font-size: 2rem; margin: 10px 0 4px;">${esc(v.v1)}</h2>
+        <p style="font-weight: 600; color: var(--primary); margin-bottom: 15px;">(${esc(v.ru)})</p>
+
+        <div class="form-row" style="margin-bottom: 12px;">
+            <input type="text" id="v2-input" placeholder="V2 (Past Simple)" style="text-align: center;" ${NO_AUTOCORRECT}>
+            <input type="text" id="v3-input" placeholder="V3 (Participle II)" style="text-align: center;" ${NO_AUTOCORRECT}>
+        </div>
+
+        <div id="verb-feedback" style="margin: 12px 0; font-weight: 600;"></div>
+        <button id="verb-check-btn" class="btn-primary" onclick="checkVerbForms()">Проверить формы</button>
+    `;
+    bindEnter('v2-input', checkVerbForms);
+    bindEnter('v3-input', checkVerbForms);
+}
+
+function checkVerbForms() {
+    const checkBtn = document.getElementById('verb-check-btn');
+    if (!checkBtn || checkBtn.disabled) return;
+    checkBtn.disabled = true;
+
+    const v = verbsQueue[currentVerbIndex];
+    const u2 = normText(document.getElementById('v2-input').value);
+    const u3 = normText(document.getElementById('v3-input').value);
+
+    const validV2 = v.v2.toLowerCase().split('/').map(s => s.trim());
+    const validV3 = v.v3.toLowerCase().split('/').map(s => s.trim());
+
+    const isV2Ok = validV2.includes(u2) || u2 === normText(v.v2);
+    const isV3Ok = validV3.includes(u3) || u3 === normText(v.v3);
+
+    const feedback = document.getElementById('verb-feedback');
+    speakText(`${v.v1}, ${validV2[0]}, ${validV3[0]}`);
+
+    if (isV2Ok && isV3Ok) {
+        feedback.innerHTML = `<span style="color: var(--status-3);">✅ Идеально! ${esc(v.v1)} — ${esc(v.v2)} — ${esc(v.v3)}</span>`;
+        const target = irregularVerbs.find(item => item.id === v.id);
+        if (target) target.status = 1;
+        saveData();
+        setTimeout(nextVerbStep, 1300);
+    } else {
+        feedback.innerHTML = `
+            <span style="color: var(--status-0);">❌ Есть ошибка.</span><br>
+            Правильные формы: <b>${esc(v.v1)} — ${esc(v.v2)} — ${esc(v.v3)}</b>
+            <div style="margin-top: 15px;"><button class="btn-primary" onclick="nextVerbStep()">Понятно, дальше →</button></div>
+        `;
+    }
+}
+
+// ==========================================
+// 7. ИНТЕРАКТИВНАЯ ЧИТАЛКА С ФИЛЬТРОМ УРОВНЕЙ И АВТОПЕРЕВОДОМ
+// ==========================================
+let selectedReaderWord = '';
+let activeArticleId = null;
+
+function wordBaseForms(w) {
+    const l = w.toLowerCase();
+    const forms = new Set([l]);
+    if (l.endsWith('ies')) forms.add(`${l.slice(0, -3)}y`);
+    if (l.endsWith('es')) forms.add(l.slice(0, -2));
+    if (l.endsWith('s')) forms.add(l.slice(0, -1));
+    if (l.endsWith('ied')) forms.add(`${l.slice(0, -3)}y`);
+    if (l.endsWith('ed')) { forms.add(l.slice(0, -2)); forms.add(l.slice(0, -1)); }
+    if (l.endsWith('ing')) { forms.add(l.slice(0, -3)); forms.add(`${l.slice(0, -3)}e`); }
+    return forms;
+}
+
+function isKnownWord(clean, knownSet) {
+    for (const f of wordBaseForms(clean)) {
+        if (knownSet.has(f)) return true;
+    }
+    return false;
+}
+
+function findExistingWord(raw) {
+    const lower = raw.toLowerCase();
+    const exact = words.find(w => w.word.toLowerCase() === lower);
+    if (exact) return exact;
+    const forms = wordBaseForms(raw);
+    return words.find(w => forms.has(w.word.toLowerCase())) || null;
+}
+
+function renderArticlesList() {
+    const list = document.getElementById('articles-list');
+    const lvlSelect = document.getElementById('reader-level-filter');
+    const selectedLevel = lvlSelect ? lvlSelect.value : 'all';
+
+    const filtered = articles.filter(art => selectedLevel === 'all' || art.level === selectedLevel);
+    list.innerHTML = '';
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<p class="hint" style="margin-top: 12px;">Текстов этого уровня пока нет.</p>';
+        return;
+    }
+
+    filtered.forEach(art => {
+        const div = document.createElement('div');
+        div.className = 'article-item' + (art.id === activeArticleId ? ' active' : '');
+        div.dataset.artId = art.id;
+        div.innerHTML = `<span class="badge">${esc(art.level)}</span><h4 style="margin-top: 6px;">${esc(art.title)}</h4>`;
+        div.onclick = () => openArticle(art);
+        list.appendChild(div);
+    });
+}
+
+function openArticle(art) {
+    activeArticleId = art.id;
+    document.querySelectorAll('#articles-list .article-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.artId === art.id);
+    });
+
+    const viewer = document.getElementById('article-content-area');
+    const knownSet = new Set(words.map(w => w.word.toLowerCase()));
+
+    const htmlText = art.content.split(/(\s+)/).map(token => {
+        if (!token || /^\s+$/.test(token)) return esc(token);
+        const clean = token.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+        if (!clean) return esc(token);
+        const known = isKnownWord(clean, knownSet) ? ' known-word' : '';
+        return `<span class="clickable-word${known}" data-word="${esc(clean)}">${esc(token)}</span>`;
+    }).join('');
+
+    viewer.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap;">
+            <span class="badge">${esc(art.level)} • ${esc(art.category || 'Text')}</span>
+            <button class="btn-secondary" data-speak-article="${esc(art.id)}">🔊 Озвучить текст</button>
+        </div>
+        <h2 style="margin-top: 12px;">${esc(art.title)}</h2>
+        <div class="article-text">${htmlText}</div>
+    `;
+}
+
+async function openWordModal(rawWord) {
+    selectedReaderWord = rawWord;
+    const lower = rawWord.toLowerCase();
+
+    const titleEl = document.getElementById('modal-word-title');
+    const transcEl = document.getElementById('modal-word-transc');
+    const transInput = document.getElementById('modal-word-translation');
+
+    titleEl.textContent = rawWord;
+    document.getElementById('modal-speak-btn').onclick = () => speakText(rawWord);
+    speakText(rawWord);
+    document.getElementById('word-modal').classList.remove('hidden');
+
+    document.getElementById('modal-word-level').value = 'B1';
+    document.getElementById('modal-word-category').value = 'noun';
+
+    const existing = findExistingWord(rawWord);
+    if (existing) {
+        transcEl.textContent = existing.transcription || '';
+        transInput.value = existing.translation;
+        document.getElementById('modal-word-level').value = existing.level;
+        document.getElementById('modal-word-category').value = CATEGORY_LABELS[existing.category] ? existing.category : 'noun';
+        return;
+    }
+
+    if (translationCache[lower]) {
+        transcEl.textContent = translationCache[lower].transcription || '';
+        transInput.value = translationCache[lower].translation;
+        return;
+    }
+
+    transcEl.textContent = 'Загрузка транскрипции...';
+    transInput.value = 'Переводим...';
+
+    try {
+        const [transRes, dictRes] = await Promise.allSettled([
+            fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(lower)}&langpair=en|ru`).then(r => r.json()),
+            fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`).then(r => r.json())
+        ]);
+
+        if (selectedReaderWord !== rawWord) return;
+
+        let translatedText = '';
+        if (transRes.status === 'fulfilled') {
+            const data = transRes.value;
+            const text = data?.responseData?.translatedText;
+            if (text && String(data.responseStatus) === '200' && !/MYMEMORY WARNING|QUERY LENGTH/i.test(text)) {
+                translatedText = text.toLowerCase();
+            }
+        }
+
+        let phonetic = '';
+        if (dictRes.status === 'fulfilled' && Array.isArray(dictRes.value)) {
+            phonetic = dictRes.value[0]?.phonetic || dictRes.value[0]?.phonetics?.find(p => p.text)?.text || '';
+        }
+
+        transcEl.textContent = phonetic;
+        transInput.value = translatedText;
+        if (!translatedText) transInput.placeholder = 'Перевод не найден (или нет сети) — введите свой';
+
+        if (translatedText) {
+            translationCache[lower] = { translation: translatedText, transcription: phonetic };
+            saveData();
+        }
+    } catch (err) {
+        if (selectedReaderWord !== rawWord) return;
+        transcEl.textContent = '';
+        transInput.value = '';
+        transInput.placeholder = 'Нет сети — введите перевод вручную';
+    }
+}
+
+function closeWordModal() {
+    document.getElementById('word-modal').classList.add('hidden');
+}
+
+function saveWordFromReader() {
+    const translation = document.getElementById('modal-word-translation').value.trim();
+    if (!translation || translation === 'Переводим...') {
+        showToast('Дождитесь перевода или введите свой.', 'error');
+        return;
+    }
+
+    const level = document.getElementById('modal-word-level').value;
+    const category = document.getElementById('modal-word-category').value;
+    const existing = findExistingWord(selectedReaderWord);
+
+    if (existing) {
+        existing.translation = translation;
+        existing.level = level;
+        existing.category = category;
+    } else {
+        words.unshift({
+            id: safeId(null, 'w_'),
+            word: selectedReaderWord,
+            transcription: document.getElementById('modal-word-transc').textContent.replace('Загрузка транскрипции...', ''),
+            translation,
+            examples: [],
+            family: [],
+            level,
+            category,
+            status: 0,
+            lastReviewed: 0,
+            forgotten: false
+        });
+    }
+
+    if (saveData()) {
+        showToast(`«${selectedReaderWord}» добавлено в словарь`, 'success');
+    }
+    closeWordModal();
+}
+
+// ==========================================
+// 8. ДОБАВЛЕНИЕ СЛОВ, ТЕКСТОВ И БЭКАП
+// ==========================================
+document.getElementById('add-word-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const wordText = document.getElementById('new-word').value.trim();
+    if (words.some(w => w.word.toLowerCase() === wordText.toLowerCase())) {
+        showToast(`Слово «${wordText}» уже есть в словаре.`, 'error');
+        return;
+    }
+    const exText = document.getElementById('new-example').value.trim();
+    words.unshift({
+        id: safeId(null, 'w_'),
+        word: wordText,
+        transcription: document.getElementById('new-transcription').value.trim(),
+        translation: document.getElementById('new-translation').value.trim(),
+        examples: exText ? [{ en: exText, ru: '' }] : [],
+        family: [],
+        level: document.getElementById('new-level').value,
+        category: document.getElementById('new-category').value,
+        status: 0,
+        lastReviewed: 0,
+        forgotten: false
+    });
+    if (saveData()) showToast('Слово добавлено в словарь', 'success');
+    e.target.reset();
+});
+
+document.getElementById('add-article-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    articles.unshift({
+        id: safeId(null, 'art_'),
+        title: document.getElementById('new-art-title').value.trim(),
+        level: document.getElementById('new-art-level').value,
+        category: 'Custom Text',
+        content: document.getElementById('new-art-content').value.trim()
+    });
+    if (saveData()) showToast('Текст сохранён в читалке', 'success');
+    e.target.reset();
+});
+
+function exportData() {
+    const payload = {
+        app: 'vocabmaster',
+        dataVersion: DATA_VERSION,
+        exportedAt: new Date().toISOString(),
+        words,
+        articles,
+        irregularVerbs,
+        userWords,
+        userSets,
+        daily: readStored('vm_daily'),
+        levelHistory: readStored('vm_level_history'),
+        userLevel: readStored('vm_user_level')
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vocabmaster_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try { localStorage.setItem('vm_last_backup', new Date().toISOString()); } catch (e) { /* ignore */ }
+    updateBackupInfo();
+    showToast('Бэкап скачан', 'success');
+}
+
+function importData(event) {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Неверный формат файла');
+
+            const newWords = Array.isArray(parsed.words) ? normalizeList(parsed.words, normalizeWord) : null;
+            const newArticles = Array.isArray(parsed.articles) ? normalizeList(parsed.articles, normalizeArticle) : null;
+            const newVerbs = Array.isArray(parsed.irregularVerbs) ? normalizeList(parsed.irregularVerbs, normalizeVerb) : null;
+
+            if (!newWords && !newArticles && !newVerbs) throw new Error('В файле нет данных VocabMaster');
+
+            const summary = [
+                newWords ? `слов: ${newWords.length}` : null,
+                newArticles ? `текстов: ${newArticles.length}` : null,
+                newVerbs ? `глаголов: ${newVerbs.length}` : null
+            ].filter(Boolean).join(', ');
+
+            if (!confirm(`Загрузить базу из файла?\n\nВ файле: ${summary}.\n\nТекущие данные в этом браузере будут заменены. Если не уверены, нажмите «Отмена» и сначала скачайте текущую базу.`)) {
+                return;
+            }
+
+            if (newWords) words = newWords;
+            if (newArticles) articles = newArticles;
+            if (newVerbs) irregularVerbs = newVerbs;
+            if (Array.isArray(parsed.userWords)) userWords = normalizeList(parsed.userWords, normalizeUserWord);
+            if (Array.isArray(parsed.userSets)) userSets = normalizeList(parsed.userSets, normalizeUserSet);
+            try {
+                if (parsed.daily && typeof parsed.daily === 'object') localStorage.setItem('vm_daily', JSON.stringify(parsed.daily));
+                if (Array.isArray(parsed.levelHistory)) localStorage.setItem('vm_level_history', JSON.stringify(parsed.levelHistory));
+                if (parsed.userLevel && typeof parsed.userLevel === 'object') localStorage.setItem('vm_user_level', JSON.stringify(parsed.userLevel));
+            } catch (e) { /* ignore */ }
+
+            if (saveData()) showToast('База загружена', 'success');
+            renderDictionary(true);
+            renderVerbsList();
+            renderArticlesList();
+            renderStats();
+            updateDeckBadges();
+        } catch (err) {
+            const reason = err instanceof SyntaxError ? 'файл не является корректным JSON' : err.message;
+            showToast(`Не удалось загрузить: ${reason}`, 'error');
+        } finally {
+            input.value = '';
+        }
+    };
+    reader.readAsText(file);
+}
+
+// ==========================================
+// ДОЗАГРУЗКА СЛОВ И ТЕКСТОВ (БЕЗ ПОТЕРИ ПРОГРЕССА)
+// ==========================================
+function openPasteJsonModal() {
+    document.getElementById('paste-json-textarea').value = '';
+    document.getElementById('paste-json-modal').classList.remove('hidden');
+}
+
+function closePasteJsonModal() {
+    document.getElementById('paste-json-modal').classList.add('hidden');
+}
+
+function processAppendPayload(rawText) {
+    const parsed = JSON.parse(rawText);
+    const rawWords = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.words) ? parsed.words : []);
+    const rawArticles = (!Array.isArray(parsed) && Array.isArray(parsed?.articles)) ? parsed.articles : [];
+
+    const incomingWords = normalizeList(rawWords, normalizeWord);
+    const incomingArticles = normalizeList(rawArticles, normalizeArticle);
+
+    if (incomingWords.length === 0 && incomingArticles.length === 0) {
+        throw new Error('В JSON не найдено ни одного корректного слова или текста');
+    }
+
+    const existingWordsSet = new Set(words.map(w => w.word.toLowerCase()));
+    const existingArticlesSet = new Set(articles.map(a => a.title.toLowerCase()));
+
+    let addedWords = 0;
+    let skippedWords = 0;
+
+    incomingWords.forEach(w => {
+        const key = w.word.toLowerCase();
+        if (existingWordsSet.has(key)) {
+            skippedWords++;
+        } else {
+            existingWordsSet.add(key);
+            words.unshift(w);
+            addedWords++;
+        }
+    });
+
+    let addedArticles = 0;
+    incomingArticles.forEach(a => {
+        const key = a.title.toLowerCase();
+        if (!existingArticlesSet.has(key)) {
+            existingArticlesSet.add(key);
+            articles.unshift(a);
+            addedArticles++;
+        }
+    });
+
+    saveData();
+    renderDictionary(true);
+    renderArticlesList();
+    renderStats();
+    updateDeckBadges();
+
+    const parts = [];
+    if (addedWords > 0) parts.push(`добавлено слов: ${addedWords}`);
+    if (skippedWords > 0) parts.push(`пропущено дубликатов: ${skippedWords}`);
+    if (addedArticles > 0) parts.push(`добавлено текстов: ${addedArticles}`);
+
+    showToast(parts.length ? `Готово! ${parts.join(', ')}.` : 'Новых слов не найдено (все уже есть в базе).', 'success');
+}
+
+function appendDataFromFile(event) {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            processAppendPayload(e.target.result);
+        } catch (err) {
+            const reason = err instanceof SyntaxError ? 'файл не является корректным JSON' : err.message;
+            showToast(`Ошибка дозагрузки: ${reason}`, 'error');
+        } finally {
+            input.value = '';
+        }
+    };
+    reader.readAsText(file);
+}
+
+function appendDataFromText() {
+    const raw = document.getElementById('paste-json-textarea').value.trim();
+    if (!raw) {
+        showToast('Вставьте JSON-код в текстовое поле.', 'error');
+        return;
+    }
+    try {
+        processAppendPayload(raw);
+        closePasteJsonModal();
+    } catch (err) {
+        const reason = err instanceof SyntaxError ? 'ошибка в синтаксисе JSON (проверьте скобки и кавычки)' : err.message;
+        showToast(`Ошибка: ${reason}`, 'error');
+    }
+}
+
+// ==========================================
+// 9. СТАТИСТИКА И ПРОГРЕСС
+// ==========================================
+function renderStats() {
+    const counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    words.forEach(w => { counts[w.status]++; });
+    const learnedVerbs = irregularVerbs.filter(v => v.status === 1).length;
+
+    document.getElementById('stats-overview').innerHTML = `
+        <div class="stat-box"><div class="stat-num" style="color: var(--status-0);">${counts[0]}</div><div>🔴 Незнакомо</div></div>
+        <div class="stat-box"><div class="stat-num" style="color: var(--status-1);">${counts[1]}</div><div>🟡 Знакомо</div></div>
+        <div class="stat-box"><div class="stat-num" style="color: var(--status-2);">${counts[2]}</div><div>🔵 Хорошо знаю</div></div>
+        <div class="stat-box"><div class="stat-num" style="color: var(--status-3);">${counts[3]}</div><div>🟢 Выучил слов</div></div>
+        <div class="stat-box"><div class="stat-num" style="color: var(--primary);">${learnedVerbs} / ${irregularVerbs.length}</div><div>⚡ Непр. глаголов</div></div>
+    `;
+
+    const levelsContainer = document.getElementById('stats-levels');
+    levelsContainer.innerHTML = '';
+
+    LEVELS.forEach(lvl => {
+        const lvlWords = words.filter(w => w.level === lvl);
+        const total = lvlWords.length;
+        if (total === 0) return;
+
+        const pct = s => (lvlWords.filter(w => w.status === s).length / total) * 100;
+
+        levelsContainer.innerHTML += `
+            <div class="level-bar-card">
+                <div style="display:flex; justify-content:space-between;">
+                    <strong>Уровень ${lvl}</strong>
+                    <span>Всего слов: ${total}</span>
+                </div>
+                <div class="progress-track">
+                    <div style="width:${pct(3)}%; background: var(--status-3);"></div>
+                    <div style="width:${pct(2)}%; background: var(--status-2);"></div>
+                    <div style="width:${pct(1)}%; background: var(--status-1);"></div>
+                    <div style="width:${pct(0)}%; background: var(--status-0);"></div>
+                </div>
+            </div>
+        `;
+    });
+    if (typeof renderProgressExtra === 'function') renderProgressExtra();
+}
+
+// ==========================================
+// 10. ЗАПУСК
+// ==========================================
+initSettings();
+initData();
+document.getElementById('accent-select').value = settings.accent;
+document.getElementById('app-version').textContent = `VocabMaster v3 · версия базы ${DATA_VERSION}`;
+loadVoices();
+renderDictionary(true);
+updateDeckBadges();
+
+// ==========================================
+// 11. PWA: офлайн-режим и защита хранилища
+// ==========================================
+if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => { /* ignore */ });
+}
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+        reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                    showToast('Вышла новая версия. Закройте и снова откройте приложение.', 'success');
+                }
+            });
+        });
+    }).catch(err => console.warn('Service worker не зарегистрирован:', err));
+}

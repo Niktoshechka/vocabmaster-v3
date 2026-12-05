@@ -1,0 +1,18 @@
+# Не попадает в репозиторий и на GitHub Pages: исходники и служебные файлы (остаются у вас на компьютере)
+assets/dialogs/_originals/
+assets/dialogs/PROMPTS.md
+cefr/
+cefr-wff.pdf
+A1_verbs_ALL_250.json
+migrate-dicts.ps1
+TASK_TRAINERS.md
+REPORT.md
+REPORT_TRAINERS.md
+.claude/
+
+# мусор системы
+Thumbs.db
+.DS_Store
+desktop.ini
+*.bak
+*.tmp

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-title" content="VocabMaster">
+    <title>VocabMaster — Личный тренажер английского</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-content">
+            <h1>Vocab<span>Master</span></h1>
+            <div class="voice-controls">
+                <label for="accent-select">Озвучка:</label>
+                <select id="accent-select">
+                    <option value="en-US">🇺🇸 US</option>
+                    <option value="en-GB">🇬🇧 UK</option>
+                </select>
+                <button class="icon-btn" onclick="openSettings()" aria-label="Настройки озвучки" title="Настройки озвучки">⚙️</button>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <button class="nav-btn active" data-tab="dictionary">📚 Словарь</button>
+        <button class="nav-btn" data-tab="practice">🎯 Тренировка</button>
+        <button class="nav-btn" data-tab="dialogs">💬 Диалоги</button>
+                <button class="nav-btn" data-tab="sets">🗂 Мои наборы</button>
+            <button class="nav-btn" data-tab="verbs">⚡ Неправильные глаголы</button>
+        <button class="nav-btn" data-tab="reader">📖 Читалка</button>
+        <button class="nav-btn" data-tab="manage">➕ База / Импорт</button>
+        <button class="nav-btn" data-tab="stats">📊 Прогресс</button>
+    </nav>
+
+    <main class="container">
+
+        <!-- ВКЛАДКА 1: СЛОВАРЬ -->
+        <section id="tab-dictionary" class="tab-content active">
+            <div class="filters-panel">
+                <input type="text" id="search-input" placeholder="Поиск слова, перевода или однокоренных...">
+                
+                <div class="filter-row">
+                    <select id="filter-level">
+                        <option value="all">Все уровни (A1–C2)</option>
+                        <option value="A1">A1 — Beginner</option>
+                        <option value="A2">A2 — Elementary</option>
+                        <option value="B1">B1 — Intermediate</option>
+                        <option value="B2">B2 — Upper-Intermediate</option>
+                        <option value="C1">C1 — Advanced</option>
+                        <option value="C2">C2 — Proficiency</option>
+                    </select>
+
+                    <select id="filter-category">
+                        <option value="all">Все категории</option>
+                        <option value="noun">Существительные (Noun)</option>
+                        <option value="verb">Глаголы (Verb)</option>
+                        <option value="adjective">Прилагательные (Adj)</option>
+                        <option value="adverb">Наречия (Adv)</option>
+                        <option value="collocation">Словосочетания</option>
+                        <option value="idiom">Идиомы</option>
+                        <option value="ielts">IELTS Vocabulary</option>
+                    </select>
+
+                    <select id="filter-status">
+                        <option value="all">Все статусы</option>
+                        <option value="0">🔴 Незнакомо</option>
+                        <option value="1">🟡 Знакомо</option>
+                        <option value="2">🔵 Хорошо знаю</option>
+                        <option value="3">🟢 Выучил полностью</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="words-count" class="words-counter">Найдено слов: 0</div>
+            <div id="words-list" class="words-grid"></div>
+        </section>
+
+       <!-- ВКЛАДКА 2: ТРЕНИРОВКА -->
+        <section id="tab-practice" class="tab-content">
+            <div class="practice-setup" id="practice-setup">
+                <h2>Выберите источник и режим тренировки</h2>
+
+                <!-- Вкладки умных выборок слов -->
+                <div class="practice-decks" id="practice-decks">
+                    <button class="deck-tab active" data-deck="default" onclick="selectPracticeDeck('default')">
+                        📚 Все по фильтрам
+                    </button>
+                    <button class="deck-tab" data-deck="due" onclick="selectPracticeDeck('due')">
+                        ⏰ Пора повторить <span class="deck-badge" id="badge-due">0</span>
+                    </button>
+                    <button class="deck-tab" data-deck="forgotten" onclick="selectPracticeDeck('forgotten')">
+                        🆘 Забытые / Сложные <span class="deck-badge" id="badge-forgotten">0</span>
+                    </button>
+                    <button class="deck-tab" data-deck="hard" onclick="selectPracticeDeck('hard')">
+                        🔥 Трудные <span class="deck-badge" id="badge-hard">0</span>
+                    </button>
+                    <button class="deck-tab" data-deck="learned" onclick="selectPracticeDeck('learned')">
+                        🎓 Уже выученные <span class="deck-badge" id="badge-learned">0</span>
+                    </button>
+                </div>
+
+                <div class="practice-filters" id="practice-filters-row">
+                    <select id="practice-level">
+                        <option value="user" selected>Мой уровень</option>
+                        <option value="all">Любой уровень</option>
+                        <option value="A1">A1</option>
+                        <option value="A2">A2</option>
+                        <option value="B1">B1</option>
+                        <option value="B2">B2</option>
+                        <option value="C1">C1</option>
+                        <option value="C2">C2</option>
+                    </select>
+                    <select id="practice-category">
+                        <option value="all">Любая категория</option>
+                        <option value="noun">Существительные</option>
+                        <option value="verb">Глаголы</option>
+                        <option value="adjective">Прилагательные</option>
+                        <option value="adverb">Наречия</option>
+                        <option value="collocation">Словосочетания</option>
+                        <option value="idiom">Идиомы</option>
+                        <option value="ielts">IELTS</option>
+                    </select>
+                    <select id="practice-set" title="Набор слов">
+                        <option value="none">Без набора</option>
+                    </select>
+                    <label class="checkbox-label" id="only-unlearned-wrap">
+                        <input type="checkbox" id="only-unlearned" checked>
+                        Исключить «Выученные полностью»
+                    </label>
+                </div>
+
+                <div id="daily-panel" class="daily-panel"></div>
+                <div id="due-banner" class="exam-banner hidden"></div>
+                <div id="level-banner" class="exam-banner hidden"></div>
+                <div id="exam-banner" class="exam-banner hidden"></div>
+                <div class="big-variant" id="big-variant">
+                    <span class="big-variant-label">Большая тренировка:</span>
+                    <label><input type="radio" name="big-variant" value="classic" checked> Классическая (4 этапа)</label>
+                    <label><input type="radio" name="big-variant" value="extended"> Расширенная (+ на слух, фраза, пары)</label>
+                </div>
+                <div class="modes-grid">
+                    <button class="mode-card" style="border-color: var(--primary); background: #eef2ff;" onclick="startPractice('mixed')">
+                        <span class="mode-icon">🔥</span>
+                        <h3>Большая тренировка (5 слов)</h3>
+                        <p>Отбери 5 незнакомых слов карточками и прогони их через тест (5 вариантов), сборку, написание и контекст до «Знакомо»</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('flashcards')">
+                        <span class="mode-icon">🗂️</span>
+                        <h3>Карточки</h3>
+                        <p>Сразу оцени себя: «Знаю» или «Не знаю»</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('scramble')">
+                        <span class="mode-icon">🔤</span>
+                        <h3>Собери слово (Буквы)</h3>
+                        <p>Дан перевод — собери слово из перемешанных букв</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('quiz')">
+                        <span class="mode-icon">✅</span>
+                        <h3>Тест (5 вариантов)</h3>
+                        <p>Выбери правильный перевод из 5 предложенных</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('spelling')">
+                        <span class="mode-icon">⌨️</span>
+                        <h3>Написание (Spelling)</h3>
+                        <p>Прослушай слово или посмотри перевод и напиши без ошибок</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('context')">
+                        <span class="mode-icon">🧩</span>
+                        <h3>Контекст</h3>
+                        <p>Вставь пропущенное слово в предложение</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('odd')">
+                        <span class="mode-icon">🧐</span>
+                        <h3>Лишнее слово</h3>
+                        <p>Из четырёх слов найди то, что не подходит по категории или части речи</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('blitz')">
+                        <span class="mode-icon">⚡</span>
+                        <h3>Блиц: Верно / Неверно</h3>
+                        <p>3,5 секунды на карточку. Клавиши ← и →</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('pairs')">
+                        <span class="mode-icon">🔗</span>
+                        <h3>Найди пары</h3>
+                        <p>6 слов и 6 переводов на время, за ошибку +3 секунды</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('listen')">
+                        <span class="mode-icon">🎧</span>
+                        <h3>На слух</h3>
+                        <p>Услышь слово и выбери перевод из 5 вариантов</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('revctx')">
+                        <span class="mode-icon">🔁</span>
+                        <h3>Обратный контекст</h3>
+                        <p>Перевод и контекст по-русски, а слово напиши по-английски</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('phrase')">
+                        <span class="mode-icon">🧱</span>
+                        <h3>Собери фразу</h3>
+                        <p>Собери пример предложения из слов по русскому переводу</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('audioctx')">
+                        <span class="mode-icon">🔊</span>
+                        <h3>Аудио-контекст</h3>
+                        <p>Предложение на слух: вставь пропущенное слово или найди его без текста</p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('pronounce')">
+                        <span class="mode-icon">🎤</span>
+                        <h3>Произношение</h3>
+                        <p>Произнеси слово вслух, 3 попытки. <span class="mode-note" id="note-pronounce"></span></p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('synonyms')">
+                        <span class="mode-icon">↔️</span>
+                        <h3>Синонимы и антонимы</h3>
+                        <p>Выбери синоним или антоним. <span class="mode-note" id="note-synonyms"></span></p>
+                    </button>
+                    <button class="mode-card" onclick="startPractice('story')">
+                        <span class="mode-icon">📝</span>
+                        <h3>Мини-история</h3>
+                        <p>Напиши историю с 5 словами, мы подсветим использованные</p>
+                    </button>                </div>
+            </div>
+
+            <div id="practice-arena" class="practice-arena hidden">
+                <div class="arena-header">
+                    <button class="btn-secondary" onclick="exitPractice()">← Назад к режимам</button>
+                    <span id="practice-stage-label" class="badge" style="font-size: 0.85rem;">Этап</span>
+                    <span id="practice-progress">1 / 5</span>
+                </div>
+                <div id="arena-content" class="arena-card"></div>
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 3: НЕПРАВИЛЬНЫЕ ГЛАГОЛЫ -->
+        <section id="tab-dialogs" class="tab-content">
+            <div id="dialogs-root" class="dialogs-root">
+                <h2>💬 Диалоги</h2>
+                <div id="dialogs-home"></div>
+                <div id="dialogs-char" class="hidden"></div>
+                <div id="dialogs-play" class="hidden">
+                    <div class="arena-header"><button class="btn-secondary" id="dialogs-back">← К диалогам персонажа</button></div>
+                    <div id="dialogs-arena" class="arena-card"></div>
+                </div>
+            </div>
+        </section>
+        <section id="tab-sets" class="tab-content">
+            <div id="sets-root"></div>
+        </section>
+
+        <section id="tab-verbs" class="tab-content">
+            <div id="verbs-browser">
+                <div class="filters-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <h2>Неправильные глаголы (<span id="verbs-total">153</span>)</h2>
+                        <button class="btn-primary" style="width: auto;" onclick="startVerbsPractice()">🎯 Тренировать выбранные</button>
+                    </div>
+                    <div class="filter-row">
+                        <input type="text" id="verb-search" placeholder="Поиск по форме или переводу...">
+                        <select id="verb-freq-filter">
+                            <option value="all">Все группы частоты (153)</option>
+                            <option value="1">🔥 Top-50: База на каждый день</option>
+                            <option value="2">⭐ Средняя частота (Разговорный / B1–B2)</option>
+                            <option value="3">🎓 Редкие и продвинутые (C1–C2)</option>
+                        </select>
+                        <select id="verb-status-filter">
+                            <option value="all">Все статусы</option>
+                            <option value="0">🔴 Не выучил</option>
+                            <option value="1">🟢 Выучил</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="verbs-count" class="words-counter">Показано глаголов: 0</div>
+                <div id="verbs-list" class="words-grid"></div>
+            </div>
+
+            <!-- Арена тренировки глаголов -->
+            <div id="verbs-arena" class="practice-arena hidden">
+                <div class="arena-header">
+                    <button class="btn-secondary" onclick="exitVerbsPractice()">← К списку глаголов</button>
+                    <span id="verbs-progress">1 / 10</span>
+                </div>
+                <div id="verbs-arena-content" class="arena-card"></div>
+            </div>
+        </section>
+
+      <!-- ВКЛАДКА 4: ЧИТАЛКА -->
+        <section id="tab-reader" class="tab-content">
+            <div class="reader-layout">
+                <div class="articles-sidebar">
+                    <h3>Статьи и истории</h3>
+                    <select id="reader-level-filter" style="margin-top: 10px;" onchange="renderArticlesList()">
+                        <option value="all">Все уровни</option>
+                        <option value="A1">A1 — Beginner</option>
+                        <option value="A2">A2 — Elementary</option>
+                        <option value="B1">B1 — Intermediate</option>
+                        <option value="B2">B2 — Upper-Intermediate</option>
+                        <option value="C1">C1 — Advanced</option>
+                        <option value="C2">C2 — Proficiency</option>
+                    </select>
+                    <div id="articles-list" class="articles-list"></div>
+                </div>
+                <div class="article-viewer">
+                    <div id="article-content-area">
+                        <p class="placeholder-text">Выберите текст слева, чтобы начать чтение. Нажмите на любое слово в тексте, чтобы увидеть мгновенный перевод и добавить его в словарь.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 5: ДОБАВИТЬ / ИМПОРТ -->
+        <section id="tab-manage" class="tab-content">
+            <div class="manage-grid">
+                <div class="card-box">
+                    <h3>Добавить новое слово</h3>
+                    <form id="add-word-form">
+                        <input type="text" id="new-word" placeholder="Слово или фраза (напр. resilient)" required>
+                        <input type="text" id="new-transcription" placeholder="Транскрипция (необязательно)">
+                        <input type="text" id="new-translation" placeholder="Перевод (напр. стойкий, упругий)" required>
+                        <input type="text" id="new-example" placeholder="Пример предложения на английском">
+                        <div class="form-row">
+                            <select id="new-level">
+                                <option value="A1">A1</option>
+                                <option value="A2">A2</option>
+                                <option value="B1" selected>B1</option>
+                                <option value="B2">B2</option>
+                                <option value="C1">C1</option>
+                                <option value="C2">C2</option>
+                            </select>
+                            <select id="new-category">
+                                <option value="noun">Существительное</option>
+                                <option value="verb">Глагол</option>
+                                <option value="adjective">Прилагательное</option>
+                                <option value="adverb">Наречие</option>
+                                <option value="collocation">Словосочетание</option>
+                                <option value="idiom">Идиома</option>
+                                <option value="ielts">IELTS</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary">Добавить в словарь</button>
+                    </form>
+                </div>
+
+                <div class="card-box">
+                    <h3>Загрузить свой текст для чтения</h3>
+                    <form id="add-article-form">
+                        <input type="text" id="new-art-title" placeholder="Заголовок статьи или истории" required>
+                        <select id="new-art-level">
+                            <option value="A1">Уровень A1</option>
+                            <option value="A2">Уровень A2</option>
+                            <option value="B1" selected>Уровень B1</option>
+                            <option value="B2">Уровень B2</option>
+                            <option value="C1">Уровень C1</option>
+                            <option value="C2">Уровень C2</option>
+                        </select>
+                        <textarea id="new-art-content" rows="5" placeholder="Вставьте английский текст сюда..." required></textarea>
+                        <button type="submit" class="btn-primary">Сохранить текст</button>
+                    </form>
+                </div>
+
+                <div class="card-box">
+                    <h3>Бэкап и массовая загрузка (JSON)</h3>
+                    <p class="hint">Догружайте новые слова пачками без потери прогресса или делайте полную резервную копию.</p>
+                    <div class="backup-buttons">
+                        <label class="btn-primary file-upload-btn" style="text-align: center; cursor: pointer;">
+                            ➕ Дополнить словарь из файла (.json)
+                            <input type="file" id="append-file" accept=".json" onchange="appendDataFromFile(event)" hidden>
+                        </label>
+                        <button class="btn-secondary" onclick="openPasteJsonModal()">📋 Вставить пачку слов текстом (JSON)</button>
+                        <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
+                        <button class="btn-secondary" onclick="exportData()">⬇️ Скачать полную базу (Бэкап)</button>
+                        <label class="btn-secondary file-upload-btn">
+                            🔄 Заменить всю базу из файла (Сброс)
+                            <input type="file" id="import-file" accept=".json" onchange="importData(event)" hidden>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 6: СТАТИСТИКА -->
+        <section id="tab-stats" class="tab-content">
+            <h2>Ваш прогресс изучения</h2>
+            <div id="stats-overview" class="stats-overview"></div>
+            <h3>Прогресс по уровням CEFR</h3>
+            <div id="stats-levels" class="stats-levels"></div>
+            <div id="progress-extra" class="progress-extra"></div>
+        </section>
+
+    </main>
+
+    <!-- Модалка читалки -->
+    <div id="word-modal" class="modal hidden">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeWordModal()">✕</button>
+            <div class="modal-word-header">
+                <h3 id="modal-word-title">Word</h3>
+                <button class="speak-btn" id="modal-speak-btn">🔊</button>
+            </div>
+            <p id="modal-word-transc" class="transcription">/wɜːrd/</p>
+            <input type="text" id="modal-word-translation" placeholder="Перевод...">
+            <div class="form-row">
+                <select id="modal-word-level">
+                    <option value="A1">A1</option>
+                    <option value="A2">A2</option>
+                    <option value="B1" selected>B1</option>
+                    <option value="B2">B2</option>
+                    <option value="C1">C1</option>
+                    <option value="C2">C2</option>
+                </select>
+                <select id="modal-word-category">
+                    <option value="noun">Существительное</option>
+                    <option value="verb">Глагол</option>
+                    <option value="adjective">Прилагательное</option>
+                    <option value="adverb">Наречие</option>
+                    <option value="collocation">Словосочетание</option>
+                    <option value="idiom">Идиома</option>
+                    <option value="ielts">IELTS</option>
+                </select>
+            </div>
+            <button class="btn-primary" onclick="saveWordFromReader()">➕ Добавить на изучение</button>
+        </div>
+    </div>
+
+    <!-- Настройки озвучки -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeSettings()">✕</button>
+            <h3>⚙️ Настройки озвучки</h3>
+            <label for="voice-select" class="setting-label">Голос</label>
+            <select id="voice-select"></select>
+            <label for="user-level-select" class="setting-label">Ваш уровень: <b id="user-level-label">не выбран</b></label>
+            <select id="user-level-select">
+                <option value="A1">A1 — Beginner</option>
+                <option value="A2">A2 — Elementary</option>
+                <option value="B1">B1 — Intermediate</option>
+                <option value="B2">B2 — Upper-intermediate</option>
+                <option value="C1">C1 — Advanced</option>
+                <option value="C2">C2 — Proficiency</option>
+            </select>
+            <button class="btn-secondary" id="retest-level-btn">🧪 Пройти тест уровня заново</button>
+            <p class="hint" id="exam-settings-info"></p>
+            <button class="btn-secondary" id="exam-start-btn">🎓 Экзамен на следующий уровень</button>
+            <label for="rate-range" class="setting-label">Скорость: <b id="rate-value">0.92×</b></label>
+            <input type="range" id="rate-range" min="0.5" max="1.3" step="0.02" value="0.92">
+            <button class="btn-secondary" id="test-voice-btn">🔊 Проверить голос</button>
+            <label for="daily-goal-select" class="setting-label">Цель дня</label>
+            <select id="daily-goal-select"></select>
+            <label class="checkbox-label"><input type="checkbox" id="sound-toggle"> Звуки ответов</label>
+            <label for="sound-volume" class="setting-label">Громкость звуков</label>
+            <input type="range" id="sound-volume" min="0" max="1" step="0.05" value="0.6">
+            <label class="checkbox-label"><input type="checkbox" id="vibrate-toggle"> Вибрация (на телефоне)</label>
+            <button class="btn-secondary" id="sound-test-btn">🔔 Проверить звуки</button>
+            <p class="hint">Акцент (US / UK) выбирается в шапке. Список голосов зависит от устройства: на iPhone новые голоса можно скачать в Настройки → Универсальный доступ → Устный контент → Голоса.</p>
+            <p class="hint" id="backup-info"></p>
+            <p class="hint" id="app-version"></p>
+        </div>
+    </div>
+
+    <!-- Модалка быстрой вставки пачки слов (JSON) -->
+    <div id="paste-json-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 520px;">
+            <button class="close-modal" onclick="closePasteJsonModal()">✕</button>
+            <h3>📋 Вставить пачку слов (JSON)</h3>
+            <p class="hint">Вставьте сюда JSON-массив слов (например, <code>[ { "word": "...", ... } ]</code>) или объект <code>{ "words": [...] }</code>. Дубликаты пропустятся автоматически, старый прогресс сохранится.</p>
+            <textarea id="paste-json-textarea" rows="8" placeholder='[{"word": "resilient", "transcription": "/rɪˈzɪliənt/", "translation": "стойкий", "level": "C1", "category": "ielts", "examples": [], "family": []}]' style="font-family: monospace; font-size: 0.85rem;"></textarea>
+            <button class="btn-primary" onclick="appendDataFromText()">➕ Добавить слова в словарь</button>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <!-- Наречия (Adverbs) -->
+    <script src="dict/adverbs/dict_adv_a1.js"></script>
+    <script src="dict/adverbs/dict_adv_a2.js"></script>
+    <script src="dict/adverbs/dict_adv_b1.js"></script>
+    <script src="dict/adverbs/dict_adv_b2.js"></script>
+    <script src="dict/adverbs/dict_adv_c1.js"></script>
+    <script src="dict/adverbs/dict_adv_c2.js"></script>
+
+    <!-- Прилагательные (Adjectives) -->
+    <script src="dict/adjectives/dict_adj_a1.js"></script>
+    <script src="dict/adjectives/dict_adj_a2.js"></script>
+    <script src="dict/adjectives/dict_adj_b1.js"></script>
+    <script src="dict/adjectives/dict_adj_b2.js"></script>
+    <script src="dict/adjectives/dict_adj_c1.js"></script>
+    <script src="dict/adjectives/dict_adj_c2.js"></script>
+
+    <!-- Существительные (Nouns) -->
+
+    <script src="dict/nouns/dict_nouns_a1_1.js"></script>
+    <script src="dict/nouns/dict_nouns_a2_1.js"></script>
+    <script src="dict/nouns/dict_nouns_b1_1.js"></script>
+    <script src="dict/nouns/dict_nouns_b2_1.js"></script>
+    <script src="dict/nouns/dict_nouns_c1.js"></script>
+    <script src="dict/nouns/dict_nouns_c2.js"></script>
+    <!-- Глаголы (Verbs) -->
+    <script src="dict/verbs/dict_verbs_a1.js"></script>
+    <script src="dict/verbs/dict_verbs_a2.js"></script>
+    <script src="dict/verbs/dict_verbs_b1.js"></script>
+    <script src="dict/verbs/dict_verbs_b2.js"></script>
+    <script src="dict/verbs/dict_verbs_c1.js"></script>
+    <script src="dict/verbs/dict_verbs_c2.js"></script>
+
+    <!-- Коллокации (Collocations) -->
+    <script src="dict/collocations/dict_collocations_a1.js"></script>
+    <script src="dict/collocations/dict_collocations_a2.js"></script>
+    <script src="dict/collocations/dict_collocations_b1.js"></script>
+    <script src="dict/collocations/dict_collocations_b2.js"></script>
+
+    <!-- Идиомы (Idioms) -->
+    <script src="dict/idioms/dict_idioms_a2.js"></script>
+    <script src="dict/idioms/dict_idioms_b1.js"></script>
+    <script src="dict/idioms/dict_idioms_b2.js"></script>
+
+    <!-- IELTS словари -->
+    <script src="dict/ielts/dict_ielts_a2.js"></script>
+    <script src="dict/ielts/dict_ielts_b1.js"></script>
+    <script src="dict/ielts/dict_ielts_b2.js"></script>
+    <script src="dict/ielts/dict_ielts_c1.js"></script>
+    <script src="dict/ielts/dict_ielts_c2.js"></script>
+
+    <!-- Статьи / Тексты (Articles) -->
+    <script src="articles/articles_a1.js"></script>
+    <script src="articles/articles_a2.js"></script>
+    <script src="articles/articles_b1.js"></script>
+    <script src="articles/articles_b2.js"></script>
+    <script src="articles/articles_c1.js"></script>
+    <script src="articles/articles_c2.js"></script>
+
+    <!-- Ядро данных и логика приложения (строго в конце) -->
+    <script src="data.js"></script>
+    <script src="verbs.js"></script>
+    <script src="app.js"></script>
+    <script src="placement.js"></script>
+    <script src="synonyms.js"></script>
+    <script src="trainers.js"></script>
+    <script src="dialog_scenes.js"></script>
+    <script src="dialog_chars.js"></script>
+    <script src="dialog_scenes_2.js"></script>
+    <script src="dialog_scenes_3.js"></script>
+    <script src="dialog_tones.js"></script>
+    <script src="dialog_scenes_4.js"></script>
+    <script src="dialog_scenes_5.js"></script>
+    <script src="dialog_scenes_6.js"></script>
+    <script src="dialog_scenes_7.js"></script>
+    <script src="dialog_scenes_8.js"></script>
+    <script src="dialog_ext.js"></script>
+    <script src="dialogs.js"></script>
+    <script src="userwords.js"></script>
+    <script src="sounds.js"></script>
+    <script src="daily.js"></script>
+    <script src="progress.js"></script>
+</body>
+</html>
