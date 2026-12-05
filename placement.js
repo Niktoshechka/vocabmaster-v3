@@ -172,6 +172,7 @@
         cardEl = overlay.querySelector('#placement-card');
         cardEl.addEventListener('click', onCardClick);
         overlay.querySelector('[data-close-overlay]').addEventListener('click', () => {
+            if (activeMode === 'time') { finishTime(10); return; }
             if (getUserLevel() || (T && T.exam)) { activeMode = ''; T = null; A = null; hideOverlay(); }
             else skipPlacement();
         });
@@ -200,12 +201,44 @@
         hideOverlay();
         refreshLevelSettings();
         if (typeof updateDeckBadges === 'function') updateDeckBadges();
+        maybeAskTime();
     }
 
     function finishFlow(message) {
         hideOverlay();
         applyUserLevel();
         if (message) showToast(message, 'success');
+        maybeAskTime();
+    }
+
+    // ---------- сколько минут в день: спрашиваем один раз ----------
+    function maybeAskTime() {
+        if (!window.Daily || Daily.isChosen()) return false;
+        activeMode = 'time'; T = null; A = null;
+        screenTime();
+        return true;
+    }
+
+    function screenTime() {
+        const P = Daily.PLANS;
+        show(`
+            <h2>Сколько времени в день вы готовы заниматься?</h2>
+            <p class="placement-muted">От этого зависят цель дня (сколько новых слов выучить) и размер «Большой тренировки». Потом можно поменять в настройках ⚙️.</p>
+            <div class="placement-levels">
+                ${Daily.MINUTES.map(m => `
+                    <button class="placement-level-btn" data-act="time" data-min="${m}">
+                        <b>${m} мин</b><span>цель: ${P[m].goal} ${Daily.pluralWords(P[m].goal)} в день</span>
+                    </button>`).join('')}
+            </div>
+            <button class="placement-link" data-act="timeskip">Пока не решил (10 минут)</button>
+        `);
+    }
+
+    function finishTime(min) {
+        Daily.setMinutes(min);
+        activeMode = '';
+        hideOverlay();
+        showToast(`Цель дня: ${Daily.PLANS[min].goal} новых слов (${min} минут в день)`, 'success');
     }
 
     // ---------- экран выбора уровня ----------
@@ -433,6 +466,8 @@
         if (act === 'select' || act === 'abort') { activeMode = ''; T = null; A = null; screenSelect(); return; }
         if (act === 'cancel') { hideOverlay(); return; }
         if (act === 'skip') { skipPlacement(); return; }
+        if (act === 'time') { finishTime(Number(btn.dataset.min)); return; }
+        if (act === 'timeskip') { finishTime(10); return; }
         if (act === 'confirm') {
             activeMode = 'known';
             const res = A && A.result ? A.result : getUserLevel();
@@ -665,6 +700,8 @@
     bindSettings();
     if (getUserLevel()) applyUserLevel();
     else if (localStorage.getItem('vm_level_skipped') !== '1') screenSelect();
+    // daily.js подключается позже и сам вызовет это, если время занятий ещё не выбрано
+    window.askDailyTime = () => (overlay && !overlay.classList.contains('hidden')) ? false : maybeAskTime();
     refreshLevelBanner();
 
     window.openLevelTest = () => { activeMode = ''; T = null; A = null; screenSelect(); };

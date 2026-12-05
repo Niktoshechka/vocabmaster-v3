@@ -150,8 +150,8 @@
                 <div class="modes-grid">
                     <button class="mode-card" style="border-color: var(--primary); background: #eef2ff;" onclick="startPractice('mixed')">
                         <span class="mode-icon">🔥</span>
-                        <h3>Большая тренировка (5 слов)</h3>
-                        <p>Отбери 5 незнакомых слов карточками и прогони их через тест (5 вариантов), сборку, написание и контекст до «Знакомо»</p>
+                        <h3>Большая тренировка (<span data-big-size>5</span> слов)</h3>
+                        <p>Отбери <span data-big-size>5</span> незнакомых слов карточками и прогони их через тест (5 вариантов), сборку, написание и контекст до «Знакомо»</p>
                     </button>
                     <button class="mode-card" onclick="startPractice('flashcards')">
                         <span class="mode-icon">🗂️</span>
@@ -452,7 +452,7 @@
             <label for="rate-range" class="setting-label">Скорость: <b id="rate-value">0.92×</b></label>
             <input type="range" id="rate-range" min="0.5" max="1.3" step="0.02" value="0.92">
             <button class="btn-secondary" id="test-voice-btn">🔊 Проверить голос</button>
-            <label for="daily-goal-select" class="setting-label">Цель дня</label>
+            <label for="daily-goal-select" class="setting-label">Сколько минут в день занимаюсь (от этого зависит цель дня и размер большой тренировки)</label>
             <select id="daily-goal-select"></select>
             <label class="checkbox-label"><input type="checkbox" id="sound-toggle"> Звуки ответов</label>
             <label for="sound-volume" class="setting-label">Громкость звуков</label>
@@ -460,6 +460,7 @@
             <label class="checkbox-label"><input type="checkbox" id="vibrate-toggle"> Вибрация (на телефоне)</label>
             <button class="btn-secondary" id="sound-test-btn">🔔 Проверить звуки</button>
             <p class="hint">Акцент (US / UK) выбирается в шапке. Список голосов зависит от устройства: на iPhone новые голоса можно скачать в Настройки → Универсальный доступ → Устный контент → Голоса.</p>
+            <button class="btn-danger-outline" id="reset-progress-btn" onclick="openResetDialog()">🗑 Сбросить весь прогресс…</button>
             <p class="hint" id="backup-info"></p>
             <p class="hint" id="app-version"></p>
         </div>

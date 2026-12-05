@@ -41,7 +41,7 @@
         const box = (num, label, color) => `<div class="stat-box"><div class="stat-num" style="color:${color};">${num}</div><div>${label}</div></div>`;
         return `<div class="stats-overview">
             ${box('🔥 ' + d.streak, `серия дней (рекорд ${d.best})`, 'var(--status-1)')}
-            ${box(`${d.today} / ${d.goal}`, 'цель сегодня', 'var(--primary)')}
+            ${box(`${d.today} / ${d.goal}`, 'выучено слов сегодня (цель)', 'var(--primary)')}
             ${box(learned, 'слов на «Хорошо знаю» и выше', 'var(--status-2)')}
             ${box(reviewedWeek, 'слов повторено за 7 дней', 'var(--status-3)')}</div>`;
     }
@@ -56,19 +56,20 @@
             const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
             const k = dayKey(dt);
             const e = days[k];
-            items.push({ k, n: e ? e.n : 0, met: Boolean(e && e.met), label: `${dt.getDate()}.${dt.getMonth() + 1}` });
+            items.push({ k, n: e && typeof e.w === 'number' ? e.w : 0, min: e && e.sec ? Math.round(e.sec / 60) : 0, met: Boolean(e && e.met), label: `${dt.getDate()}.${dt.getMonth() + 1}` });
         }
-        const goal = d ? d.goal : 10;
+        const goal = d ? d.goal : 5;
         const max = Math.max(goal, ...items.map(x => x.n), 1);
         const total = items.reduce((s, x) => s + x.n, 0);
         const active = items.filter(x => x.n > 0).length;
-        const bars = items.map(x => `<div class="pg-col" title="${x.label}: ${x.n} верных ответов">
+        const minTotal = items.reduce((s, x) => s + x.min, 0);
+        const bars = items.map(x => `<div class="pg-col" title="${x.label}: выучено слов ${x.n}, занятий ${x.min} мин">
             <div class="pg-bar${x.met ? ' met' : ''}" style="height:${Math.round(x.n / max * 100)}%"></div></div>`).join('');
         const goalPos = Math.round(goal / max * 100);
         return `<h3>Активность за ${DAYS_SHOWN} дней</h3>
             <div class="pg-chart"><div class="pg-goal" style="bottom:${goalPos}%" title="Цель дня: ${goal}"></div>${bars}</div>
             <div class="pg-axis"><span>${items[0].label}</span><span>сегодня</span></div>
-            <p class="hint">Верных ответов: ${total}, активных дней: ${active} из ${DAYS_SHOWN}. Зелёные столбцы: цель дня выполнена, линия: цель (${goal}).</p>`;
+            <p class="hint">Выучено слов: ${total}, минут занятий: ${minTotal}, активных дней: ${active} из ${DAYS_SHOWN}. Зелёные столбцы: цель дня выполнена, линия: цель (${goal}).</p>`;
     }
 
     function categoryBlock(all) {

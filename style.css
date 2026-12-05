@@ -841,6 +841,16 @@ body.placement-open { overflow: hidden; }
 .daily-streak small { color: var(--text-muted); font-size: 0.75rem; margin-left: 4px; }
 .daily-goal { flex: 1; min-width: 160px; }
 .daily-label { font-size: 0.85rem; margin-bottom: 4px; }
+.daily-sub { font-size: 0.78rem; color: var(--text-muted); margin: 6px 0 3px; }
+.daily-bar-time { height: 5px; }
+.daily-fill.time { background: var(--status-2); }
+/* сброс прогресса */
+.btn-danger-outline { width: 100%; margin-top: 12px; padding: 10px 14px; border: 2px solid #dc2626; color: #dc2626; background: #fff; border-radius: 10px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.btn-danger { padding: 12px 14px; border: none; border-radius: 10px; background: #dc2626; color: #fff; font-weight: 700; cursor: pointer; min-height: 44px; }
+.btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+.reset-warning { background: #fef2f2; border: 2px solid #dc2626; color: #7f1d1d; border-radius: 10px; padding: 12px; margin: 10px 0; font-size: 0.92rem; line-height: 1.45; }
+.reset-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.reset-actions > button { flex: 1 1 160px; }
 .daily-bar { height: 10px; border-radius: 6px; background: var(--border); overflow: hidden; }
 .daily-fill { height: 100%; background: var(--primary); border-radius: 6px; transition: width .4s ease; }
 .daily-fill.done { background: var(--status-3); }

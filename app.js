@@ -952,7 +952,8 @@ function startPractice(mode) {
             candidates: shuffle(pool),
             candidateIdx: 0,
             selected: [],
-            failedIds: new Set()
+            failedIds: new Set(),
+            size: window.Daily ? Daily.sessionSize() : 5   // сколько слов брать: зависит от выбранных минут в день
         };
         document.getElementById('practice-setup').classList.add('hidden');
         document.getElementById('practice-arena').classList.remove('hidden');
@@ -985,10 +986,11 @@ function renderBigTriageCard() {
     const progEl = document.getElementById('practice-progress');
     const arena = document.getElementById('arena-content');
 
-    if (stageEl) stageEl.textContent = 'Этап 1: Отбор 5 слов';
-    progEl.textContent = `Отобрано: ${bigSession.selected.length} / 5`;
+    const size = bigSession.size || 5;
+    if (stageEl) stageEl.textContent = `Этап 1: Отбор слов (${size})`;
+    progEl.textContent = `Отобрано: ${bigSession.selected.length} / ${size}`;
 
-    if (bigSession.selected.length >= 5 || bigSession.candidateIdx >= bigSession.candidates.length) {
+    if (bigSession.selected.length >= size ||bigSession.candidateIdx >= bigSession.candidates.length) {
         if (bigSession.selected.length === 0) {
             arena.innerHTML = `
                 <h2>🎉 Отлично!</h2>
@@ -1008,7 +1010,7 @@ function renderBigTriageCard() {
     speakText(currentWord.word);
     arena.innerHTML = `
         <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
-        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">Знаете это слово? Отберите 5 незнакомых для тренировки</p>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">Знаете это слово? Отберите ${size} незнакомых для тренировки</p>
         <h2 style="font-size: 2rem; margin: 12px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
         <p class="transcription">${esc(currentWord.transcription)}</p>
         <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
@@ -1086,6 +1088,7 @@ function showNextButton(containerId) {
 function applyResult(wordObj, result) {
     wordObj.lastReviewed = Date.now();
     scheduleReview(wordObj, result);
+    const prevStatus = wordObj.status;
     if (result === 'correct') {
         if (wordObj.status < 3) {
             // слова, на которых раньше ошибались: верный ответ засчитывается как 0.5, нужно два ответа на шаг
@@ -1107,6 +1110,7 @@ function applyResult(wordObj, result) {
     }
     saveData();
     updateDeckBadges();
+    if (wordObj.status > prevStatus && window.Daily) Daily.learned(wordObj.id);   // цель дня: выученные слова
 }
 
 // result необязателен: без него берётся isCorrect. requeue=false: не возвращать слово в очередь большой тренировки.
@@ -1114,7 +1118,7 @@ function recordDrillAnswer(item, isCorrect, result, requeue = true) {
     const wordObj = findWordById(item.wordObj.id);
     if (!wordObj) return;
     const res = result || (isCorrect ? 'correct' : 'wrong');
-    if (res === 'correct' && window.Daily) Daily.add();   // цель дня и серия
+    if (res === 'correct' && window.Daily) Daily.add();   // статистика верных ответов
     if (item.taskType !== 'multi' && window.Sound) Sound.feedback(res);   // звук и анимация (режимы с несколькими словами звучат сами)
 
     if (bigSession.active) {
@@ -1160,7 +1164,10 @@ function renderPracticeCard() {
             bigSession.selected.forEach(w => {
                 const target = findWordById(w.id);
                 if (target) {
-                    if (target.status < 1) target.status = 1;
+                    if (target.status < 1) {
+                        target.status = 1;
+                        if (window.Daily) Daily.learned(target.id);   // слово освоено в большой тренировке
+                    }
                     target.lastReviewed = Date.now();
                     scheduleReview(target, 'hint');
                     if (!bigSession.failedIds.has(target.id)) {
@@ -1173,13 +1180,13 @@ function renderPracticeCard() {
             if (window.Sound) Sound.play('done');
 
             document.getElementById('arena-content').innerHTML = `
-                <h2>🎉 Пятёрка слов освоена!</h2>
+                <h2>🎉 Слова освоены!</h2>
                 <p style="margin: 12px 0; color: var(--text-muted);">
                     Вы проработали слова: <b>${bigSession.selected.map(w => esc(w.word)).join(', ')}</b>.<br>
                     Все они переведены в статус <b>«🟡 Знакомо»</b>.
                 </p>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
-                    <button class="btn-primary" style="flex:1;" onclick="startPractice('mixed')">🔥 Следующие 5 слов →</button>
+                    <button class="btn-primary" style="flex:1;" onclick="startPractice('mixed')">🔥 Следующие слова →</button>
                     <button class="btn-secondary" style="flex:1;" onclick="exitPractice()">К выбору режима</button>
                 </div>
             `;
@@ -1847,6 +1854,74 @@ function exportData() {
     try { localStorage.setItem('vm_last_backup', new Date().toISOString()); } catch (e) { /* ignore */ }
     updateBackupInfo();
     showToast('Бэкап скачан', 'success');
+}
+
+// ---------- Полный сброс прогресса (двойное подтверждение) ----------
+const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history'];
+
+function wipeProgress() {
+    // слова базы: заново из стартовой базы; добавленные в базу вручную: только содержимое, без прогресса
+    const bare = w => normalizeWord({ id: w.id, word: w.word, transcription: w.transcription, translation: w.translation, level: w.level, category: w.category, examples: w.examples, family: w.family });
+    words = words.map(w => {
+        const base = starterWordsById.get(w.id);
+        return base ? clone(base) : bare(w);
+    });
+    userWords = userWords.map(w => ({ ...normalizeUserWord({ id: w.id, word: w.word, transcription: w.transcription, translation: w.translation, level: w.level, category: w.category, examples: w.examples, family: w.family }) }));
+    irregularVerbs.forEach(v => { v.status = 0; });
+    PROGRESS_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+    if (window.Daily) Daily.resetProgress();
+    return saveData();
+}
+
+function openResetDialog() {
+    let box = document.getElementById('reset-modal');
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.id = 'reset-modal';
+    box.className = 'modal';
+    document.body.appendChild(box);
+    const close = () => box.remove();
+    const warn = `<div class="reset-warning">⚠️ Внимание! Если вы подтвердите, <b>весь ваш прогресс по словам, диалогам и частям речи будет обнулён</b>: статусы слов, повторения, трудные слова, неправильные глаголы, пройденные диалоги и сердечки, серия дней и статистика. Вернуть его будет нельзя.<br><small>Останутся: ваши свои слова и наборы, тексты, настройки, выбранный уровень и цель дня.</small></div>`;
+
+    const step1 = () => {
+        box.innerHTML = `<div class="modal-content" style="max-width: 460px;">
+            <h3>🗑 Сбросить весь прогресс?</h3>${warn}
+            <p class="hint">Совет: сначала скачайте резервную копию (кнопка «Скачать базу» в разделе «База / Импорт»).</p>
+            <div class="reset-actions">
+                <button class="btn-secondary" data-reset="cancel">Отмена</button>
+                <button class="btn-danger" data-reset="next">Продолжить (шаг 1 из 2)</button>
+            </div></div>`;
+    };
+    const step2 = () => {
+        box.innerHTML = `<div class="modal-content" style="max-width: 460px;">
+            <h3>Последнее подтверждение (шаг 2 из 2)</h3>${warn}
+            <label class="checkbox-label"><input type="checkbox" id="reset-agree"> Я понимаю, что весь прогресс будет обнулён безвозвратно</label>
+            <div class="reset-actions">
+                <button class="btn-secondary" data-reset="cancel">Нет, оставить как есть</button>
+                <button class="btn-danger" data-reset="do" id="reset-do" disabled>Да, сбросить всё</button>
+            </div></div>`;
+        const cb = box.querySelector('#reset-agree');
+        const btn = box.querySelector('#reset-do');
+        cb.addEventListener('change', () => { btn.disabled = !cb.checked; });
+    };
+    box.addEventListener('click', e => {
+        const act = e.target.closest('[data-reset]');
+        if (e.target === box) { close(); return; }
+        if (!act) return;
+        if (act.dataset.reset === 'cancel') close();
+        else if (act.dataset.reset === 'next') step2();
+        else if (act.dataset.reset === 'do') {
+            const ok = box.querySelector('#reset-agree');
+            if (!ok || !ok.checked) return;
+            if (wipeProgress()) {
+                close();
+                showToast('Прогресс сброшен', 'success');
+                setTimeout(() => location.reload(), 600);
+            } else close();
+        }
+    });
+    step1();
+    if (typeof closeSettings === 'function') closeSettings();
 }
 
 function importData(event) {
