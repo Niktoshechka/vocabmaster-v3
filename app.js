@@ -267,11 +267,55 @@ function normalizeUserSet(s) {
     };
 }
 
+// База слов целиком (≈3,7 МБ) в localStorage не помещается на iPhone, поэтому храним только отличия
+// от стартовой базы (прогресс, правки) и слова, которых в стартовой базе нет.
+const WORDS_DELTA_KEY = 'vm_words_delta';
+let starterWordsById = new Map();
+
+function buildWordsDelta() {
+    const d = {};
+    const x = [];
+    for (const w of words) {
+        const base = starterWordsById.get(w.id);
+        if (!base) { x.push(w); continue; }
+        let diff = null;
+        for (const k of Object.keys(w)) {
+            const a = w[k], b = base[k];
+            if (a === b) continue;
+            if (a && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b)) continue;
+            (diff = diff || {})[k] = a;
+        }
+        if (diff) d[w.id] = diff;
+    }
+    return { v: 1, d, x };
+}
+
+function restoreWordsFromDelta(stored, starter) {
+    const d = stored.d && typeof stored.d === 'object' ? stored.d : {};
+    const extra = Array.isArray(stored.x) ? stored.x : [];
+    const base = starter.map(b => {
+        const c = clone(b);
+        return d[b.id] ? Object.assign(c, d[b.id]) : c;
+    });
+    return normalizeList(extra.concat(base), normalizeWord);
+}
+
 function saveData() {
     try {
         localStorage.setItem('vm_user_words', JSON.stringify(userWords));
         localStorage.setItem('vm_user_sets', JSON.stringify(userSets));
-        localStorage.setItem('vm_words', JSON.stringify(words));
+        if (starterWordsById.size) {
+            const payload = JSON.stringify(buildWordsDelta());
+            try {
+                localStorage.setItem(WORDS_DELTA_KEY, payload);
+            } catch (e) {
+                localStorage.removeItem('vm_words');   // старый полный формат занимает место
+                localStorage.setItem(WORDS_DELTA_KEY, payload);
+            }
+            localStorage.removeItem('vm_words');
+        } else {
+            localStorage.setItem('vm_words', JSON.stringify(words));
+        }
         localStorage.setItem('vm_articles', JSON.stringify(articles));
         localStorage.setItem('vm_verbs', JSON.stringify(irregularVerbs));
         localStorage.setItem('vm_trans_cache', JSON.stringify(translationCache));
@@ -294,7 +338,12 @@ function initData() {
     const baseVerbs = Array.isArray(window.IRREGULAR_VERBS) ? window.IRREGULAR_VERBS : IRREGULAR_VERBS;
 
     const normalizedStarterWords = normalizeList(clone(baseWords), normalizeWord);
-    words = normalizeList(readList('vm_words') ?? clone(baseWords), normalizeWord);
+    starterWordsById = new Map(normalizedStarterWords.map(w => [w.id, w]));
+    const legacyWords = readList('vm_words');
+    const deltaStored = readStored(WORDS_DELTA_KEY);
+    if (legacyWords) words = normalizeList(legacyWords, normalizeWord);   // старый формат: перенесётся при сохранении
+    else if (deltaStored && typeof deltaStored === 'object' && !Array.isArray(deltaStored)) words = restoreWordsFromDelta(deltaStored, normalizedStarterWords);
+    else words = normalizeList(clone(baseWords), normalizeWord);
     articles = normalizeList(readList('vm_articles') ?? clone(baseArticles), normalizeArticle);
     irregularVerbs = normalizeList(readList('vm_verbs') ?? clone(baseVerbs), normalizeVerb);
     userWords = normalizeList(readList('vm_user_words') ?? [], normalizeUserWord);

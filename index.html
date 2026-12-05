@@ -142,8 +142,10 @@
                 <div id="exam-banner" class="exam-banner hidden"></div>
                 <div class="big-variant" id="big-variant">
                     <span class="big-variant-label">Большая тренировка:</span>
-                    <label><input type="radio" name="big-variant" value="classic" checked> Классическая (4 этапа)</label>
-                    <label><input type="radio" name="big-variant" value="extended"> Расширенная (+ на слух, фраза, пары)</label>
+                    <div class="big-variant-options">
+                        <label class="big-variant-opt"><input type="radio" name="big-variant" value="classic" checked><span><b>Классическая</b><small>4 этапа</small></span></label>
+                        <label class="big-variant-opt"><input type="radio" name="big-variant" value="extended"><span><b>Расширенная</b><small>+ на слух, фраза, пары</small></span></label>
+                    </div>
                 </div>
                 <div class="modes-grid">
                     <button class="mode-card" style="border-color: var(--primary); background: #eef2ff;" onclick="startPractice('mixed')">

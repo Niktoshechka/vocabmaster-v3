@@ -772,9 +772,15 @@ body.placement-open { overflow: hidden; }
 }
 /* ===== Тренажёры (trainers.js) ===== */
 .mode-note { color: var(--status-1); font-size: 0.8rem; }
-.big-variant { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 10px 0; font-size: 0.9rem; }
+.big-variant { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; font-size: 0.9rem; }
 .big-variant-label { font-weight: 600; }
-.big-variant label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.big-variant-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.big-variant-opt { position: relative; display: block; cursor: pointer; margin: 0; }
+.big-variant-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.big-variant-opt span { display: flex; flex-direction: column; gap: 2px; min-height: 48px; justify-content: center; padding: 8px 12px; border: 2px solid #d5dbe6; border-radius: 12px; background: #fff; text-align: left; }
+.big-variant-opt small { color: #64748b; font-size: 0.78rem; }
+.big-variant-opt input:checked + span { border-color: var(--primary); background: #eef2ff; box-shadow: 0 0 0 1px var(--primary) inset; }
+.big-variant-opt input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 .exam-banner { background: #eef2ff; border: 1px solid var(--primary); border-radius: 12px; padding: 12px 14px; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .exam-banner.hidden { display: none; }
 .trainer-timer { font-weight: 700; text-align: center; margin: 6px 0; }
