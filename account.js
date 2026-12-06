@@ -14,7 +14,7 @@
     const PUSH_DELAY_MS = 45000;    // изменения уходят в облако не чаще раза в 45 секунд
 
     // ---------- снимок прогресса ----------
-    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv' };
+    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted' };
 
     function buildSnapshot(epoch) {
         const wd = buildWordsDelta();
@@ -108,12 +108,30 @@
         return { u, s, seen: { ...(a.seen || {}), ...(b.seen || {}) } };
     }
 
+    function mergeDeleted(a, b) {
+        const out = { w: { ...((a || {}).w || {}) }, s: { ...((a || {}).s || {}) } };
+        ['w', 's'].forEach(k => Object.keys(((b || {})[k]) || {}).forEach(id => { out[k][id] = Math.max(num(out[k][id]), num(b[k][id])); }));
+        return out;
+    }
+
+    // удалённые слова и наборы убираем из списков (и слова из наборов)
+    function dropDeleted(userWords, userSets, del) {
+        const dw = del.w || {}, ds = del.s || {};
+        return {
+            userWords: userWords.filter(w => !dw[w.id]),
+            userSets: userSets.filter(s => !ds[s.id]).map(s => ({ ...s, wordIds: (s.wordIds || []).filter(id => !dw[id]) }))
+        };
+    }
+
     function mergeSnapshots(a, b) {
+        const del = mergeDeleted(a.deleted, b.deleted);
+        const kept = dropDeleted(mergeById(a.userWords, b.userWords), mergeSets(a.userSets, b.userSets), del);
         return {
             v: 1, epoch: Math.max(num(a.epoch), num(b.epoch)), at: Date.now(),
             words: { d: mergeWordDelta(a.words && a.words.d, b.words && b.words.d), x: mergeById(a.words && a.words.x, b.words && b.words.x) },
-            userWords: mergeById(a.userWords, b.userWords),
-            userSets: mergeSets(a.userSets, b.userSets),
+            deleted: del,
+            userWords: kept.userWords,
+            userSets: kept.userSets,
             verbs: mergeMaxMap(a.verbs, b.verbs),
             daily: mergeDaily(a.daily, b.daily),
             dialogs: mergeMaxMap(a.dialogs, b.dialogs),
@@ -139,7 +157,8 @@
         irregularVerbs.forEach(x => { if (v[x.id] !== undefined) x.status = v[x.id]; });
         Object.keys(LS_KEYS).forEach(k => {
             try {
-                if (s[k] === null || s[k] === undefined) localStorage.removeItem(LS_KEYS[k]);
+                if (s[k] === undefined) return;   // в старом снимке такого поля нет: локальное не трогаем
+                if (s[k] === null) localStorage.removeItem(LS_KEYS[k]);
                 else localStorage.setItem(LS_KEYS[k], JSON.stringify(s[k]));
             } catch (e) { /* ignore */ }
         });
@@ -385,6 +404,7 @@
                 <p class="hint">Прогресс (слова, диалоги, серия, награды) объединяется между устройствами. Последняя синхронизация: ${syncing ? 'идёт…' : agoText(meta.lastSync)}.</p>
                 ${m}
                 <button class="btn-primary" data-acc="sync" ${syncing ? 'disabled' : ''}>🔄 Синхронизировать сейчас</button>
+                <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
                 <button class="btn-secondary" data-acc="signout">Выйти</button>
                 <button class="btn-secondary" data-acc="close">Закрыть</button>`;
         } else {
@@ -402,7 +422,7 @@
                     <button class="placement-link" data-acc="toggle">${mode === 'signup' ? 'У меня уже есть аккаунт' : 'Создать аккаунт'}</button>
                     ${mode === 'signin' ? '<button class="placement-link" data-acc="forgot">Забыли пароль?</button>' : ''}
                 </div>
-                <p class="hint acc-privacy">Мы храним только ваш прогресс и адрес почты в Google Firebase. Пароль мы не видим. Удалить данные можно, написав владельцу сайта.</p>
+                <p class="hint acc-privacy">Мы храним только ваш прогресс и адрес почты в Google Firebase. Пароль мы не видим. Подробнее: <a href="privacy.html" target="_blank" rel="noopener">политика конфиденциальности</a>.</p>
                 <button class="btn-secondary" data-acc="close">Закрыть</button>`;
         }
         box.innerHTML = `<button class="close-modal" data-acc="close" aria-label="Закрыть">✕</button>${body}`;

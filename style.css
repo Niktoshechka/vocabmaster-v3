@@ -1133,3 +1133,17 @@ button.dlg-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba
 #acc-form input { font-size: 16px; min-height: 46px; }
 .acc-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .acc-privacy { font-size: 0.75rem; }
+
+/* ===== Карточки: смахивание ===== */
+.fc-card { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; background: #fff; border-radius: 16px; padding: 14px 10px 18px; animation: fc-in .28s ease-out both; will-change: transform; transition: transform .25s ease, opacity .25s ease; }
+.fc-card.fc-dragging { transition: none; cursor: grabbing; animation: none; }
+.fc-card.fc-out-left { transform: translateX(-130%) rotate(-14deg); opacity: 0; }
+.fc-card.fc-out-right { transform: translateX(130%) rotate(14deg); opacity: 0; }
+.fc-card.fc-from-drag { transition-duration: .22s; }
+@keyframes fc-in { from { transform: translateY(18px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.fc-stamp { position: absolute; top: 14px; padding: 4px 10px; border: 3px solid; border-radius: 8px; font-weight: 800; font-size: 1.05rem; opacity: 0; pointer-events: none; transition: opacity .15s; transform: rotate(-8deg); }
+.fc-stamp-know { left: 12px; color: var(--status-3); border-color: var(--status-3); }
+.fc-stamp-no { right: 12px; color: var(--status-0); border-color: var(--status-0); transform: rotate(8deg); }
+.fc-card.fc-out-left .fc-stamp-know, .fc-card.fc-out-right .fc-stamp-no { opacity: 1; }
+.fc-hint { margin-top: 10px; text-align: center; font-size: 0.78rem; }
+@media (prefers-reduced-motion: reduce) { .fc-card { animation: none; transition: none; } }

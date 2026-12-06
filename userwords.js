@@ -47,6 +47,7 @@
         if (i < 0) return;
         userWords.splice(i, 1);
         userSets.forEach(s => { s.wordIds = s.wordIds.filter(x => x !== id); });
+        markDeleted('w', id);   // чтобы при синхронизации слово не вернулось с другого устройства
         saveData();
     }
 
@@ -121,6 +122,7 @@
         const i = userSets.findIndex(s => s.id === id);
         if (i < 0) return;
         userSets.splice(i, 1);   // слова остаются в «Моих словах», удаляется только набор
+        markDeleted('s', id);
         if (ui.openSetId === id) ui.openSetId = '';
         if (ui.draft.setId === id) ui.draft.setId = '';
         saveData();

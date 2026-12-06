@@ -267,6 +267,16 @@ function normalizeUserSet(s) {
     };
 }
 
+// Удалённые свои слова ('w') и наборы ('s'): помним их id, чтобы синхронизация с облаком не вернула удалённое
+function markDeleted(kind, id) {
+    const d = readStored('vm_deleted') || {};
+    d[kind] = d[kind] || {};
+    d[kind][id] = Date.now();
+    const keys = Object.keys(d[kind]);
+    if (keys.length > 1000) keys.sort((a, b) => d[kind][a] - d[kind][b]).slice(0, keys.length - 1000).forEach(k => delete d[kind][k]);
+    try { localStorage.setItem('vm_deleted', JSON.stringify(d)); } catch (e) { /* ignore */ }
+}
+
 // База слов целиком (≈3,7 МБ) в localStorage не помещается на iPhone, поэтому храним только отличия
 // от стартовой базы (прогресс, правки) и слова, которых в стартовой базе нет.
 const WORDS_DELTA_KEY = 'vm_words_delta';
@@ -1130,7 +1140,10 @@ function recordDrillAnswer(item, isCorrect, result, requeue = true) {
     if (res === 'correct' && window.Daily) Daily.add();   // статистика верных ответов
     if (window.Achv) Achv.answer(res);                    // серия верных подряд, награды
     if (window.Review) Review.record(wordObj, res);       // итог «Повторения дня»
-    if (item.taskType !== 'multi' && window.Sound) Sound.feedback(res);   // звук и анимация (режимы с несколькими словами звучат сами)
+    // Карточки «Не знаю»: это честный выбор, а не ошибка, поэтому без звука «неверно», вибрации и красной вспышки
+    const quietMiss = item.taskType === 'flashcards' && res === 'wrong';
+    if (quietMiss) { if (window.Sound) Sound.resetStreak(); }
+    else if (item.taskType !== 'multi' && window.Sound) Sound.feedback(res);   // звук и анимация (режимы с несколькими словами звучат сами)
 
     if (bigSession.active) {
         if (res === 'wrong') {
@@ -1258,20 +1271,27 @@ function renderPracticeCard() {
 
     if (taskType === 'flashcards') {
         speakText(currentWord.word);
+        fcBusy = false;
         arena.innerHTML = `
-            <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
-            <h2 style="font-size: 2rem; margin: 15px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
-            <p class="transcription">${esc(currentWord.transcription)}</p>
-            <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
-            <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
-                <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
-                ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+            <div class="fc-card" id="fc-card">
+                <span class="fc-stamp fc-stamp-know">ЗНАЮ ✅</span>
+                <span class="fc-stamp fc-stamp-no">НЕ ЗНАЮ ❌</span>
+                <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
+                <h2 style="font-size: 2rem; margin: 15px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
+                <p class="transcription">${esc(currentWord.transcription)}</p>
+                <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
+                <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+                    <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
+                    ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+                </div>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 25px;">
-                <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="handleFlashcard(false)">❌ Не знаю</button>
-                <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="handleFlashcard(true)">✅ Знаю</button>
+                <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="flashcardAnswer(false)">❌ Не знаю</button>
+                <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="flashcardAnswer(true)">✅ Знаю</button>
             </div>
+            <p class="hint fc-hint">Можно смахнуть карточку: влево — знаю, вправо — не знаю (на компьютере стрелки ← →)</p>
         `;
+        bindFlashcardSwipe();
     } else if (taskType === 'scramble') {
         scrambleAnswer = [];
         scrambleLetters = shuffle(currentWord.word.toLowerCase().split(''));
@@ -1337,6 +1357,60 @@ function handleFlashcard(isCorrect) {
     recordDrillAnswer(practiceQueue[currentPracticeIndex], isCorrect);
     nextPracticeStep();
 }
+
+// Карточки: ответ «знаю» уезжает влево, «не знаю» вправо. Можно смахнуть пальцем или мышью, на клавиатуре стрелки.
+let fcBusy = false;
+function flashcardAnswer(isCorrect, fromDrag) {
+    if (fcBusy) return;
+    const card = document.getElementById('fc-card');
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!card || reduced) { handleFlashcard(isCorrect); return; }
+    fcBusy = true;
+    card.classList.remove('fc-dragging');
+    card.style.transform = '';
+    card.classList.add(isCorrect ? 'fc-out-left' : 'fc-out-right');
+    if (fromDrag) card.classList.add('fc-from-drag');
+    setTimeout(() => { fcBusy = false; handleFlashcard(isCorrect); }, 300);
+}
+
+function bindFlashcardSwipe() {
+    const card = document.getElementById('fc-card');
+    if (!card) return;
+    const THRESHOLD = 90;
+    let startX = 0, dx = 0, id = null, moved = false;
+    const know = card.querySelector('.fc-stamp-know'), no = card.querySelector('.fc-stamp-no');
+    card.addEventListener('pointerdown', e => {
+        if (fcBusy || e.target.closest('button')) return;
+        id = e.pointerId; startX = e.clientX; dx = 0; moved = false;
+    });
+    card.addEventListener('pointermove', e => {
+        if (id !== e.pointerId) return;
+        dx = e.clientX - startX;
+        if (!moved && Math.abs(dx) > 10) { moved = true; card.classList.add('fc-dragging'); try { card.setPointerCapture(id); } catch (err) { /* ignore */ } }
+        if (!moved) return;
+        card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+        const k = Math.min(1, Math.abs(dx) / THRESHOLD);
+        know.style.opacity = dx < 0 ? k : 0;
+        no.style.opacity = dx > 0 ? k : 0;
+    });
+    const end = e => {
+        if (id !== e.pointerId) return;
+        id = null;
+        if (moved && Math.abs(dx) >= THRESHOLD) { flashcardAnswer(dx < 0, true); return; }
+        card.classList.remove('fc-dragging');
+        card.style.transform = '';
+        know.style.opacity = 0; no.style.opacity = 0;
+        if (moved) card.addEventListener('click', ev => ev.stopPropagation(), { capture: true, once: true });   // жест не считается нажатием на слово
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+}
+
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('fc-card') || (e.target.closest && e.target.closest('input, textarea, select'))) return;
+    if (e.key === 'ArrowLeft') flashcardAnswer(true);
+    else if (e.key === 'ArrowRight') flashcardAnswer(false);
+});
 
 function updateScrambleSlots() {
     document.getElementById('scramble-slots').textContent = scrambleAnswer.map(i => scrambleLetters[i]).join('');
