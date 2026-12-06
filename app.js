@@ -1647,11 +1647,78 @@ function renderArticlesList() {
     });
 }
 
+function getArticleVocab(art) {
+    const tokens = (art.content.toLowerCase().match(/[a-z']+/g) || []).map(t => t.replace(/^'+|'+$/g, '')).filter(Boolean);
+    const tokenForms = tokens.map(t => wordBaseForms(t));
+    const tokenSet = new Set(tokens);
+    const groups = { words: [], phrases: [], idioms: [] };
+    const seen = new Set();
+
+    const phraseMatches = (parts) => {
+        outer: for (let i = 0; i + parts.length <= tokens.length; i++) {
+            for (let j = 0; j < parts.length; j++) {
+                const pf = wordBaseForms(parts[j]);
+                let ok = false;
+                for (const f of tokenForms[i + j]) { if (pf.has(f)) { ok = true; break; } }
+                if (!ok) continue outer;
+            }
+            return true;
+        }
+        return false;
+    };
+
+    words.forEach(w => {
+        const key = String(w.word || '').toLowerCase().trim();
+        if (!key || seen.has(key)) return;
+        const parts = key.match(/[a-z']+/g);
+        if (!parts) return;
+        let found = false;
+        if (parts.length === 1) {
+            if (parts[0].length < 3) return;
+            for (const f of wordBaseForms(parts[0])) { if (tokenSet.has(f)) { found = true; break; } }
+            if (!found) found = tokenForms.some(forms => forms.has(parts[0]));
+        } else {
+            found = phraseMatches(parts);
+        }
+        if (!found) return;
+        seen.add(key);
+        if (w.category === 'idiom') groups.idioms.push(w);
+        else if (parts.length > 1 || w.category === 'collocation') groups.phrases.push(w);
+        else groups.words.push(w);
+    });
+    return groups;
+}
+
+function renderVocabGroup(title, icon, list, limit) {
+    if (!list.length) return '';
+    const shown = list.slice(0, limit);
+    const rows = shown.map(w => `
+        <div class="vocab-row">
+            <button class="vocab-speak" data-speak="${esc(w.word)}" title="Озвучить">🔊</button>
+            <div class="vocab-main">
+                <strong>${esc(w.word)}</strong>
+                ${w.transcription ? `<span class="vocab-transc">${esc(w.transcription)}</span>` : ''}
+                <div class="vocab-tr">${esc(w.translation || '')}</div>
+            </div>
+            ${w.level ? `<span class="badge">${esc(w.level)}</span>` : ''}
+        </div>`).join('');
+    return `<div class="vocab-group"><h3>${icon} ${title} <span class="vocab-count">${list.length}</span></h3>${rows}</div>`;
+}
+
+function closeArticle() {
+    activeArticleId = null;
+    document.querySelector('.reader-layout').classList.remove('reading');
+    document.querySelectorAll('#articles-list .article-item').forEach(el => el.classList.remove('active'));
+    window.scrollTo({ top: 0 });
+}
+
 function openArticle(art) {
     activeArticleId = art.id;
     document.querySelectorAll('#articles-list .article-item').forEach(el => {
         el.classList.toggle('active', el.dataset.artId === art.id);
     });
+    document.querySelector('.reader-layout').classList.add('reading');
+    window.scrollTo({ top: 0 });
 
     const viewer = document.getElementById('article-content-area');
     const knownSet = new Set(words.map(w => w.word.toLowerCase()));
@@ -1664,13 +1731,23 @@ function openArticle(art) {
         return `<span class="clickable-word${known}" data-word="${esc(clean)}">${esc(token)}</span>`;
     }).join('');
 
+    const vocab = getArticleVocab(art);
+    const vocabHtml = renderVocabGroup('Слова', '📝', vocab.words, 40)
+        + renderVocabGroup('Фразы и словосочетания', '💬', vocab.phrases, 40)
+        + renderVocabGroup('Идиомы и выражения', '✨', vocab.idioms, 40);
+
     viewer.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap;">
+        <button class="btn-secondary reader-back" onclick="closeArticle()">← К списку текстов</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
             <span class="badge">${esc(art.level)} • ${esc(art.category || 'Text')}</span>
             <button class="btn-secondary" data-speak-article="${esc(art.id)}">🔊 Озвучить текст</button>
         </div>
         <h2 style="margin-top: 12px;">${esc(art.title)}</h2>
         <div class="article-text">${htmlText}</div>
+        <div class="article-vocab">
+            <h2>Слова и выражения из текста</h2>
+            ${vocabHtml || '<p class="hint">В словаре пока нет слов или фраз из этого текста. Нажимайте на слова в тексте, чтобы добавлять их.</p>'}
+        </div>
     `;
 }
 
