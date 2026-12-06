@@ -117,6 +117,7 @@
         const p = loadProgress();
         if (!p[id] || p[id] < stars) p[id] = stars;
         try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+        if (window.Achv) Achv.schedule();
     }
     function heartsFor(sym) { return sym >= HEART_AT[0] ? 3 : (sym >= HEART_AT[1] ? 2 : 1); }
     const clampSym = v => Math.max(0, Math.min(100, v));

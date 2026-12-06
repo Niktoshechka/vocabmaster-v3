@@ -1,0 +1,18 @@
+// firebase-config.js — настройки облачного аккаунта (Firebase). См. FIREBASE_SETUP.md.
+// Пока здесь null, кнопка «Аккаунт» сообщает, что вход не настроен, а приложение работает как раньше (всё хранится в браузере).
+// Значения из консоли Firebase (Project settings → Your apps → Web app) не секретны: безопасность держится
+// на правилах Firestore и списке разрешённых доменов, а не на скрытии этих полей.
+//
+// Пример (вставьте свои значения вместо null):
+// window.FIREBASE_CONFIG = {
+//     apiKey: '...',
+//     authDomain: 'ваш-проект.firebaseapp.com',
+//     projectId: 'ваш-проект',
+//     appId: '...'
+// };
+window.FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyDzz88i8kjumSdU76CwEBE-vkyHZCDTprk',
+    authDomain: 'vocabmaster-web.firebaseapp.com',
+    projectId: 'vocabmaster-web',
+    appId: '1:218623181474:web:5a0fdbe58d7e33edea4dfb'
+};

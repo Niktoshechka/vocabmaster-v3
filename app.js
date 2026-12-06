@@ -319,6 +319,8 @@ function saveData() {
         localStorage.setItem('vm_articles', JSON.stringify(articles));
         localStorage.setItem('vm_verbs', JSON.stringify(irregularVerbs));
         localStorage.setItem('vm_trans_cache', JSON.stringify(translationCache));
+        if (window.Achv) Achv.schedule();   // проверка наград (с задержкой)
+        if (window.Account) Account.touch();   // отправка прогресса в облако (с задержкой, если вошли в аккаунт)
         return true;
     } catch (e) {
         showToast('Не удалось сохранить данные: хранилище браузера недоступно или переполнено.', 'error');
@@ -510,6 +512,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'verbs') renderVerbsList();
         if (targetTab === 'reader') renderArticlesList();
         if (targetTab === 'stats') renderStats();
+        if (targetTab === 'achv' && window.Achv) Achv.render();
         if (targetTab === 'sets' && typeof renderSetsTab === 'function') renderSetsTab();
         if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
     });
@@ -836,7 +839,12 @@ function updateDeckBadges() {
     const dueBanner = document.getElementById('due-banner');
     if (dueBanner) {
         dueBanner.classList.toggle('hidden', dueCount === 0);
-        dueBanner.innerHTML = dueCount ? `🔁 Пора повторить: <b>${dueCount}</b> ${dueCount === 1 ? 'слово' : 'слов'} <button class="btn-primary" onclick="repeatDueWords()">Повторить</button>` : '';
+        const rv = window.Review ? Review.info() : null;
+        dueBanner.innerHTML = dueCount
+            ? (rv && rv.due
+                ? `🔁 Повторение дня: <b>${rv.due}</b> ${rv.due === 1 ? 'слово' : 'слов'} (порция ${rv.batch}, ≈ ${rv.minutes} мин) <button class="btn-primary" onclick="Review.start()">Начать</button>`
+                : `🔁 Пора повторить: <b>${dueCount}</b> ${dueCount === 1 ? 'слово' : 'слов'} <button class="btn-primary" onclick="repeatDueWords()">Повторить</button>`)
+            : '';
     }
     if (forgEl) forgEl.textContent = buildPracticePool('forgotten', f).length;
     if (learnEl) learnEl.textContent = buildPracticePool('learned', f).length;
@@ -863,6 +871,7 @@ function repeatHardWords() {
 }
 
 function repeatDueWords() {
+    if (window.Review) { Review.start(); return; }
     selectPracticeDeck('due');
     startPractice('quiz');
 }
@@ -1119,6 +1128,8 @@ function recordDrillAnswer(item, isCorrect, result, requeue = true) {
     if (!wordObj) return;
     const res = result || (isCorrect ? 'correct' : 'wrong');
     if (res === 'correct' && window.Daily) Daily.add();   // статистика верных ответов
+    if (window.Achv) Achv.answer(res);                    // серия верных подряд, награды
+    if (window.Review) Review.record(wordObj, res);       // итог «Повторения дня»
     if (item.taskType !== 'multi' && window.Sound) Sound.feedback(res);   // звук и анимация (режимы с несколькими словами звучат сами)
 
     if (bigSession.active) {
@@ -1193,6 +1204,7 @@ function renderPracticeCard() {
             return;
         }
 
+        if (window.Review && Review.active()) { Review.finish(); return; }
         if (window.Sound) Sound.play('done');
         document.getElementById('arena-content').innerHTML = `
             <h2>🎉 Тренировка завершена!</h2>
@@ -1934,7 +1946,7 @@ function exportData() {
 }
 
 // ---------- Полный сброс прогресса (двойное подтверждение) ----------
-const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history'];
+const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history', 'vm_achv'];
 
 function wipeProgress() {
     // слова базы: заново из стартовой базы; добавленные в базу вручную: только содержимое, без прогресса
@@ -1958,7 +1970,7 @@ function openResetDialog() {
     box.className = 'modal';
     document.body.appendChild(box);
     const close = () => box.remove();
-    const warn = `<div class="reset-warning">⚠️ Внимание! Если вы подтвердите, <b>весь ваш прогресс по словам, диалогам и частям речи будет обнулён</b>: статусы слов, повторения, трудные слова, неправильные глаголы, пройденные диалоги и сердечки, серия дней и статистика. Вернуть его будет нельзя.<br><small>Останутся: ваши свои слова и наборы, тексты, настройки, выбранный уровень и цель дня.</small></div>`;
+    const warn = `<div class="reset-warning">⚠️ Внимание! Если вы подтвердите, <b>весь ваш прогресс по словам, диалогам и частям речи будет обнулён</b>: статусы слов, повторения, трудные слова, неправильные глаголы, пройденные диалоги и сердечки, серия дней, награды и статистика (и в облаке, если вы вошли в аккаунт, на всех устройствах). Вернуть его будет нельзя.<br><small>Останутся: ваши свои слова и наборы, тексты, настройки, выбранный уровень и цель дня.</small></div>`;
 
     const step1 = () => {
         box.innerHTML = `<div class="modal-content" style="max-width: 460px;">
@@ -1991,9 +2003,10 @@ function openResetDialog() {
             const ok = box.querySelector('#reset-agree');
             if (!ok || !ok.checked) return;
             if (wipeProgress()) {
-                close();
                 showToast('Прогресс сброшен', 'success');
-                setTimeout(() => location.reload(), 600);
+                // если вошли в аккаунт, сброс отправляется и в облако, чтобы прогресс не вернулся с другого устройства
+                const cloud = window.Account && Account.signedIn() ? Account.afterReset() : Promise.resolve();
+                Promise.resolve(cloud).finally(() => { close(); setTimeout(() => location.reload(), 400); });
             } else close();
         }
     });
