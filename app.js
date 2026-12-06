@@ -421,7 +421,41 @@ function renderVoiceOptions() {
     sel.value = list.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
 }
 
+// Записанная озвучка слов (Piper, женский американский голос). Список файлов — audio/manifest.json.
+let recordedSet = null, recordedAudio = null;
+function loadRecordedManifest() {
+    if (recordedSet) return;
+    recordedSet = new Set();
+    fetch('audio/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedSet = new Set(list); }).catch(() => {});
+}
+function recordedSlug(text) {
+    return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+function playRecorded(text) {
+    if (!recordedSet || settings.accent !== 'en-US' || settings.voiceURI) return false;
+    const s = recordedSlug(text);
+    if (!s || !recordedSet.has(s)) return false;
+    try {
+        if (recordedAudio) recordedAudio.pause();
+        const a = new Audio(`audio/words/${s}.mp3`);
+        a.playbackRate = Math.min(2, Math.max(0.5, settings.rate || 1));
+        recordedAudio = a;
+        a.onerror = () => { if (recordedAudio === a) fallbackSpeak(text); };
+        const p = a.play();
+        if (p && p.catch) p.catch(() => fallbackSpeak(text));
+        return true;
+    } catch (e) { return false; }
+}
+loadRecordedManifest();
+
 function speakText(text) {
+    if (!text) return;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (playRecorded(text)) return;
+    fallbackSpeak(text);
+}
+
+function fallbackSpeak(text) {
     if (!('speechSynthesis' in window) || !text) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
