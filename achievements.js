@@ -1,6 +1,7 @@
 // achievements.js — награды (VocabMaster)
 // Медали с картинками (SVG), уровни редкости (бронза, серебро, золото, эпик, легенда), серия верных ответов подряд,
 // праздничное окно с конфетти и фанфарами при получении. Всё считается из данных приложения, внешних файлов нет.
+// Грамматика: метрики из GrammarUI.stats() (vm_grammar), проверка после каждой тренировки.
 // localStorage: vm_achv = { u: { id: время получения }, s: { combo, comboBest, reviews, reviewWords, perfect, night, early }, seen: { id: 1 } }
 // API: Achv.answer(result), Achv.onReview(info), Achv.schedule(), Achv.render(), Achv.list().
 (function () {
@@ -17,7 +18,7 @@
     const TIER_ORDER = ['bronze', 'silver', 'gold', 'epic', 'legend'];
     const CATS = [
         ['words', '📚 Слова'], ['streak', '🔥 Серии дней'], ['combo', '⚡ Ответы подряд'], ['review', '🔁 Повторения'],
-        ['dialogs', '💬 Диалоги'], ['time', '⏱ Время'], ['level', '🎓 Уровень'], ['misc', '✨ Особые']
+        ['dialogs', '💬 Диалоги'], ['grammar', '📐 Грамматика'], ['time', '⏱ Время'], ['level', '🎓 Уровень'], ['misc', '✨ Особые']
     ];
 
     // id, категория, редкость, значок, название, описание, метрика, цель
@@ -63,6 +64,15 @@
         D('dh1', 'dialogs', 'gold', '🤝', 'Знакомство', 'Пройти все диалоги одного героя', 'heroesDone', 1),
         D('dh3', 'dialogs', 'epic', '🌍', 'Друзья по миру', 'Пройти все диалоги трёх героев', 'heroesDone', 3),
         D('dall', 'dialogs', 'legend', '🏆', 'Мастер диалогов', 'Пройти все диалоги', 'dialogsAll', 1),
+
+        D('gr1', 'grammar', 'bronze', '📐', 'Первое правило', 'Пройти первую тему по грамматике', 'grPassed', 1),
+        D('grp1', 'grammar', 'bronze', '✅', 'Ни одной ошибки', 'Пройти тему по грамматике на 100%', 'grPerfect', 1),
+        D('gr10', 'grammar', 'silver', '📏', 'Десять правил', 'Пройти 10 тем по грамматике', 'grPassed', 10),
+        D('grch1', 'grammar', 'silver', '📖', 'Глава позади', 'Освоить целую главу грамматики (все темы на 80%+)', 'grChapters', 1),
+        D('gr32', 'grammar', 'gold', '📒', 'Половина пути', 'Пройти 32 темы по грамматике', 'grPassed', 32),
+        D('grg20', 'grammar', 'gold', '🥇', 'Отличник', '20 тем по грамматике на 90% и выше', 'grGood', 20),
+        D('grall', 'grammar', 'epic', '🧩', 'Вся грамматика', 'Пройти все темы по грамматике', 'grAll', 1),
+        D('grchall', 'grammar', 'legend', '📜', 'От корки до корки', 'Освоить все главы грамматики', 'grChAll', 1),
 
         D('t60', 'time', 'bronze', '⏱️', 'Первый час', 'Позаниматься 60 минут', 'minutes', 60),
         D('t300', 'time', 'silver', '⌛', 'Пять часов', 'Позаниматься 300 минут', 'minutes', 300),
@@ -115,7 +125,11 @@
         const hist = readStored('vm_level_history');
         const histArr = Array.isArray(hist) ? hist : [];
         const done = Object.keys(prog).length;
+        const gr = window.GrammarUI && GrammarUI.stats ? GrammarUI.stats() : null;
         return {
+            grPassed: gr ? gr.passed : 0, grPerfect: gr ? gr.perfect : 0, grGood: gr ? gr.good : 0, grChapters: gr ? gr.chaptersDone : 0,
+            grAll: gr && gr.total && gr.passed >= gr.total ? 1 : 0,
+            grChAll: gr && gr.chapters.length && gr.chaptersDone >= gr.chapters.length ? 1 : 0,
             learned, mastered,
             streakBest: d.best || 0, goalDays, minutes: Math.floor(sec / 60),
             comboBest: S('comboBest'), reviews: S('reviews'), reviewWords: S('reviewWords'), perfect: S('perfect'),

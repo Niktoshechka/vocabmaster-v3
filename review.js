@@ -1,6 +1,7 @@
 // review.js — «Повторение дня» (VocabMaster)
 // Собирает слова, у которых наступил срок повторения (интервальная система из app.js), по всем уровням:
 // сначала самые просроченные. Размер порции зависит от выбранных минут в день. После порции — итог.
+// Слабые задания по грамматике (GrammarUI.startReview) предлагаются после слов или вместо них, если слов нет.
 // API: Review.start(), Review.record(word, result), Review.finish(), Review.active(), Review.info().
 // Статистика повторений хранится в vm_achv (через Achv.onReview), здесь только сама сессия.
 (function () {
@@ -20,10 +21,13 @@
             .sort((a, b) => (a.nextReview || a.lastReviewed || 0) - (b.nextReview || b.lastReviewed || 0));
     }
 
+    // грамматика к повторению: слабые задания + темы, у которых подошёл срок (идут после слов)
+    function grammarWeak() { return window.GrammarUI && GrammarUI.reviewInfo ? GrammarUI.reviewInfo().any : 0; }
+
     function info() {
         const n = dueAll().length;
         const take = Math.min(n, batchSize());
-        return { due: n, batch: take, minutes: Math.max(1, Math.round(take * SEC_PER_WORD / 60)) };
+        return { due: n, batch: take, minutes: Math.max(1, Math.round(take * SEC_PER_WORD / 60)), grammar: grammarWeak() };
     }
 
     // Чем выше ступень слова, тем труднее задание: выбор → написание → слово в предложении
@@ -38,6 +42,12 @@
     function start() {
         const list = dueAll();
         if (!list.length) {
+            // слова повторять не нужно — переходим к слабым заданиям по грамматике, если есть
+            if (grammarWeak()) {
+                if (typeof showToast === 'function') showToast('Слова сегодня повторять не нужно. Повторим грамматику 📐', 'success');
+                GrammarUI.startReview();
+                return;
+            }
             if (typeof showToast === 'function') showToast('Сегодня повторять нечего, всё идёт по расписанию ✨', 'success');
             return;
         }
@@ -93,6 +103,7 @@
         if (window.Achv) Achv.onReview({ total: s.total, correct: s.correct, wrong: s.wrong, perfect });
         const left = dueAll().length;
         const tomorrow = tomorrowCount();
+        const gw = grammarWeak();
         const verdict = perfect ? '🏅 Идеально, ни одной ошибки!' : pct >= 80 ? '👍 Отличная работа' : pct >= 50 ? '💪 Неплохо, закрепляем' : '🌱 Эти слова вернутся завтра, это нормально';
         document.getElementById('arena-content').innerHTML = `
             <h2>🔁 Повторение дня завершено</h2>
@@ -107,6 +118,7 @@
             <p class="hint">${left ? `Ещё просрочено: ${left}. ` : 'На сегодня всё. '}Завтра по расписанию: ${tomorrow}.</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
                 ${left ? `<button class="btn-primary" style="flex:1;" onclick="Review.start()">🔁 Ещё порция (${Math.min(left, batchSize())})</button>` : ''}
+                ${gw ? `<button class="${left ? 'btn-secondary' : 'btn-primary'}" style="flex:1;" onclick="GrammarUI.startReview()">📐 Грамматика: к повторению ${gw}</button>` : ''}
                 <button class="btn-secondary" style="flex:1;" onclick="exitPractice()">К выбору режима</button>
             </div>`;
         session = null;

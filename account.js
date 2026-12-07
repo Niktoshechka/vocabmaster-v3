@@ -14,7 +14,7 @@
     const PUSH_DELAY_MS = 45000;    // изменения уходят в облако не чаще раза в 45 секунд
 
     // ---------- снимок прогресса ----------
-    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted' };
+    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar' };
 
     function buildSnapshot(epoch) {
         const wd = buildWordsDelta();
@@ -138,7 +138,8 @@
             dialogStats: mergeDialogStats(a.dialogStats, b.dialogStats),
             levelHistory: mergeHistory(a.levelHistory, b.levelHistory),
             userLevel: (a.userLevel && b.userLevel) ? (num(a.userLevel.at) >= num(b.userLevel.at) ? a.userLevel : b.userLevel) : (a.userLevel || b.userLevel || null),
-            achv: mergeAchv(a.achv, b.achv)
+            achv: mergeAchv(a.achv, b.achv),
+            grammar: window.GrammarUI ? GrammarUI.merge(a.grammar, b.grammar) : (a.grammar || b.grammar || null)
         };
     }
 
@@ -178,6 +179,7 @@
             if (tab('achv') && window.Achv) Achv.render();
             if (tab('stats') && typeof renderStats === 'function') renderStats();
             if (tab('dialogs') && window.DialogsUI) DialogsUI.renderTab();
+            if (tab('grammar') && window.GrammarUI) GrammarUI.renderTab();
         } catch (e) { /* ignore */ }
     }
 

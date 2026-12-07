@@ -421,24 +421,43 @@ function renderVoiceOptions() {
     sel.value = list.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
 }
 
-// Записанная озвучка слов (Piper, женский американский голос). Список файлов — audio/manifest.json.
-let recordedSet = null, recordedAudio = null;
+// Записанная озвучка (Piper, женский американский голос):
+// слова — audio/words/<slug>.mp3, список audio/manifest.json;
+// предложения грамматики — audio/grammar/<FNV-1a текста>.mp3, список audio/grammar/manifest.json
+// (файлы делает D:\piper-work\gen_grammar.py, хеш считается так же, как в export_grammar.js).
+let recordedSet = null, recordedAudio = null, recordedGrammar = null;
 function loadRecordedManifest() {
     if (recordedSet) return;
     recordedSet = new Set();
+    recordedGrammar = new Set();
     fetch('audio/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedSet = new Set(list); }).catch(() => {});
+    fetch('audio/grammar/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedGrammar = new Set(list); }).catch(() => {});
 }
 function recordedSlug(text) {
     return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
-function playRecorded(text) {
-    if (!recordedSet || settings.accent !== 'en-US' || settings.voiceURI) return false;
+function recordedHash(text) {
+    const s = String(text).trim();
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+}
+function recordedUrl(text) {
     const s = recordedSlug(text);
-    if (!s || !recordedSet.has(s)) return false;
+    if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3`;
+    const g = recordedHash(text);
+    if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3`;
+    return null;
+}
+// rateMul — замедление (0.7 для кнопки «Медленнее»)
+function playRecorded(text, rateMul) {
+    if (!recordedSet || settings.accent !== 'en-US' || settings.voiceURI) return false;
+    const url = recordedUrl(text);
+    if (!url) return false;
     try {
         if (recordedAudio) recordedAudio.pause();
-        const a = new Audio(`audio/words/${s}.mp3`);
-        a.playbackRate = Math.min(2, Math.max(0.5, settings.rate || 1));
+        const a = new Audio(url);
+        a.playbackRate = Math.min(2, Math.max(0.5, (settings.rate || 1) * (rateMul || 1)));
         recordedAudio = a;
         a.onerror = () => { if (recordedAudio === a) fallbackSpeak(text); };
         const p = a.play();
@@ -559,6 +578,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'achv' && window.Achv) Achv.render();
         if (targetTab === 'sets' && typeof renderSetsTab === 'function') renderSetsTab();
         if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
+        if (targetTab === 'grammar' && window.GrammarUI) GrammarUI.renderTab();
     });
 });
 
@@ -882,13 +902,15 @@ function updateDeckBadges() {
     if (dueEl) dueEl.textContent = dueCount;
     const dueBanner = document.getElementById('due-banner');
     if (dueBanner) {
-        dueBanner.classList.toggle('hidden', dueCount === 0);
         const rv = window.Review ? Review.info() : null;
-        dueBanner.innerHTML = dueCount
+        const gw = rv ? rv.grammar : 0;   // грамматика к повторению: слабые задания + темы со сроком
+        dueBanner.classList.toggle('hidden', dueCount === 0 && !gw);
+        const gramBtn = gw ? ` <button class="${dueCount ? 'btn-secondary' : 'btn-primary'}" onclick="GrammarUI.startReview()">📐 Грамматика: ${gw}</button>` : '';
+        dueBanner.innerHTML = (dueCount
             ? (rv && rv.due
                 ? `🔁 Повторение дня: <b>${rv.due}</b> ${rv.due === 1 ? 'слово' : 'слов'} (порция ${rv.batch}, ≈ ${rv.minutes} мин) <button class="btn-primary" onclick="Review.start()">Начать</button>`
                 : `🔁 Пора повторить: <b>${dueCount}</b> ${dueCount === 1 ? 'слово' : 'слов'} <button class="btn-primary" onclick="repeatDueWords()">Повторить</button>`)
-            : '';
+            : (gw ? `🔁 Повторение дня: слова повторять не нужно, есть что повторить по грамматике.` : '')) + gramBtn;
     }
     if (forgEl) forgEl.textContent = buildPracticePool('forgotten', f).length;
     if (learnEl) learnEl.textContent = buildPracticePool('learned', f).length;
@@ -2054,7 +2076,7 @@ function exportData() {
 }
 
 // ---------- Полный сброс прогресса (двойное подтверждение) ----------
-const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history', 'vm_achv'];
+const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history', 'vm_achv', 'vm_grammar'];
 
 function wipeProgress() {
     // слова базы: заново из стартовой базы; добавленные в базу вручную: только содержимое, без прогресса
@@ -2078,7 +2100,7 @@ function openResetDialog() {
     box.className = 'modal';
     document.body.appendChild(box);
     const close = () => box.remove();
-    const warn = `<div class="reset-warning">⚠️ Внимание! Если вы подтвердите, <b>весь ваш прогресс по словам, диалогам и частям речи будет обнулён</b>: статусы слов, повторения, трудные слова, неправильные глаголы, пройденные диалоги и сердечки, серия дней, награды и статистика (и в облаке, если вы вошли в аккаунт, на всех устройствах). Вернуть его будет нельзя.<br><small>Останутся: ваши свои слова и наборы, тексты, настройки, выбранный уровень и цель дня.</small></div>`;
+    const warn = `<div class="reset-warning">⚠️ Внимание! Если вы подтвердите, <b>весь ваш прогресс по словам, диалогам и частям речи будет обнулён</b>: статусы слов, повторения, трудные слова, неправильные глаголы, пройденные диалоги и сердечки, результаты по грамматике, серия дней, награды и статистика (и в облаке, если вы вошли в аккаунт, на всех устройствах). Вернуть его будет нельзя.<br><small>Останутся: ваши свои слова и наборы, тексты, настройки, выбранный уровень и цель дня.</small></div>`;
 
     const step1 = () => {
         box.innerHTML = `<div class="modal-content" style="max-width: 460px;">

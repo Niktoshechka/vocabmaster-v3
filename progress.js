@@ -1,6 +1,7 @@
 // progress.js — расширенная страница «Прогресс» (VocabMaster)
 // Рисуется в #progress-extra под прежней статистикой (renderStats вызывает renderProgressExtra).
-// Источники: words/userWords (статус, nextReview, wrongCount), vm_daily (Daily.info), vm_level_history, vm_dialogs.
+// Источники: words/userWords (статус, nextReview, wrongCount), vm_daily (Daily.info), vm_level_history, vm_dialogs,
+// грамматика — GrammarUI.stats() (vm_grammar).
 // Графики — чистый HTML/CSS (без библиотек), цвета из переменных темы.
 (function () {
     'use strict';
@@ -172,11 +173,31 @@
         return `<h3>Диалоги по героям</h3>${list}${tones}`;
     }
 
+    function grammarBlock() {
+        if (!window.GrammarUI || !GrammarUI.stats) return '';
+        const s = GrammarUI.stats();
+        if (!s.total) return '';
+        const pct = Math.round(s.passed / s.total * 100);
+        const rows = s.chapters.map(c => `<div class="level-bar-card pg-gr-ch">
+            <div style="display:flex; justify-content:space-between; gap:8px;"><strong>${c.n}. ${esc(c.title)}</strong>
+            <span>${c.passed} / ${c.total}${c.good === c.total ? ' ✅' : ''} · ${c.avg}%</span></div>
+            <div class="progress-track"><div style="width:${c.avg}%; background: var(--primary);"></div></div></div>`).join('');
+        return `<h3>📐 Грамматика</h3>
+            <div class="level-bar-card">
+                <div style="display:flex; justify-content:space-between;"><strong>Пройдено тем</strong><span>${s.passed} / ${s.total} (${pct}%)</span></div>
+                <div class="progress-track"><div style="width:${pct}%; background: var(--status-2);"></div></div>
+                <p class="hint">Средний лучший результат по всем темам: ${s.avg}%. На 90% и выше: ${s.good}, на 100%: ${s.perfect}. Глав освоено целиком (все темы на 80%+): ${s.chaptersDone} из ${s.chapters.length}.</p>
+            </div>
+            <details class="pg-gr-details"><summary>По главам</summary>${rows}</details>
+            <p class="hint">Повторение по расписанию: тем к повторению сегодня — ${s.due}, в ближайшие 7 дней — ${s.dueWeek}. Слабых заданий (ошибка ещё не исправлена): ${s.weak}. Темы возвращаются через 1, 3, 7, 14, 30, 60 и 120 дней; ошибка сокращает интервал.</p>
+            ${s.due + s.weak ? `<button class="btn-primary" onclick="GrammarUI.startReview()">🔁 Повторение дня по грамматике</button>` : ''}`;
+    }
+
     function render() {
         const el = document.getElementById('progress-extra');
         if (!el) return;
         const all = typeof allWords === 'function' ? allWords() : [];
-        el.innerHTML = summaryBlock(all) + activityBlock() + forecastBlock(all) + categoryBlock(all) + hardBlock(all) + examBlock() + dialogsBlock() + historyBlock();
+        el.innerHTML = summaryBlock(all) + activityBlock() + forecastBlock(all) + categoryBlock(all) + hardBlock(all) + examBlock() + grammarBlock() + dialogsBlock() + historyBlock();
     }
 
     window.renderProgressExtra = render;
