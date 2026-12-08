@@ -338,6 +338,23 @@ function saveData() {
     }
 }
 
+// Размер шрифта: настройка этого устройства (vm_font). По умолчанию на телефоне «крупный», на компьютере «обычный».
+// Размеры в style.css заданы в rem, поэтому достаточно поменять базовый размер у <html>.
+(function () {
+    const SIZES = ['normal', 'large', 'xl'];
+    let size = null;
+    try { size = localStorage.getItem('vm_font'); } catch (e) { /* ignore */ }
+    if (!SIZES.includes(size)) size = window.matchMedia && matchMedia('(max-width: 640px)').matches ? 'large' : 'normal';
+    document.documentElement.dataset.font = size;
+    const select = document.getElementById('font-size-select');
+    if (!select) return;
+    select.value = size;
+    select.addEventListener('change', () => {
+        document.documentElement.dataset.font = select.value;
+        try { localStorage.setItem('vm_font', select.value); } catch (e) { /* ignore */ }
+    });
+})();
+
 function saveSettings() {
     try {
         localStorage.setItem('vm_settings', JSON.stringify(settings));

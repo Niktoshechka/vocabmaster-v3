@@ -448,7 +448,13 @@
     <div id="settings-modal" class="modal hidden">
         <div class="modal-content">
             <button class="close-modal" onclick="closeSettings()">✕</button>
-            <h3>⚙️ Настройки озвучки</h3>
+            <h3>⚙️ Настройки</h3>
+            <label for="font-size-select" class="setting-label">Размер шрифта</label>
+            <select id="font-size-select">
+                <option value="normal">Обычный</option>
+                <option value="large">Крупный</option>
+                <option value="xl">Очень крупный</option>
+            </select>
             <label for="voice-select" class="setting-label">Голос</label>
             <select id="voice-select"></select>
             <label for="user-level-select" class="setting-label">Ваш уровень: <b id="user-level-label">не выбран</b></label>
@@ -472,6 +478,7 @@
             <label for="sound-volume" class="setting-label">Громкость звуков</label>
             <input type="range" id="sound-volume" min="0" max="1" step="0.05" value="0.6">
             <label class="checkbox-label"><input type="checkbox" id="vibrate-toggle"> Вибрация (на телефоне)</label>
+            <p class="hint hidden" id="vibrate-note">Это устройство не даёт сайтам включать вибрацию (так, например, на iPhone).</p>
             <button class="btn-secondary" id="sound-test-btn">🔔 Проверить звуки</button>
             <p class="hint">Акцент (US / UK) выбирается в шапке. Список голосов зависит от устройства: на iPhone новые голоса можно скачать в Настройки → Универсальный доступ → Устный контент → Голоса.</p>
             <button class="btn-danger-outline" id="reset-progress-btn" onclick="openResetDialog()">🗑 Сбросить весь прогресс…</button>

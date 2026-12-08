@@ -144,7 +144,13 @@
         const vib = document.getElementById('vibrate-toggle');
         if (on) on.checked = c.sound;
         if (vol) vol.value = c.volume;
-        if (vib) vib.checked = c.vibrate;
+        if (vib) {
+            const supported = Boolean(navigator.vibrate);
+            vib.checked = supported && c.vibrate;
+            vib.disabled = !supported;
+            const note = document.getElementById('vibrate-note');
+            if (note) note.classList.toggle('hidden', supported);
+        }
     }
 
     function bindSettings() {
