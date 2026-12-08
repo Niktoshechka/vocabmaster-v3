@@ -65,6 +65,12 @@
     const FEMALE_RE = /female|zira|aria|jenny|samantha|hazel|susan|libby|sonia|emma|karen|moira|tessa|victoria|serena|fiona|catherine|heather|michelle|natasha|ava\b|allison|joanna|kendra|kimberly|salli|ivy|amy|google uk english female/i;
     const MALE_RE = /\bmale\b|david|mark|guy|ryan|daniel|george|james|alex|fred|thomas|oliver|arthur|brian|eric|christopher|roger|steffan|aaron|gordon|matthew|justin|joey|kevin|google uk english male/i;
 
+    // Шуточные («поющие», «космические») и роботизированные голоса Apple: в диалогах не используем.
+    // Проверяем и voiceURI: на русском iPhone названия таких голосов могут быть переведены.
+    const ODD_URI_RE = /com\.apple\.eloquence|com\.apple\.speech\.synthesis\.voice\.(?!alex)/i;
+    const ODD_NAME_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+    const isOddVoice = v => ODD_URI_RE.test(v.voiceURI || '') || ODD_NAME_RE.test(v.name || '');
+
     function voiceOn() { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch (e) { return true; } }
     function setVoiceOn(on) { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } if (!on) stopSpeech(); }
     function stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
@@ -74,6 +80,8 @@
         if (!('speechSynthesis' in window)) return [];
         const accent = (typeof settings !== 'undefined' && settings && settings.accent) ? String(settings.accent).toLowerCase() : 'en-us';
         let all = window.speechSynthesis.getVoices().filter(v => String(v.lang).replace('_', '-').toLowerCase().startsWith('en'));
+        const normal = all.filter(v => !isOddVoice(v));
+        if (normal.length) all = normal;
         const same = all.filter(v => String(v.lang).replace('_', '-').toLowerCase() === accent);
         if (same.length) all = same.concat(all.filter(v => !same.includes(v)));
         const f = all.filter(v => FEMALE_RE.test(v.name));
