@@ -421,17 +421,20 @@ function renderVoiceOptions() {
     sel.value = list.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
 }
 
-// Записанная озвучка (Piper, женский американский голос):
-// слова — audio/words/<slug>.mp3, список audio/manifest.json;
+// Записанная озвучка (Piper, женские голоса):
+// слова US — audio/words/<slug>.mp3, список audio/manifest.json;
+// слова UK (cori) — audio/words_uk/<slug>.mp3, список audio/words_uk/manifest.json
+// (делает D:\piper-work\gen_words_uk.py); предложения грамматики записаны только в US.
 // предложения грамматики — audio/grammar/<FNV-1a текста>.mp3, список audio/grammar/manifest.json
 // (файлы делает D:\piper-work\gen_grammar.py, хеш считается так же, как в export_grammar.js).
-let recordedSet = null, recordedAudio = null, recordedGrammar = null;
+let recordedSet = null, recordedAudio = null, recordedGrammar = null, recordedUk = new Set();
 function loadRecordedManifest() {
     if (recordedSet) return;
     recordedSet = new Set();
     recordedGrammar = new Set();
     fetch('audio/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedSet = new Set(list); }).catch(() => {});
     fetch('audio/grammar/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedGrammar = new Set(list); }).catch(() => {});
+    fetch('audio/words_uk/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedUk = new Set(list); }).catch(() => {});
 }
 function recordedSlug(text) {
     return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -444,6 +447,7 @@ function recordedHash(text) {
 }
 function recordedUrl(text) {
     const s = recordedSlug(text);
+    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3` : null;
     if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3`;
     const g = recordedHash(text);
     if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3`;
@@ -451,7 +455,7 @@ function recordedUrl(text) {
 }
 // rateMul — замедление (0.7 для кнопки «Медленнее»)
 function playRecorded(text, rateMul) {
-    if (!recordedSet || settings.accent !== 'en-US' || settings.voiceURI) return false;
+    if (!recordedSet || settings.voiceURI) return false;
     const url = recordedUrl(text);
     if (!url) return false;
     try {
