@@ -72,7 +72,7 @@
     const isOddVoice = v => ODD_URI_RE.test(v.voiceURI || '') || ODD_NAME_RE.test(v.name || '');
 
     // Обычные голоса Apple, Windows, Edge и Chrome. Если на устройстве есть хоть один из них, берём только такие.
-    // На Android названия другие, там остаются все голоса, кроме шуточных.
+    // На Android названия другие: там читает голос по умолчанию.
     const STANDARD_RE = /\b(samantha|daniel|karen|moira|tessa|aaron|arthur|catherine|gordon|martha|nicky|alex|david|zira|mark|hazel|susan|george|aria|jenny|guy|ryan|sonia|libby)\b|google (us|uk) english/i;
 
     function voiceOn() { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch (e) { return true; } }
@@ -87,7 +87,8 @@
         const normal = all.filter(v => !isOddVoice(v));
         if (normal.length) all = normal;
         const standard = all.filter(v => STANDARD_RE.test(v.name));
-        if (standard.length) all = standard;
+        if (!standard.length) return [];   // незнакомые голоса не назначаем: пусть читает голос телефона по умолчанию
+        all = standard;
         const same = all.filter(v => String(v.lang).replace('_', '-').toLowerCase() === accent);
         if (same.length) all = same.concat(all.filter(v => !same.includes(v)));
         const f = all.filter(v => FEMALE_RE.test(v.name));
@@ -96,7 +97,26 @@
         return pool.length ? pool : all;
     }
 
+    // Голос, выбранный вручную для персонажа (хранится на этом устройстве)
+    const CHOICE_KEY = 'vm_dialog_voices';
+    function voiceChoices() { try { return JSON.parse(localStorage.getItem(CHOICE_KEY)) || {}; } catch (e) { return {}; } }
+    function setVoiceChoice(id, uri) {
+        const all = voiceChoices();
+        if (uri) all[id] = uri; else delete all[id];
+        try { localStorage.setItem(CHOICE_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+    }
+    // Что предлагать в списке: все английские голоса устройства, кроме шуточных
+    function listVoices() {
+        if (!('speechSynthesis' in window)) return [];
+        return window.speechSynthesis.getVoices()
+            .filter(v => String(v.lang).toLowerCase().startsWith('en') && !isOddVoice(v))
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }
+
     function voiceFor(id, avoid) {
+        const uri = voiceChoices()[id];
+        const chosen = uri ? listVoices().find(v => v.voiceURI === uri) : null;
+        if (chosen) return chosen;
         const p = PROFILES[id] || PROFILES.mia;
         let pool = voicePool(p.g);
         if (avoid) pool = pool.filter(v => v !== avoid);
@@ -115,8 +135,7 @@
             const v = voiceFor(id, avoid);
             u.lang = v ? v.lang : ((typeof settings !== 'undefined' && settings && settings.accent) || 'en-US');
             if (v) u.voice = v;
-            // сильный сдвиг высоты делает голос «электрическим», поэтому держим его в пределах 0.9–1.1
-            u.pitch = Math.min(1.1, Math.max(0.9, p.pitch || 1));
+            u.pitch = 1;   // сдвиг высоты на части телефонов даёт «пение» и электрический звук
             u.rate = (p.rate || 1) * ((typeof settings !== 'undefined' && settings && settings.rate) || 1) * (getFlag(SLOW_KEY) ? 0.7 : 1);
             let done = false, timer = null;
             const fin = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };
@@ -200,7 +219,8 @@
         const st = { turn: 0, sym: SYM_START, picks: [] };
         const npcInfo = chars()[scene.npc];
         const total = scene.turns.length;
-        const npcVoice = voiceFor(scene.npc);
+        let npcVoice = voiceFor(scene.npc);
+        let voicesOpen = false;
         let ruOn = showRu;
         stopSpeech();
         setKeywords(scene.words);
@@ -217,6 +237,15 @@
             }
         };
 
+        function voicePanelHtml() {
+            const list = listVoices(), saved = voiceChoices();
+            if (!list.length) return '<p class="trainer-hint">На этом устройстве не нашлось английских голосов для выбора.</p>';
+            const row = (id, label) => `<label class="dlg-voice-row"><span>${esc(label)}</span>
+                <select data-voice-for="${esc(id)}"><option value="">Авто</option>${list.map(v =>
+                    `<option value="${esc(v.voiceURI)}"${saved[id] === v.voiceURI ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>`;
+            return row(scene.npc, npcInfo.name) + row(YOU, 'Бо (вы)') + '<p class="trainer-hint">Выберите голос, и он сразу произнесёт пример.</p>';
+        }
+
         function head() {
             return `<div class="dlg-head"><span class="badge">${esc(scene.level)} • ${scene.emoji || '💬'} ${esc(scene.title)}</span>
                 <span class="dlg-step">${esc(npcInfo.name)} • реплика ${Math.min(st.turn + 1, total)} / ${total}</span>
@@ -224,14 +253,36 @@
                     <button class="btn-secondary dlg-mini" id="dlg-voice-toggle">${voiceOn() ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</button>
                     <button class="btn-secondary dlg-mini" id="dlg-slow-toggle">${getFlag(SLOW_KEY) ? '🐢 Медленно: вкл' : '🐢 Медленно'}</button>
                     <button class="btn-secondary dlg-mini" id="dlg-speak-toggle">${getFlag(SPEAK_KEY) ? '🎤 Говорю сам: вкл' : '🎤 Говорю сам'}</button>
+                    <button class="btn-secondary dlg-mini" id="dlg-voices-btn">🎙 Выбрать голос</button>
                     <button class="btn-secondary dlg-mini" id="dlg-ru-toggle">${ruOn ? 'Скрыть перевод' : 'Показать перевод'}</button></span></div>
+                <div id="dlg-voices" class="dlg-voices${voicesOpen ? '' : ' hidden'}">${voicesOpen ? voicePanelHtml() : ''}</div>
                 <div class="dlg-sym" title="Насколько вы нравитесь собеседнику">
                     <span class="dlg-sym-label">❤ Симпатия: ${esc(npcInfo.name)}</span>
                     <span class="dlg-sym-bar"><span class="dlg-sym-fill" style="width:${st.sym}%"></span></span></div>
                 <div class="dlg-progress"><span style="width:${Math.round(st.turn / total * 100)}%"></span></div>`;
         }
 
+        function bindVoiceSelects() {
+            arena.querySelectorAll('select[data-voice-for]').forEach(sel => {
+                sel.onchange = () => {
+                    const id = sel.dataset.voiceFor;
+                    setVoiceChoice(id, sel.value);
+                    npcVoice = voiceFor(scene.npc);
+                    say(id === YOU ? 'Hi! This is my new voice.' : `Hi! I am ${scene.npc[0].toUpperCase() + scene.npc.slice(1)}. This is my new voice.`, id, id === YOU ? npcVoice : undefined);
+                };
+            });
+        }
+
         function bindCommon() {
+            const vb = arena.querySelector('#dlg-voices-btn');
+            const panel = arena.querySelector('#dlg-voices');
+            if (vb && panel) vb.onclick = () => {
+                voicesOpen = !voicesOpen;
+                panel.innerHTML = voicesOpen ? voicePanelHtml() : '';
+                panel.classList.toggle('hidden', !voicesOpen);
+                bindVoiceSelects();
+            };
+            bindVoiceSelects();
             const t = arena.querySelector('#dlg-ru-toggle');
             if (t) t.onclick = () => {
                 ruOn = !ruOn;
