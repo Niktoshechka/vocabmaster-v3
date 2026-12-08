@@ -513,7 +513,7 @@
     }
 
     // ---------- 6. «Собери фразу» ----------
-    function renderPhrase(item, arena) {
+    function renderPhrase(item, arena, hinted) {
         const w = item.wordObj;
         const ex = firstExample(w, e => {
             const n = phraseTokens(e.en).length;
@@ -533,10 +533,12 @@
                 ${shuffled.map((x, k) => `<button class="btn-secondary scramble-tile phrase-tile" id="ph-tile-${k}" data-k="${k}" style="padding:8px 12px;">${esc(x.t)}</button>`).join('')}
             </div>
             <div id="ph-fb" style="margin:10px 0;font-weight:600;"></div>
-            <div id="ph-tools" style="display:flex;gap:8px;justify-content:center;">
+            <div id="ph-tools" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
                 <button class="btn-secondary" id="ph-undo">⌫ Убрать слово</button>
                 <button class="btn-secondary" id="ph-reset">🔄 Заново</button>
-            </div>`;
+                <button class="btn-secondary" id="ph-hint">💡 Подсказка</button>
+            </div>
+            <p id="ph-hint-note" class="trainer-hint${hinted ? '' : ' hidden'}" style="margin-top:8px;">🟡 С подсказкой: статус слова не повышается.</p>`;
         const slots = arena.querySelector('#ph-slots');
         const renderSlots = () => { slots.textContent = answer.map(k => shuffled[k].t).join(' '); };
         arena.querySelectorAll('.phrase-tile').forEach(b => b.addEventListener('click', () => {
@@ -554,7 +556,7 @@
             const fb = arena.querySelector('#ph-fb');
             if (exact) {
                 fb.innerHTML = '<span style="color:var(--status-3);">✅ Верно!</span>';
-                recordDrillAnswer(item, true);
+                recordDrillAnswer(item, true, hinted ? 'hint' : 'correct');
                 later(nextPracticeStep, 1300);
             } else {
                 fb.innerHTML = `<span style="color:var(--status-0);">❌ Ошибка.<br>Правильно: <b>${esc(ex.en)}</b></span>`;
@@ -562,14 +564,27 @@
                 showNextButton('ph-fb');
             }
         }));
-        arena.querySelector('#ph-undo').onclick = () => {
+        const undo = () => {
             const k = answer.pop();
             if (k === undefined) return;
             const b = arena.querySelector(`#ph-tile-${k}`);
             b.disabled = false; b.style.opacity = '1';
             renderSlots();
         };
-        arena.querySelector('#ph-reset').onclick = () => renderPhrase(item, arena);
+        arena.querySelector('#ph-undo').onclick = undo;
+        arena.querySelector('#ph-reset').onclick = () => renderPhrase(item, arena, hinted);
+        // Подсказка: убирает слова после первой ошибки и ставит следующее правильное
+        arena.querySelector('#ph-hint').onclick = () => {
+            const fits = (k, pos) => normText(shuffled[k].t) === normText(tokens[pos]);
+            let good = 0;
+            while (good < answer.length && fits(answer[good], good)) good++;
+            while (answer.length > good) undo();
+            const next = shuffled.findIndex((x, k) => !answer.includes(k) && fits(k, good));
+            if (next < 0) return;
+            hinted = true;
+            arena.querySelector('#ph-hint-note').classList.remove('hidden');
+            arena.querySelector(`#ph-tile-${next}`).click();
+        };
     }
 
     // ---------- 7. «Аудио-контекст» ----------
