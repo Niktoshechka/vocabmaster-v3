@@ -4,7 +4,7 @@
 // увеличивайте номер в CACHE_VERSION. Тогда у пользователей новая версия скачается целиком
 // и заменит старую; пока номер тот же, устройство отдаёт файлы из кэша.
 // Новый файл, подключённый в index.html через <script>, нужно добавить в APP_SHELL (код) или DATA_FILES (словари и статьи).
-const CACHE_VERSION = 'vocabmaster-v3-57';
+const CACHE_VERSION = 'vocabmaster-v3-58';
 
 // Код и оболочка: кладутся в кэш за один раз (или не кладётся ничего), без них приложение не откроется
 const APP_SHELL = [
@@ -36,6 +36,9 @@ const APP_SHELL = [
     './topics_city.js',
     './topics_work.js',
     './topics_leisure.js',
+    './audio/manifest.json',
+    './audio/words_uk/manifest.json',
+    './audio/grammar/manifest.json',
     './topics_world.js',
     './topics_data.js',
     './topics.js',
@@ -193,7 +196,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
-            .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k))))
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION && k !== 'vm-audio').map(k => caches.delete(k))))
             .then(() => self.clients.claim())
     );
 });
@@ -209,6 +212,22 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
         caches.match(req, { ignoreSearch: true }).then(cached => {
+            // Safari проигрывает аудио только по частям (Range), поэтому из кэша тоже отдаём часть (206)
+            const range = cached && /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+            if (range) {
+                return cached.arrayBuffer().then(buf => {
+                    const from = Number(range[1]);
+                    const to = range[2] ? Math.min(Number(range[2]), buf.byteLength - 1) : buf.byteLength - 1;
+                    return new Response(buf.slice(from, to + 1), {
+                        status: 206,
+                        headers: {
+                            'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+                            'Content-Range': `bytes ${from}-${to}/${buf.byteLength}`,
+                            'Content-Length': String(to - from + 1)
+                        }
+                    });
+                });
+            }
             if (cached) return cached;
             return fetch(req).then(res => {
                 if (res && res.ok && res.type === 'basic') {

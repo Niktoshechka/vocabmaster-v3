@@ -67,6 +67,82 @@
         }).join('') || '<p class="hint">Такой темы пока нет.</p>';
     }
 
+    // ---------- офлайн: озвучка слов темы в отдельном кэше (sw.js не удаляет его при обновлении) ----------
+    const AUDIO_CACHE = 'vm-audio';
+    let downloading = '';   // id темы, которая скачивается сейчас
+
+    const audioUrls = t => Array.from(new Set(wordsOf(t).map(w => recordedUrl(w.word)).filter(Boolean)));
+
+    async function missingAudio(t) {
+        const urls = audioUrls(t);
+        const found = await Promise.all(urls.map(u => caches.match(u)));
+        return { urls, missing: urls.filter((u, i) => !found[i]) };
+    }
+
+    async function updateOfflineButton(t) {
+        const btn = document.getElementById('topic-offline');
+        if (!btn || downloading === t.id) return;
+        const { urls, missing } = await missingAudio(t);
+        if (!btn.isConnected || ui.openId !== t.id) return;
+        const accent = settings.accent === 'en-GB' ? 'UK' : 'US';
+        btn.disabled = !urls.length || !missing.length;
+        btn.textContent = !urls.length ? '📥 Озвучка ещё загружается…'
+            : missing.length ? `📥 Скачать озвучку ${accent} для офлайна (${missing.length})`
+                : `✅ Озвучка ${accent} доступна офлайн`;
+    }
+
+    async function downloadAudio(t) {
+        if (downloading) return showToast('Дождитесь окончания предыдущей загрузки.', 'error');
+        if (!navigator.onLine) return showToast('Нет интернета: скачать не получится.', 'error');
+        downloading = t.id;
+        let done = 0, failed = 0;
+        try {
+            const cache = await caches.open(AUDIO_CACHE);
+            const { missing } = await missingAudio(t);
+            const queue = missing.slice();
+            const worker = async () => {
+                while (queue.length) {
+                    const url = queue.shift();
+                    try { await cache.add(url); } catch (e) { failed++; }
+                    done++;
+                    const btn = ui.openId === t.id && document.getElementById('topic-offline');
+                    if (btn) { btn.disabled = true; btn.textContent = `⏳ Скачиваю ${done} из ${missing.length}…`; }
+                }
+            };
+            await Promise.all(Array.from({ length: 6 }, worker));
+            showToast(failed ? `Не скачалось файлов: ${failed}. Попробуйте ещё раз.` : `Тема «${t.title}» доступна офлайн.`, failed ? 'error' : 'success');
+        } catch (e) {
+            showToast('Не удалось сохранить: проверьте свободное место.', 'error');
+        } finally {
+            downloading = '';
+            const open = topicById(ui.openId);
+            if (open) updateOfflineButton(open);
+        }
+    }
+
+    // ---------- блок на главной (вкладка «Словарь») ----------
+    function renderHome() {
+        const el = document.getElementById('topics-home');
+        if (!el) return;
+        const started = (window.TOPICS || []).map(t => {
+            const list = wordsOf(t);
+            return {
+                t, list,
+                known: list.filter(w => w.status >= 1).length,
+                done: list.every(w => w.status >= 3),
+                last: list.reduce((max, w) => Math.max(max, w.lastReviewed || 0), 0)
+            };
+        }).filter(x => x.known && !x.done)
+            .sort((a, b) => b.last - a.last || b.known / b.list.length - a.known / a.list.length)
+            .slice(0, 3);
+        el.innerHTML = started.length
+            ? `<h3 class="topics-group">🧭 Продолжить темы</h3><div class="topics-grid">${started.map(x => `
+                <button class="topic-card" data-topic-home="${x.t.id}">
+                    <b>${x.t.icon} ${esc(x.t.title)}</b>${statsHtml(x.list)}
+                </button>`).join('')}</div>`
+            : '<button class="placement-link" data-topic-home="">🧭 Учить слова по темам →</button>';
+    }
+
     function renderTopic(t) {
         const list = wordsOf(t);
         const own = ownSet(t);
@@ -79,6 +155,7 @@
                     <button class="btn-secondary" data-topic-act="practice" data-mode="flashcards">🗂️ Карточки</button>
                     <button class="btn-secondary" data-topic-act="practice" data-mode="quiz">✅ Тест</button>
                     <button class="btn-secondary" data-topic-act="practice" data-mode="">🎯 Другие режимы</button>
+                    ${window.caches ? '<button class="btn-secondary" id="topic-offline" data-topic-act="offline">📥 Скачать для офлайна</button>' : ''}
                 </div>
             </div>
             <details class="sets-panel topic-add">
@@ -122,7 +199,7 @@
         if (!el) return;
         const t = topicById(ui.openId);
         el.innerHTML = t ? renderTopic(t) : renderGrid();
-        if (t) renderWords();
+        if (t) { renderWords(); if (window.caches) updateOfflineButton(t); }
     }
 
     // ---------- действия ----------
@@ -183,6 +260,7 @@
         else if (!t) return;
         else if (act === 'more') { ui.shown += PAGE; renderWords(); }
         else if (act === 'practice') practice(t, btn.dataset.mode);
+        else if (act === 'offline') downloadAudio(t);
         else if (act === 'add') addExisting(t, btn.dataset.id);
         else if (act === 'add-new') addNew(t);
         else if (act === 'remove') {
@@ -209,9 +287,25 @@
         }
     });
 
+    document.addEventListener('click', e => {
+        const card = e.target.closest('[data-topic-home]');
+        if (card) {
+            ui.openId = card.dataset.topicHome; ui.shown = PAGE; ui.search = '';
+            document.querySelector('.nav-btn[data-tab="topics"]').click();
+            window.scrollTo(0, 0);
+        } else if (e.target.closest('.nav-btn[data-tab="dictionary"]')) renderHome();
+    });
+
+    document.addEventListener('change', e => {
+        if (e.target.classList.contains('status-selector')) renderHome();
+        const open = e.target.id === 'accent-select' && topicById(ui.openId);
+        if (open && window.caches) updateOfflineButton(open);
+    });
+
     window.Topics = {
         PREFIX,
         renderTab,
+        renderHome,
         list: () => window.TOPICS || [],
         wordIdsForSet(setId) {
             const t = setId.startsWith(PREFIX) ? topicById(setId.slice(PREFIX.length)) : null;
@@ -221,4 +315,5 @@
 
     refreshPracticeSetOptions();
     renderSetsTab();
+    renderHome();
 })();

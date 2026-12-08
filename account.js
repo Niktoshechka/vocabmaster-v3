@@ -175,6 +175,7 @@
             if (typeof updateDeckBadges === 'function') updateDeckBadges();
             if (typeof refreshLevelSettings === 'function') refreshLevelSettings();
             if (window.Daily) Daily.render();
+            if (window.Topics) Topics.renderHome();
             const tab = id => { const e = document.getElementById('tab-' + id); return e && e.classList.contains('active'); };
             if (tab('achv') && window.Achv) Achv.render();
             if (tab('stats') && typeof renderStats === 'function') renderStats();
@@ -193,6 +194,7 @@
     let syncing = false;
     let lastError = '';
     let busy = false;
+    let deleting = false;
 
     const cfg = () => (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.FIREBASE_CONFIG.projectId) ? window.FIREBASE_CONFIG : null;
 
@@ -237,7 +239,9 @@
         'auth/popup-closed-by-user': 'Окно входа закрыто.',
         'auth/cancelled-popup-request': 'Окно входа закрыто.',
         'auth/unauthorized-domain': 'Этот адрес сайта не разрешён в настройках Firebase (Authentication → Settings → Authorized domains).',
-        'auth/operation-not-allowed': 'Этот способ входа не включён в консоли Firebase.',
+        'auth/user-mismatch': 'Это другой аккаунт Google. Выберите тот, под которым вы вошли.',
+        'auth/popup-blocked': 'Браузер не дал открыть окно Google. Разрешите всплывающие окна или откройте сайт в обычном браузере.',
+        'auth/operation-not-allowed':'Этот способ входа не включён в консоли Firebase.',
         'permission-denied': 'Нет доступа к облаку: проверьте правила Firestore.',
         'offline': 'Нет интернета. Вход и синхронизация возможны только онлайн.',
         'sdk': 'Не удалось загрузить службу входа (нужен интернет).',
@@ -248,7 +252,7 @@
     // ---------- синхронизация ----------
     async function sync(opts) {
         opts = opts || {};
-        if (!user || !fb || syncing) return false;
+        if (!user || !fb || syncing || deleting) return false;
         syncing = true;
         lastError = '';
         renderModal();
@@ -257,6 +261,14 @@
             const doc = await ref.get();
             let meta = readMeta();
             if (!meta || meta.uid !== user.uid) meta = { uid: user.uid, epoch: 0, lastSync: 0 };
+            // документ пропал, хотя раньше синхронизировались: возможно, аккаунт удалили на другом устройстве.
+            // reload() тогда выдаст ошибку, и мы не создадим «осиротевший» документ заново
+            if (!doc.exists && meta.lastSync) {
+                try { await user.reload(); } catch (e) {
+                    if (e.code === 'auth/user-not-found' || e.code === 'auth/user-token-expired') await fb.auth.signOut();
+                    throw e;
+                }
+            }
             const local = buildSnapshot(meta.epoch);
             let target = local;
             let cloud = null;
@@ -366,8 +378,39 @@
         renderModal();
     }
 
+    // ---------- удаление аккаунта ----------
+    // Сначала повторный вход (Firebase требует его для удаления), потом документ с прогрессом, потом сам аккаунт.
+    // Прогресс в браузере этого устройства остаётся.
+    const hasGoogle = u => (u.providerData || []).some(p => p.providerId === 'google.com');
+
+    async function deleteAccount(pass) {
+        if (!navigator.onLine) throw new Error('offline');
+        const u = fb.auth.currentUser;
+        if (hasGoogle(u)) {
+            await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+        } else {
+            if (!pass) throw Object.assign(new Error('missing-password'), { code: 'auth/missing-password' });
+            await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass));
+        }
+        deleting = true;
+        clearTimeout(pushTimer);
+        try {
+            while (syncing) await new Promise(r => setTimeout(r, 100));
+            await fb.db.collection('users').doc(u.uid).delete();
+            await u.delete();
+            try { localStorage.removeItem(META_KEY); } catch (e) { /* ignore */ }
+            confirmDelete = false;
+            user = null;
+            updateButton();
+            if (typeof showToast === 'function') showToast('Аккаунт и данные в облаке удалены.', 'success');
+        } finally {
+            deleting = false;
+        }
+    }
+
     // ---------- интерфейс ----------
     let modal = null;
+    let confirmDelete = false;
     let msg = '';
     let mode = 'signin';     // 'signin' | 'signup'
 
@@ -398,6 +441,15 @@
                 <p>Вход через Google и почту пока не подключён к этому сайту. Приложение работает как обычно, прогресс хранится в браузере этого устройства.</p>
                 <p class="hint">Для владельца сайта: настройка описана в файле <b>FIREBASE_SETUP.md</b>.</p>
                 <button class="btn-secondary" data-acc="close">Закрыть</button>`;
+        } else if (user && confirmDelete) {
+            body = `<h3>🗑 Удалить аккаунт?</h3>
+                <p>Аккаунт <b>${esc(user.email || '')}</b> и прогресс в облаке будут удалены <b>навсегда</b>. Прогресс в этом браузере останется.</p>
+                ${hasGoogle(user)
+                    ? '<p class="hint">Для подтверждения откроется окно входа Google.</p>'
+                    : '<input type="password" id="acc-del-pass" placeholder="Ваш пароль для подтверждения" autocomplete="current-password">'}
+                ${m}
+                <button class="btn-danger-outline" data-acc="delete-yes" ${busy ? 'disabled' : ''}>Да, удалить навсегда</button>
+                <button class="btn-secondary" data-acc="delete-no">Отмена</button>`;
         } else if (user) {
             const meta = readMeta() || {};
             body = `<h3>☁️ Ваш аккаунт</h3>
@@ -408,7 +460,8 @@
                 <button class="btn-primary" data-acc="sync" ${syncing ? 'disabled' : ''}>🔄 Синхронизировать сейчас</button>
                 <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
                 <button class="btn-secondary" data-acc="signout">Выйти</button>
-                <button class="btn-secondary" data-acc="close">Закрыть</button>`;
+                <button class="btn-secondary" data-acc="close">Закрыть</button>
+                <button class="placement-link" data-acc="delete">Удалить аккаунт…</button>`;
         } else {
             body = `<h3>👤 ${mode === 'signup' ? 'Создать аккаунт' : 'Вход'}</h3>
                 <p class="hint">Аккаунт нужен, чтобы прогресс был одинаковым на телефоне и компьютере. Без него всё продолжит работать на этом устройстве.</p>
@@ -453,6 +506,12 @@
                 else if (act === 'google') guard(signInGoogle);
                 else if (act === 'sync') sync({ silent: false });
                 else if (act === 'signout') signOut();
+                else if (act === 'delete') { confirmDelete = true; msg = ''; renderModal(); }
+                else if (act === 'delete-no') { confirmDelete = false; msg = ''; renderModal(); }
+                else if (act === 'delete-yes') {
+                    const pass = (document.getElementById('acc-del-pass') || {}).value || '';
+                    guard(() => deleteAccount(pass));
+                }
                 else if (act === 'forgot') {
                     const email = (document.getElementById('acc-email') || {}).value;
                     if (!email) { msg = 'Введите почту в поле выше, и мы отправим письмо для смены пароля.'; renderModal(); return; }
@@ -467,6 +526,7 @@
             });
         }
         msg = '';
+        confirmDelete = false;
         renderModal();
         modal.classList.remove('hidden');
         if (cfg() && !fb) ensureFirebase().catch(e => { msg = errText(e); renderModal(); });
