@@ -603,6 +603,32 @@ input, select, textarea,
     font-size: 16px;
 }
 
+/* Safari на iPhone обрезал выбранный текст в списках: системный вид убран, высота задана явно, стрелка своя */
+select:not(#accent-select) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px;
+    line-height: 1.3;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-right: 38px;
+    color: var(--text-main);
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%234f46e5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+/* в настройках списки и ползунки заметнее: видно, что выбрано и что это можно менять */
+#settings-modal select {
+    min-height: 52px;
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    background-color: #eef2ff;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+#settings-modal input[type="range"] { accent-color: var(--primary); height: 32px; padding: 0; border: none; }
+
 button, .nav-btn, .mode-card, .quiz-opt-btn, .speak-btn {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
