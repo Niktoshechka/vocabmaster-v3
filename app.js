@@ -809,6 +809,7 @@ let currentMode = '';
 let currentDeck = 'default';
 let scrambleLetters = [];
 let scrambleAnswer = [];
+let scrambleHinted = false;
 let currentContextForm = '';
 
 let bigSession = {
@@ -1113,7 +1114,7 @@ function renderBigTriageCard() {
             `;
             return;
         }
-        startBigDrillsPhase();
+        startBigIntroPhase();
         return;
     }
 
@@ -1162,7 +1163,50 @@ function handleBigTriage(isKnown) {
     renderBigTriageCard();
 }
 
-// --- ЭТАП 2 БОЛЬШОЙ ТРЕНИРОВКИ: ПРОГОН ПЯТЁРКИ ЧЕРЕЗ 4 ТРЕНАЖЁРА ---
+// --- ЭТАП 2 БОЛЬШОЙ ТРЕНИРОВКИ: ЗНАКОМСТВО С ОТОБРАННЫМИ СЛОВАМИ (без оценок) ---
+function startBigIntroPhase() {
+    bigSession.phase = 'intro';
+    bigSession.introIdx = 0;
+    renderBigIntroCard();
+}
+
+function renderBigIntroCard() {
+    const list = bigSession.selected;
+    const idx = bigSession.introIdx;
+    const w = list[idx];
+    const wordSafe = esc(w.word);
+    const stageEl = document.getElementById('practice-stage-label');
+    if (stageEl) stageEl.textContent = 'Этап 2: Знакомство';
+    document.getElementById('practice-progress').textContent = `${idx + 1} / ${list.length}`;
+    speakText(w.word);
+    document.getElementById('arena-content').innerHTML = `
+        <span class="badge">${esc(w.level)} • ${esc(CATEGORY_LABELS[w.category] || w.category)}</span>
+        <h2 style="font-size: 2rem; margin: 12px 0 5px;">${wordSafe}</h2>
+        <p class="transcription">${esc(w.transcription)}</p>
+        <button class="speak-btn speak-pill" data-speak="${wordSafe}"><span aria-hidden="true">🔊</span> Послушать слово</button>
+        <p style="font-size: 1.35rem; font-weight: 700; color: var(--primary); margin: 14px 0;">${esc(w.translation)}</p>
+        <div style="padding: 4px 12px 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+            ${getExamplesList(w).map(ex => `<p class="word-example" style="margin-top:8px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('') || '<p class="word-example" style="margin-top:8px;">Примера для этого слова пока нет.</p>'}
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            ${idx > 0 ? '<button class="btn-secondary" style="flex:1;" onclick="stepBigIntro(-1)">← Назад</button>' : ''}
+            <button class="btn-primary" style="flex:2;" onclick="stepBigIntro(1)">${idx + 1 < list.length ? 'Дальше →' : 'Начать упражнения →'}</button>
+        </div>
+    `;
+}
+
+function stepBigIntro(delta) {
+    const session = bigSession, idx = bigSession.introIdx;
+    swipeDir = delta > 0 ? 'left' : 'right';
+    swipeAway(document.getElementById('arena-content'), () => {
+        if (bigSession !== session || !session.active || session.phase !== 'intro' || session.introIdx !== idx) return;
+        session.introIdx = idx + delta;
+        if (session.introIdx >= session.selected.length) startBigDrillsPhase();
+        else renderBigIntroCard();
+    });
+}
+
+// --- ЭТАП 3 БОЛЬШОЙ ТРЕНИРОВКИ: ПРОГОН ПЯТЁРКИ ЧЕРЕЗ 4 ТРЕНАЖЁРА ---
 function startBigDrillsPhase() {
     bigSession.phase = 'drills';
     const picked = bigSession.selected;
@@ -1366,7 +1410,7 @@ function renderPracticeCard() {
     if (window.TRAINER_RENDERERS && window.TRAINER_RENDERERS[item.taskType]) {
         if (stageEl) {
             const name = STAGE_NAMES[item.taskType] || 'Тренировка';
-            stageEl.textContent = bigSession.active ? `Этап 2: ${name}` : name;
+            stageEl.textContent = bigSession.active ? `Этап 3: ${name}` : name;
         }
         document.getElementById('practice-progress').textContent = `${currentPracticeIndex + 1} / ${practiceQueue.length}`;
         window.TRAINER_RENDERERS[item.taskType](item, document.getElementById('arena-content'));
@@ -1396,7 +1440,7 @@ function renderPracticeCard() {
 
     if (stageEl) {
         stageEl.textContent = bigSession.active
-            ? `Этап 2: ${STAGE_NAMES[taskType] || taskType}`
+            ? `Этап 3: ${STAGE_NAMES[taskType] || taskType}`
             : (STAGE_NAMES[taskType] || 'Тренировка');
     }
     document.getElementById('practice-progress').textContent = `${currentPracticeIndex + 1} / ${practiceQueue.length}`;
@@ -1426,6 +1470,7 @@ function renderPracticeCard() {
         bindFlashcardSwipe();
     } else if (taskType === 'scramble') {
         scrambleAnswer = [];
+        scrambleHinted = false;
         scrambleLetters = shuffle(currentWord.word.toLowerCase().split(''));
         arena.innerHTML = `
             <span class="badge">${esc(currentWord.level)} • Собери слово</span>
@@ -1437,10 +1482,12 @@ function renderPracticeCard() {
                 `).join('')}
             </div>
             <div id="scramble-feedback" style="margin: 10px 0; font-weight: 600;"></div>
-            <div id="scramble-tools" style="display: flex; gap: 8px; justify-content: center;">
+            <div id="scramble-tools" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
                 <button class="btn-secondary" onclick="undoScrambleLetter()">⌫ Убрать букву</button>
-                <button class="btn-secondary" onclick="renderPracticeCard()">🔄 Заново</button>
+                <button class="btn-secondary" onclick="resetScramble()">🔄 Заново</button>
+                <button class="btn-secondary" onclick="hintScramble()">💡 Подсказка</button>
             </div>
+            <p id="scramble-hint-note" class="trainer-hint hidden" style="margin-top: 8px;">🟡 С подсказкой: статус слова не повышается.</p>
         `;
     } else if (taskType === 'quiz') {
         speakText(currentWord.word);
@@ -1571,7 +1618,7 @@ function pickScrambleLetter(idx) {
 
     if (formed === currentWord.word.toLowerCase()) {
         feedback.innerHTML = `<span style="color: var(--status-3);">✅ Верно! ${esc(currentWord.word)}</span>`;
-        recordDrillAnswer(item, true);
+        recordDrillAnswer(item, true, scrambleHinted ? 'hint' : 'correct');
         setTimeout(nextPracticeStep, 1100);
     } else {
         feedback.innerHTML = `<span style="color: var(--status-0);">❌ Ошибка. Твой вариант: <b>${esc(formed)}</b><br>Правильно: <b>${esc(currentWord.word)}</b></span>`;
@@ -1587,6 +1634,23 @@ function undoScrambleLetter() {
     tile.disabled = false;
     tile.style.opacity = '1';
     updateScrambleSlots();
+}
+
+function resetScramble() {
+    while (scrambleAnswer.length) undoScrambleLetter();
+}
+
+// Подсказка: убирает буквы после первой ошибки и ставит следующую правильную
+function hintScramble() {
+    const target = practiceQueue[currentPracticeIndex].wordObj.word.toLowerCase();
+    let good = 0;
+    while (good < scrambleAnswer.length && scrambleLetters[scrambleAnswer[good]] === target[good]) good++;
+    while (scrambleAnswer.length > good) undoScrambleLetter();
+    const next = scrambleLetters.findIndex((ch, i) => !scrambleAnswer.includes(i) && ch === target[good]);
+    if (next < 0) return;
+    scrambleHinted = true;
+    document.getElementById('scramble-hint-note').classList.remove('hidden');
+    pickScrambleLetter(next);
 }
 
 function checkQuizAnswer(btn) {
