@@ -26,6 +26,9 @@
 
     function findSet(id) { return userSets.find(s => s.id === id) || null; }
 
+    // Наборы с id "topic_*" — это слова, добавленные в темы; в «Моих наборах» их не показываем
+    const ownSets = () => userSets.filter(s => !s.id.startsWith('topic_'));
+
     // ---------- работа со словами ----------
     function findDuplicate(word) {
         const k = norm(word);
@@ -218,7 +221,7 @@
 
     function setOptions(selected, withNone) {
         return (withNone ? `<option value="">без набора</option>` : '') +
-            userSets.map(s => `<option value="${esc(s.id)}"${s.id === selected ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+            ownSets().map(s => `<option value="${esc(s.id)}"${s.id === selected ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
     }
 
     function wordRow(w, actionHtml) {
@@ -236,7 +239,7 @@
 
         let dupHtml = '';
         if (ui.dupWord) {
-            const canAdd = userSets.length > 0;
+            const canAdd = ownSets().length > 0;
             dupHtml = `<div class="sets-dup">
                 ${canAdd ? `Добавить существующее слово «${esc(ui.dupWord.word)}» в набор:
                 <select id="dup-set-select">${setOptions(d.setId || ui.openSetId, false)}</select>
@@ -273,7 +276,7 @@
                     <button class="btn-secondary" data-sets-act="import">⬆ Импорт (JSON)</button>
                     <input type="file" id="sets-import-file" accept="application/json,.json" class="hidden">
                 </div>
-                <div id="sets-list">${userSets.map(s => `
+                <div id="sets-list">${ownSets().map(s => `
                     <div class="set-card${s.id === ui.openSetId ? ' open' : ''}">
                         <div><b>${esc(s.name)}</b> <span class="set-word-meta">${s.wordIds.length} сл.</span></div>
                         <div class="sets-row">
@@ -413,9 +416,12 @@
         const sel = document.getElementById('practice-set');
         if (!sel) return;
         const cur = sel.value;
+        const topics = window.Topics ? Topics.list() : [];
         sel.innerHTML = '<option value="none">Без набора</option>' +
-            userSets.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${s.wordIds.length})</option>`).join('');
-        sel.value = userSets.some(s => s.id === cur) ? cur : 'none';
+            ownSets().map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${s.wordIds.length})</option>`).join('') +
+            (topics.length ? `<optgroup label="Темы">${topics.map(t =>
+                `<option value="topic_${t.id}">${t.icon} ${esc(t.title)}</option>`).join('')}</optgroup>` : '');
+        sel.value = Array.from(sel.options).some(o => o.value === cur) ? cur : 'none';
     };
 
     // для проверок и тестов

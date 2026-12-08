@@ -30,6 +30,7 @@
 
     <nav class="main-nav">
         <button class="nav-btn active" data-tab="dictionary">📚 Словарь</button>
+        <button class="nav-btn" data-tab="topics">🧭 Темы</button>
         <button class="nav-btn" data-tab="practice">🎯 Тренировка</button>
         <button class="nav-btn" data-tab="dialogs">💬 Диалоги</button>
         <button class="nav-btn" data-tab="grammar">📐 Грамматика</button>
@@ -82,6 +83,11 @@
 
             <div id="words-count" class="words-counter">Найдено слов: 0</div>
             <div id="words-list" class="words-grid"></div>
+        </section>
+
+        <!-- ВКЛАДКА: ТЕМЫ (topics.js) -->
+        <section id="tab-topics" class="tab-content">
+            <div id="topics-root"></div>
         </section>
 
        <!-- ВКЛАДКА 2: ТРЕНИРОВКА -->
@@ -545,6 +551,14 @@
     <script src="articles/articles_c2.js"></script>
 
     <!-- Ядро данных и логика приложения (строго в конце) -->
+    <script src="topics_home.js"></script>
+    <script src="topics_person.js"></script>
+    <script src="topics_food.js"></script>
+    <script src="topics_city.js"></script>
+    <script src="topics_work.js"></script>
+    <script src="topics_leisure.js"></script>
+    <script src="topics_world.js"></script>
+    <script src="topics_data.js"></script>
     <script src="data.js"></script>
     <script src="verbs.js"></script>
     <script src="app.js"></script>
@@ -566,6 +580,7 @@
     <script src="grammar_data.js"></script>
     <script src="grammar.js"></script>
     <script src="userwords.js"></script>
+    <script src="topics.js"></script>
     <script src="sounds.js"></script>
     <script src="daily.js"></script>
     <script src="review.js"></script>

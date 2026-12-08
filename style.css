@@ -832,6 +832,22 @@ body.placement-open { overflow: hidden; }
 .sets-form { display: flex; flex-direction: column; gap: 8px; }
 .sets-label { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; }
 .sets-error { color: var(--status-0); font-weight: 600; margin: 4px 0; }
+
+/* Вкладка «Темы» */
+.topics-title { margin-bottom: 12px; }
+.topics-group { margin: 18px 0 10px; }
+.topics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.topic-card { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.topic-card:hover { border-color: var(--primary); }
+.topic-icon { font-size: 2rem; }
+.topic-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 6px 0 2px; }
+.topic-bar span { display: block; height: 100%; background: var(--primary); }
+.topics-back { margin-bottom: 12px; }
+.topic-add summary { cursor: pointer; font-weight: 700; }
+.topic-add input[type="text"] { width: 100%; margin-top: 8px; }
+.topic-add .sets-row input[type="text"] { width: auto; margin-top: 0; }
+.topic-search { width: 100%; margin-bottom: 14px; }
+.topic-more { text-align: center; margin: 20px 0 10px; }
 .sets-dup { background: #fffbeb; border: 1px solid var(--status-1); border-radius: 10px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* ===== Звуки и анимации (sounds.js) ===== */
 @keyframes fx-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }

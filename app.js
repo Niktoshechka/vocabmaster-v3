@@ -577,6 +577,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'stats') renderStats();
         if (targetTab === 'achv' && window.Achv) Achv.render();
         if (targetTab === 'sets' && typeof renderSetsTab === 'function') renderSetsTab();
+        if (targetTab === 'topics' && window.Topics) Topics.renderTab();
         if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
         if (targetTab === 'grammar' && window.GrammarUI) GrammarUI.renderTab();
     });
@@ -741,7 +742,7 @@ function renderDictionary(reset = true) {
 }
 
 function updateWordStatus(id, newStatus) {
-    const wordObj = words.find(w => w.id === id);
+    const wordObj = findWordById(id);   // и свои слова (они бывают в темах)
     if (wordObj) {
         const prev = wordObj.status;
         const next = Number(newStatus);
@@ -876,7 +877,7 @@ function buildPracticePool(deck, f) {
     let ids = null;
     if (hasSet) {
         const s = userSets.find(x => x.id === f.setId);
-        ids = new Set(s ? s.wordIds : []);
+        ids = (window.Topics && Topics.wordIdsForSet(f.setId)) || new Set(s ? s.wordIds : []);
     }
     return getDeckWords(deck).filter(w => {
         if (ids) {
@@ -968,7 +969,7 @@ function findFormInSentence(word, sentence) {
 
     for (const p of patterns) {
         const m = new RegExp(`(^|[^A-Za-z])(${p})(?![A-Za-z])`, 'i').exec(sentence);
-        if (m) return { form: m[2], index: m[1].length };
+        if (m) return { form: m[2], index: m.index + m[1].length };
     }
     return null;
 }
