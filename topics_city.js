@@ -54,7 +54,7 @@ window.TOPIC_RAW = (window.TOPIC_RAW || []).concat([
             ['taxi', '/ˈtæksi/', 'такси', 'A1', 'n', 'Let us take a taxi.', 'Давай возьмём такси.', 'The taxi is waiting outside.', 'Такси ждёт на улице.'],
             ['ship', '/ʃɪp/', 'корабль, судно', 'A2', 'n', 'The ship sails at noon.', 'Судно отходит в полдень.', 'We watched a ship in the distance.', 'Мы смотрели на корабль вдали.'],
             ['helicopter', '/ˈhelɪkɒptə/', 'вертолёт', 'B1', 'n', 'A helicopter flew over the city.', 'Над городом пролетел вертолёт.', 'He was taken to hospital by helicopter.', 'Его доставили в больницу на вертолёте.'],
-            ['bike', '/baɪk/', 'велик, велосипед', 'A1', 'n', 'I ride my bike to school.', 'Я езжу в школу на велосипеде.', 'Her bike has a flat tyre.', 'У её велосипеда спустило колесо.'],
+            ['bike', '/baɪk/', 'велосипед (разг.)', 'A1', 'n', 'I ride my bike to school.', 'Я езжу в школу на велосипеде.', 'Her bike has a flat tyre.', 'У её велосипеда спустило колесо.'],
             ['motorbike', '/ˈməʊtəbaɪk/', 'мотоцикл', 'A2', 'n', 'He rides a motorbike.', 'Он ездит на мотоцикле.', 'A motorbike is easy to park.', 'Мотоцикл легко припарковать.'],
             ['scooter', '/ˈskuːtə/', 'самокат; скутер', 'B1', 'n', 'Many people rent a scooter in summer.', 'Летом многие берут самокат напрокат.', 'My scooter needs charging.', 'Мой самокат нужно зарядить.'],
             ['van', '/væn/', 'фургон', 'B1', 'n', 'We hired a van to move house.', 'Для переезда мы наняли фургон.', 'The van is full of boxes.', 'Фургон забит коробками.'],

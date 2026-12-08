@@ -600,6 +600,22 @@ function getExamplesList(item) {
     return [];
 }
 
+// «Сообщить об ошибке»: готовое письмо с данными карточки, отправляет его сам пользователь из своей почты
+const REPORT_EMAIL = 'stack-forgist@proton.me';
+function reportMailUrl(item) {
+    const subject = `VocabMaster: ошибка в слове «${item.word}»`;
+    const body = [
+        `Слово: ${item.word}`,
+        `Транскрипция: ${item.transcription}`,
+        `Перевод: ${item.translation}`,
+        `Уровень: ${item.level}`,
+        `ID: ${item.id}`,
+        '',
+        'Что не так: '
+    ].join('\r\n');
+    return `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 function buildWordCardHtml(item) {
     const examples = getExamplesList(item);
     const examplesHtml = examples.map((ex, idx) => `
@@ -661,6 +677,7 @@ function buildWordCardHtml(item) {
                     <option value="2" ${item.status === 2 ? 'selected' : ''}>🔵 Хорошо знаю</option>
                     <option value="3" ${item.status === 3 ? 'selected' : ''}>🟢 Выучил полностью</option>
                 </select>
+                ${item.custom ? '' : `<a class="report-link" href="${esc(reportMailUrl(item))}" title="Откроется письмо на ${REPORT_EMAIL}">⚠️ Сообщить об ошибке</a>`}
             </div>
         </div>
     `;

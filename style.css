@@ -257,6 +257,17 @@ input, select, textarea {
     font-weight: 600;
 }
 
+.report-link {
+    display: block;
+    width: fit-content;
+    margin: 8px 0 0 auto;
+    padding: 4px 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+.report-link:hover { text-decoration: underline; }
+
 /* Тренировки */
 .practice-filters {
     display: grid;
