@@ -1171,9 +1171,17 @@ button.dlg-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba
 .fc-stamp { position: absolute; top: 14px; padding: 4px 10px; border: 3px solid; border-radius: 8px; font-weight: 800; font-size: 1.05rem; opacity: 0; pointer-events: none; transition: opacity .15s; transform: rotate(-8deg); }
 .fc-stamp-know { left: 12px; color: var(--status-3); border-color: var(--status-3); }
 .fc-stamp-no { right: 12px; color: var(--status-0); border-color: var(--status-0); transform: rotate(8deg); }
-.fc-card.fc-out-left .fc-stamp-know, .fc-card.fc-out-right .fc-stamp-no { opacity: 1; }
+.fc-card.fc-out-right .fc-stamp-know, .fc-card.fc-out-left .fc-stamp-no { opacity: 1; }
 .fc-hint { margin-top: 10px; text-align: center; font-size: 0.78rem; }
 @media (prefers-reduced-motion: reduce) { .fc-card { animation: none; transition: none; } }
+
+/* ===== Пролистывание задания после ответа ===== */
+.practice-arena { overflow-x: clip; }
+.arena-card.swipe-out-right { animation: swipe-right .28s ease-in forwards; border-color: var(--status-3); pointer-events: none; }
+.arena-card.swipe-out-left { animation: swipe-left .28s ease-in forwards; border-color: var(--status-0); pointer-events: none; }
+.arena-card.swipe-in { animation: fc-in .28s ease-out both; }
+@keyframes swipe-right { to { transform: translateX(120%) rotate(12deg); opacity: 0; } }
+@keyframes swipe-left { to { transform: translateX(-120%) rotate(-12deg); opacity: 0; } }
 
 /* ===== Грамматика ===== */
 .grammar-root { max-width: 820px; margin: 0 auto; }

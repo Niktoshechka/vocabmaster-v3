@@ -1105,7 +1105,11 @@ function renderBigTriageCard() {
     const wordSafe = esc(currentWord.word);
 
     speakText(currentWord.word);
+    fcBusy = false;
     arena.innerHTML = `
+        <div class="fc-card" id="fc-card" data-triage="1">
+        <span class="fc-stamp fc-stamp-know">ЗНАЮ ✅</span>
+        <span class="fc-stamp fc-stamp-no">НЕ ЗНАЮ ❌</span>
         <span class="badge">${esc(currentWord.level)} • ${esc(CATEGORY_LABELS[currentWord.category] || currentWord.category)}</span>
         <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">Знаете это слово? Отберите ${size} незнакомых для тренировки</p>
         <h2 style="font-size: 2rem; margin: 12px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
@@ -1115,11 +1119,14 @@ function renderBigTriageCard() {
             <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
             ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
         </div>
-        <div style="display: flex; gap: 10px; margin-top: 25px;">
-            <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="handleBigTriage(false)">❌ Не знаю (в тренировку)</button>
-            <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="handleBigTriage(true)">✅ Знаю</button>
         </div>
+        <div style="display: flex; gap: 10px; margin-top: 25px;">
+            <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="flashcardAnswer(false)">❌ Не знаю (в тренировку)</button>
+            <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="flashcardAnswer(true)">✅ Знаю</button>
+        </div>
+        <p class="hint fc-hint">Можно смахнуть карточку: вправо — знаю, влево — не знаю</p>
     `;
+    bindFlashcardSwipe();
 }
 
 function handleBigTriage(isKnown) {
@@ -1166,9 +1173,38 @@ function startBigDrillsPhase() {
     renderPracticeCard();
 }
 
-function nextPracticeStep() {
+// Пролистывание задания после ответа: верно (и «с подсказкой») — вправо, ошибка — влево.
+let swipeDir = null;     // направление для следующего перехода; без ответа (пропуск) анимации нет
+let swiping = false;
+const reducedMotion = () => Boolean(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function swipeAway(el, then) {
+    const dir = swipeDir;
+    if (swiping) return;
+    swipeDir = null;
+    if (!dir || !el || reducedMotion()) { then(); return; }
+    swiping = true;
+    el.classList.add(`swipe-out-${dir}`);
+    setTimeout(() => {
+        swiping = false;
+        el.classList.remove(`swipe-out-${dir}`);
+        then();
+        el.classList.add('swipe-in');
+        setTimeout(() => el.classList.remove('swipe-in'), 300);
+    }, 280);
+}
+
+function advancePracticeStep() {
     currentPracticeIndex++;
     renderPracticeCard();
+}
+
+function nextPracticeStep() {
+    const queue = practiceQueue, index = currentPracticeIndex;
+    swipeAway(document.getElementById('arena-content'), () => {
+        // за время анимации могли выйти из тренировки или начать другую
+        if (practiceQueue === queue && currentPracticeIndex === index) advancePracticeStep();
+    });
 }
 
 function showNextButton(containerId) {
@@ -1215,6 +1251,7 @@ function recordDrillAnswer(item, isCorrect, result, requeue = true) {
     const wordObj = findWordById(item.wordObj.id);
     if (!wordObj) return;
     const res = result || (isCorrect ? 'correct' : 'wrong');
+    swipeDir = res === 'wrong' ? 'left' : 'right';
     if (res === 'correct' && window.Daily) Daily.add();   // статистика верных ответов
     if (window.Achv) Achv.answer(res);                    // серия верных подряд, награды
     if (window.Review) Review.record(wordObj, res);       // итог «Повторения дня»
@@ -1367,7 +1404,7 @@ function renderPracticeCard() {
                 <button class="btn-secondary" style="flex:1; border-color: var(--status-0); color: var(--status-0); padding: 14px;" onclick="flashcardAnswer(false)">❌ Не знаю</button>
                 <button class="btn-primary" style="flex:1; background: var(--status-3); padding: 14px;" onclick="flashcardAnswer(true)">✅ Знаю</button>
             </div>
-            <p class="hint fc-hint">Можно смахнуть карточку: влево — знаю, вправо — не знаю (на компьютере стрелки ← →)</p>
+            <p class="hint fc-hint">Можно смахнуть карточку: вправо — знаю, влево — не знаю (на компьютере стрелки ← →)</p>
         `;
         bindFlashcardSwipe();
     } else if (taskType === 'scramble') {
@@ -1433,22 +1470,23 @@ function renderPracticeCard() {
 
 function handleFlashcard(isCorrect) {
     recordDrillAnswer(practiceQueue[currentPracticeIndex], isCorrect);
-    nextPracticeStep();
+    swipeDir = null;          // карточка уже улетела сама (flashcardAnswer)
+    advancePracticeStep();
 }
 
-// Карточки: ответ «знаю» уезжает влево, «не знаю» вправо. Можно смахнуть пальцем или мышью, на клавиатуре стрелки.
+// Карточки и отбор слов: ответ «знаю» уезжает вправо, «не знаю» влево. Можно смахнуть пальцем или мышью, на клавиатуре стрелки.
 let fcBusy = false;
 function flashcardAnswer(isCorrect, fromDrag) {
     if (fcBusy) return;
     const card = document.getElementById('fc-card');
-    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!card || reduced) { handleFlashcard(isCorrect); return; }
+    const handle = card && card.dataset.triage ? handleBigTriage : handleFlashcard;
+    if (!card || reducedMotion()) { handle(isCorrect); return; }
     fcBusy = true;
     card.classList.remove('fc-dragging');
     card.style.transform = '';
-    card.classList.add(isCorrect ? 'fc-out-left' : 'fc-out-right');
+    card.classList.add(isCorrect ? 'fc-out-right' : 'fc-out-left');
     if (fromDrag) card.classList.add('fc-from-drag');
-    setTimeout(() => { fcBusy = false; handleFlashcard(isCorrect); }, 300);
+    setTimeout(() => { fcBusy = false; if (card.isConnected) handle(isCorrect); }, 300);
 }
 
 function bindFlashcardSwipe() {
@@ -1468,13 +1506,13 @@ function bindFlashcardSwipe() {
         if (!moved) return;
         card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
         const k = Math.min(1, Math.abs(dx) / THRESHOLD);
-        know.style.opacity = dx < 0 ? k : 0;
-        no.style.opacity = dx > 0 ? k : 0;
+        know.style.opacity = dx > 0 ? k : 0;
+        no.style.opacity = dx < 0 ? k : 0;
     });
     const end = e => {
         if (id !== e.pointerId) return;
         id = null;
-        if (moved && Math.abs(dx) >= THRESHOLD) { flashcardAnswer(dx < 0, true); return; }
+        if (moved && Math.abs(dx) >= THRESHOLD) { flashcardAnswer(dx > 0, true); return; }
         card.classList.remove('fc-dragging');
         card.style.transform = '';
         know.style.opacity = 0; no.style.opacity = 0;
@@ -1486,8 +1524,8 @@ function bindFlashcardSwipe() {
 
 document.addEventListener('keydown', e => {
     if (!document.getElementById('fc-card') || (e.target.closest && e.target.closest('input, textarea, select'))) return;
-    if (e.key === 'ArrowLeft') flashcardAnswer(true);
-    else if (e.key === 'ArrowRight') flashcardAnswer(false);
+    if (e.key === 'ArrowRight') flashcardAnswer(true);
+    else if (e.key === 'ArrowLeft') flashcardAnswer(false);
 });
 
 function updateScrambleSlots() {
@@ -1686,8 +1724,12 @@ function exitVerbsPractice() {
 }
 
 function nextVerbStep() {
-    currentVerbIndex++;
-    renderVerbCard();
+    const queue = verbsQueue, index = currentVerbIndex;
+    swipeAway(document.getElementById('verbs-arena-content'), () => {
+        if (verbsQueue !== queue || currentVerbIndex !== index) return;
+        currentVerbIndex++;
+        renderVerbCard();
+    });
 }
 
 function renderVerbCard() {
@@ -1740,6 +1782,7 @@ function checkVerbForms() {
     const feedback = document.getElementById('verb-feedback');
     speakText(`${v.v1}, ${validV2[0]}, ${validV3[0]}`);
 
+    swipeDir = isV2Ok && isV3Ok ? 'right' : 'left';
     if (isV2Ok && isV3Ok) {
         feedback.innerHTML = `<span style="color: var(--status-3);">✅ Идеально! ${esc(v.v1)} — ${esc(v.v2)} — ${esc(v.v3)}</span>`;
         const target = irregularVerbs.find(item => item.id === v.id);
