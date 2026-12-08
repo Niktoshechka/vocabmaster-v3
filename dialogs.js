@@ -62,7 +62,7 @@
         karl: { g: 'm', pitch: 1.0, rate: 1.1 }, zara: { g: 'f', pitch: 1.22, rate: 1.05 }, robert: { g: 'm', pitch: 0.85, rate: 0.95 },
         oliver: { g: 'm', pitch: 0.68, rate: 0.85 }, bo: { g: 'm', pitch: 1.35, rate: 1.0 }
     };
-    const FEMALE_RE = /female|zira|aria|jenny|samantha|hazel|susan|libby|sonia|emma|karen|moira|tessa|victoria|serena|fiona|catherine|heather|michelle|natasha|ava\b|allison|joanna|kendra|kimberly|salli|ivy|amy|google uk english female/i;
+    const FEMALE_RE = /female|zira|aria|jenny|samantha|hazel|susan|libby|sonia|emma|karen|moira|tessa|victoria|serena|fiona|catherine|heather|michelle|natasha|ava\b|allison|joanna|kendra|kimberly|salli|ivy|amy|nicky|martha|google us english|google uk english female/i;
     const MALE_RE = /\bmale\b|david|mark|guy|ryan|daniel|george|james|alex|fred|thomas|oliver|arthur|brian|eric|christopher|roger|steffan|aaron|gordon|matthew|justin|joey|kevin|google uk english male/i;
 
     // Шуточные («поющие», «космические») и роботизированные голоса Apple: в диалогах не используем.
@@ -70,6 +70,10 @@
     const ODD_URI_RE = /com\.apple\.eloquence|com\.apple\.speech\.synthesis\.voice\.(?!alex)/i;
     const ODD_NAME_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
     const isOddVoice = v => ODD_URI_RE.test(v.voiceURI || '') || ODD_NAME_RE.test(v.name || '');
+
+    // Обычные голоса Apple, Windows, Edge и Chrome. Если на устройстве есть хоть один из них, берём только такие.
+    // На Android названия другие, там остаются все голоса, кроме шуточных.
+    const STANDARD_RE = /\b(samantha|daniel|karen|moira|tessa|aaron|arthur|catherine|gordon|martha|nicky|alex|david|zira|mark|hazel|susan|george|aria|jenny|guy|ryan|sonia|libby)\b|google (us|uk) english/i;
 
     function voiceOn() { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch (e) { return true; } }
     function setVoiceOn(on) { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } if (!on) stopSpeech(); }
@@ -82,6 +86,8 @@
         let all = window.speechSynthesis.getVoices().filter(v => String(v.lang).replace('_', '-').toLowerCase().startsWith('en'));
         const normal = all.filter(v => !isOddVoice(v));
         if (normal.length) all = normal;
+        const standard = all.filter(v => STANDARD_RE.test(v.name));
+        if (standard.length) all = standard;
         const same = all.filter(v => String(v.lang).replace('_', '-').toLowerCase() === accent);
         if (same.length) all = same.concat(all.filter(v => !same.includes(v)));
         const f = all.filter(v => FEMALE_RE.test(v.name));
@@ -109,7 +115,8 @@
             const v = voiceFor(id, avoid);
             u.lang = v ? v.lang : ((typeof settings !== 'undefined' && settings && settings.accent) || 'en-US');
             if (v) u.voice = v;
-            u.pitch = p.pitch || 1;
+            // сильный сдвиг высоты делает голос «электрическим», поэтому держим его в пределах 0.9–1.1
+            u.pitch = Math.min(1.1, Math.max(0.9, p.pitch || 1));
             u.rate = (p.rate || 1) * ((typeof settings !== 'undefined' && settings && settings.rate) || 1) * (getFlag(SLOW_KEY) ? 0.7 : 1);
             let done = false, timer = null;
             const fin = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };
