@@ -634,7 +634,7 @@
         const w = item.wordObj;
         const Ctor = getRecognitionCtor();
         const head = `${wordHead(w, true)}
-            <button class="speak-btn" data-speak="${esc(w.word)}" style="margin:6px auto;">🔊 Послушать</button>
+            <button class="speak-btn speak-pill" data-speak="${esc(w.word)}"><span aria-hidden="true">🔊</span> Послушать</button>
             <p style="color:var(--text-muted);">${esc(w.translation)}</p>`;
         if (!Ctor) {
             arena.innerHTML = `${head}

@@ -63,6 +63,16 @@ body {
     font-size: 0.9rem;
 }
 
+/* общий стиль select тянет на 100% ширины, из-за этого в шапке список сжимался в пустой квадратик */
+#accent-select { width: auto; flex-shrink: 0; padding: 6px 8px; }
+
+@media (max-width: 480px) {
+    .app-header { padding-left: 12px; padding-right: 12px; }
+    .app-header h1 { font-size: 1.2rem; }
+    .voice-controls { gap: 6px; }
+    .voice-controls label { display: none; }   /* на узком экране флаг и US/UK понятны без подписи */
+}
+
 /* Навигация */
 .main-nav {
     max-width: 1100px;
@@ -234,6 +244,24 @@ input, select, textarea {
     cursor: pointer;
     font-size: 1.1rem;
     flex-shrink: 0;
+}
+
+/* кнопка озвучки с подписью: не кружок, а «пилюля» по центру */
+.speak-btn.speak-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    height: auto;
+    min-height: 44px;
+    margin: 8px auto;
+    padding: 8px 20px;
+    border-radius: 999px;
+    color: var(--primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .word-translation {

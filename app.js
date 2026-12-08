@@ -1441,7 +1441,7 @@ function renderPracticeCard() {
             <span class="badge">${esc(currentWord.level)}</span>
             <p style="color: var(--text-muted); margin-top: 10px;">Перевод:</p>
             <h2 style="margin: 8px 0 15px;">${esc(currentWord.translation)}</h2>
-            <button class="speak-btn" data-speak="${wordSafe}">🔊 Послушать слово</button>
+            <button class="speak-btn speak-pill" data-speak="${wordSafe}"><span aria-hidden="true">🔊</span> Послушать слово</button>
             <input type="text" id="spelling-input" placeholder="Напишите слово на английском..." style="margin-top: 20px; text-align: center;" ${NO_AUTOCORRECT}>
             <div id="spelling-feedback" style="margin-top: 12px; font-weight: 600;"></div>
             <button id="spelling-check-btn" class="btn-primary" style="margin-top: 15px;" onclick="checkSpelling()">Проверить</button>
