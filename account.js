@@ -263,6 +263,7 @@
             if (u) { handleSignedIn(); }
             updateRelogin();
             renderModal();
+            if (window.Friends && Friends.onAuth) Friends.onAuth(u);
         });
         return fb;
     }
@@ -336,6 +337,7 @@
             meta.lastSync = Date.now();
             writeMeta(meta);
             if (!opts.silent && typeof showToast === 'function') showToast('☁️ Прогресс синхронизирован', 'success');
+            if (window.Friends && Friends.publish) Friends.publish().catch(() => {});   // сводка для друзей
             return true;
         } catch (e) {
             lastError = errText(e);
@@ -448,6 +450,7 @@
         clearTimeout(pushTimer);
         try {
             while (syncing) await new Promise(r => setTimeout(r, 100));
+            if (window.Friends && Friends.wipe) { try { await Friends.wipe(); } catch (e) { /* не мешаем удалению */ } }
             await fb.db.collection('users').doc(u.uid).delete();
             await u.delete();
             try { localStorage.removeItem(META_KEY); } catch (e) { /* ignore */ }
@@ -716,6 +719,11 @@
 
     window.Account = {
         open, signedIn: () => Boolean(user), touch, afterReset, sync,
+        // для friends.js
+        user: () => user,
+        firebase: () => ensureFirebase(),
+        configured: () => Boolean(cfg()),
+        avatarInfo: () => avatarImage(user && user.photoURL),
         _t: { buildSnapshot, mergeSnapshots, applySnapshot, same }
     };
     init();

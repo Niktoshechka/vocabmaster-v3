@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Прогресс пользователя: только сам владелец
+    match /users/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    // ---------- Друзья ----------
+    // Сводка для друзей (без почты). Открыть можно, только зная uid: списка всех профилей нет.
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'avatar', 'code', 'level', 'streak', 'best', 'known', 'learned', 'mastered', 'week', 'day', 'achv', 'grammar', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
+        && request.resource.data.code is string && request.resource.data.code.size() == 6
+        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid
+        && request.resource.data.week is list && request.resource.data.week.size() <= 7
+        && request.resource.data.achv is list && request.resource.data.achv.size() <= 200;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // Код друга → uid. Занятый код перезаписать нельзя.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.size() == 6
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // Заявка в друзья: id = <кому>_<от кого>
+    match /requests/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.to == me() || resource.data.from == me());
+      allow list: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.to is string && request.resource.data.to != me()
+        && id == request.resource.data.to + '_' + me()
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 24
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+    }
+
+    // Список друзей. Добавить можно только по существующей заявке (принимающий пишет обеим сторонам),
+    // удалить может любая из двух сторон.
+    match /friends/{uid}/list/{fid} {
+      allow read: if signedIn() && me() == uid;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['at']) && (
+        (me() == uid && exists(/databases/$(database)/documents/requests/$(me() + '_' + fid))) ||
+        (me() == fid && exists(/databases/$(database)/documents/requests/$(me() + '_' + uid))));
+      allow delete: if signedIn() && (me() == uid || me() == fid);
+    }
+  }
+}

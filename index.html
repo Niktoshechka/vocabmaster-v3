@@ -40,6 +40,7 @@
         <button class="nav-btn" data-tab="manage">➕ База / Импорт</button>
         <button class="nav-btn" data-tab="stats">📊 Прогресс</button>
         <button class="nav-btn" data-tab="achv">🏆 Награды</button>
+        <button class="nav-btn" data-tab="friends">👥 Друзья</button>
         <button class="nav-btn" data-tab="tips">💡 Советы</button>
     </nav>
 
@@ -408,6 +409,10 @@
         <section id="tab-achv" class="tab-content"></section>
 
         <!-- ВКЛАДКА: СОВЕТЫ (tips.js) -->
+        <section id="tab-friends" class="tab-content">
+            <div id="friends-root" class="friends-root"></div>
+        </section>
+
         <section id="tab-tips" class="tab-content">
             <div id="tips-root" class="tips-root"></div>
         </section>
@@ -607,6 +612,7 @@
     <script src="tips.js"></script>
     <script src="firebase-config.js"></script>
     <script src="account.js"></script>
+    <script src="friends.js"></script>
     <script src="progress.js"></script>
 </body>
 </html>

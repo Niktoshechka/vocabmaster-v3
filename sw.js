@@ -4,7 +4,7 @@
 // увеличивайте номер в CACHE_VERSION. Тогда у пользователей новая версия скачается целиком
 // и заменит старую; пока номер тот же, устройство отдаёт файлы из кэша.
 // Новый файл, подключённый в index.html через <script>, нужно добавить в APP_SHELL (код) или DATA_FILES (словари и статьи).
-const CACHE_VERSION = 'vocabmaster-v3-76';
+const CACHE_VERSION = 'vocabmaster-v3-77';
 
 // Код и оболочка: кладутся в кэш за один раз (или не кладётся ничего), без них приложение не откроется
 const APP_SHELL = [
@@ -49,6 +49,7 @@ const APP_SHELL = [
     './tips.js',
     './firebase-config.js',
     './account.js',
+    './friends.js',
     './privacy.html',
     './progress.js',
     './data.js',
