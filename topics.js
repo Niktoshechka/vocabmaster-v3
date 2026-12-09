@@ -187,7 +187,9 @@
         if (!t || !box) return;
         const q = norm(ui.search);
         const list = wordsOf(t).filter(w => !q || norm(w.word).includes(q) || norm(w.translation).includes(q));
-        box.innerHTML = list.slice(0, ui.shown).map(buildWordCardHtml).join('') ||
+        const study = new Set(studyIds());
+        box.innerHTML = list.slice(0, ui.shown).map(w => buildWordCardHtml(w,
+            { lockStatus: true, study: true, studyOn: study.has(w.id) })).join('') ||
             '<p class="hint">Ничего не найдено.</p>';
         const rest = list.length - ui.shown;
         document.getElementById('topic-more').innerHTML = rest > 0
@@ -200,7 +202,91 @@
         const t = topicById(ui.openId);
         el.innerHTML = t ? renderTopic(t) : renderGrid();
         if (t) { renderWords(); if (window.caches) updateOfflineButton(t); }
+        renderStudyBar();
     }
+
+    // ---------- «В изучение»: плюсик на карточке и панель снизу ----------
+    // vm_study_list = { ids: [...], at }: слова, которые пользователь отметил для большой тренировки.
+    // Хранится и синхронизируется с облаком (account.js), чтобы выбор не пропадал при перезагрузке.
+    const STUDY_KEY = 'vm_study_list';
+
+    function studyIds() {
+        try {
+            const v = JSON.parse(localStorage.getItem(STUDY_KEY) || 'null');
+            return v && Array.isArray(v.ids) ? v.ids.filter(id => findWordById(id)) : [];
+        } catch (e) { return []; }
+    }
+
+    function saveStudy(ids) {
+        try { localStorage.setItem(STUDY_KEY, JSON.stringify({ ids, at: Date.now() })); } catch (e) { /* ignore */ }
+        if (window.Account && Account.touch) Account.touch();
+        renderStudyBar();
+    }
+
+    function toggleStudy(id, btn) {
+        const ids = studyIds();
+        const on = !ids.includes(id);
+        saveStudy(on ? ids.concat(id) : ids.filter(x => x !== id));
+        if (btn) {
+            btn.classList.toggle('on', on);
+            btn.textContent = on ? '✓' : '+';
+            btn.title = on ? 'Убрать из изучения' : 'Добавить в изучение';
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+    }
+
+    // панель видна во вкладках «Темы» и «Словарь», где на карточках есть плюсик
+    const topicsTabActive = () => ['tab-topics', 'tab-dictionary'].some(id => {
+        const tab = document.getElementById(id);
+        return Boolean(tab && tab.classList.contains('active'));
+    });
+
+    function renderStudyBar() {
+        let bar = document.getElementById('study-bar');
+        const ids = studyIds();
+        const show = ids.length > 0 && topicsTabActive();
+        if (!show) { if (bar) bar.remove(); document.body.classList.remove('has-study-bar'); return; }
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'study-bar';
+            bar.className = 'study-bar';
+            document.body.appendChild(bar);
+        }
+        document.body.classList.add('has-study-bar');
+        const n = ids.length;
+        const names = ids.slice(0, 3).map(id => findWordById(id)).filter(Boolean).map(w => esc(w.word)).join(', ');
+        bar.innerHTML = `<div class="study-bar-info"><b>В изучении: ${n} ${wordsRu(n)}</b>
+                <span>${names}${n > 3 ? ' и ещё ' + (n - 3) : ''}</span></div>
+            <div class="study-bar-actions">
+                <button class="btn-secondary" data-study-act="clear" title="Снять все плюсики">Очистить</button>
+                <button class="btn-primary" data-study-act="start">🔥 Добавить в большую тренировку</button>
+            </div>`;
+    }
+
+    function startStudy() {
+        const list = studyIds().map(findWordById).filter(Boolean);
+        if (!list.length) return;
+        saveStudy([]);   // слова ушли в тренировку, дальше их ведут повторения
+        startBigWithWords(list);
+    }
+
+    document.addEventListener('click', e => {
+        const tgl = e.target.closest('[data-study]');
+        if (tgl) { toggleStudy(tgl.dataset.study, tgl); return; }
+        const act = e.target.closest('[data-study-act]');
+        if (!act) return;
+        if (act.dataset.studyAct === 'clear') {
+            saveStudy([]);
+            document.querySelectorAll('.study-toggle.on').forEach(b => {
+                b.classList.remove('on'); b.textContent = '+';
+                b.title = 'Добавить в изучение'; b.setAttribute('aria-pressed', 'false');
+            });
+        }
+        else if (act.dataset.studyAct === 'start') startStudy();
+    });
+
+    window.Study = { ids: studyIds, renderBar: renderStudyBar };
+    document.addEventListener('click', e => { if (e.target.closest('.nav-btn')) setTimeout(renderStudyBar, 0); });
 
     // ---------- действия ----------
     function changed() {
@@ -316,4 +402,5 @@
     refreshPracticeSetOptions();
     renderSetsTab();
     renderHome();
+    renderStudyBar();
 })();

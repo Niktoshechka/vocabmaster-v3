@@ -634,7 +634,16 @@ function reportMailUrl(item) {
     return `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function buildWordCardHtml(item) {
+const STATUS_INFO = [
+    { ico: '🔴', label: 'Незнакомо' },
+    { ico: '🟡', label: 'Знакомо' },
+    { ico: '🔵', label: 'Хорошо знаю' },
+    { ico: '🟢', label: 'Выучил полностью' }
+];
+
+// opts.lockStatus — статус только для чтения (меняется упражнениями), opts.study — плюсик «в изучение»
+function buildWordCardHtml(item, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
     const examples = getExamplesList(item);
     const examplesHtml = examples.map((ex, idx) => `
         <div class="word-example" style="margin-top: 6px;">
@@ -681,7 +690,10 @@ function buildWordCardHtml(item) {
                             <span class="badge cat">${esc(CATEGORY_LABELS[item.category] || item.category)}</span>
                         </div>
                     </div>
-                    <button class="speak-btn" data-speak="${esc(item.word)}" title="Прослушать">🔊</button>
+                    <div class="word-top-actions">
+                        ${opts.study ? `<button class="study-toggle${opts.studyOn ? ' on' : ''}" data-study="${esc(item.id)}" aria-pressed="${opts.studyOn ? 'true' : 'false'}" title="${opts.studyOn ? 'Убрать из изучения' : 'Добавить в изучение'}">${opts.studyOn ? '✓' : '+'}</button>` : ''}
+                        <button class="speak-btn" data-speak="${esc(item.word)}" title="Прослушать">🔊</button>
+                    </div>
                 </div>
                 <p class="word-translation" style="margin-top: 10px;">${esc(item.translation)}</p>
                 ${examplesHtml}
@@ -689,12 +701,19 @@ function buildWordCardHtml(item) {
                 ${dlgHtml}
             </div>
             <div>
+                ${opts.lockStatus ? (() => {
+                    const s = STATUS_INFO[item.status] || STATUS_INFO[0];
+                    return `<div class="status-locked s${item.status || 0}" title="Статус меняется сам, когда вы правильно отвечаете в тренировках">
+                        <span>${s.ico} ${s.label}</span>
+                        <small>${(item.status || 0) >= 3 ? 'подтверждено тренировками' : 'повысится после тренировок'}</small>
+                    </div>`;
+                })() : `
                 <select class="status-selector" onchange="updateWordStatus('${esc(item.id)}', this.value)">
                     <option value="0" ${item.status === 0 ? 'selected' : ''}>🔴 Незнакомо</option>
                     <option value="1" ${item.status === 1 ? 'selected' : ''}>🟡 Знакомо</option>
                     <option value="2" ${item.status === 2 ? 'selected' : ''}>🔵 Хорошо знаю</option>
                     <option value="3" ${item.status === 3 ? 'selected' : ''}>🟢 Выучил полностью</option>
-                </select>
+                </select>`}
                 ${item.custom ? '' : `<a class="report-link" href="${esc(reportMailUrl(item))}" title="Откроется письмо на ${REPORT_EMAIL}">⚠️ Сообщить об ошибке</a>`}
             </div>
         </div>
@@ -731,7 +750,9 @@ function loadMoreDictionaryWords() {
     const slice = filteredWordsCache.slice(dictShownCount, dictShownCount + DICT_PAGE_SIZE);
     if (slice.length === 0) return;
 
-    listEl.insertAdjacentHTML('beforeend', slice.map(buildWordCardHtml).join(''));
+    const study = new Set(window.Study ? Study.ids() : []);
+    listEl.insertAdjacentHTML('beforeend', slice.map(w => buildWordCardHtml(w,
+        { lockStatus: true, study: true, studyOn: study.has(w.id) })).join(''));
     dictShownCount += slice.length;
     document.getElementById('words-count').textContent =
         `Показано ${dictShownCount} из ${filteredWordsCache.length} слов (всего в базе: ${words.length})`;
@@ -1033,17 +1054,128 @@ function pickDistractors(current, count = 4) {
     return result;
 }
 
+// --- Нехватка слов: понятное сообщение и предложение добрать слова автоматически ---
+// min — без скольких слов режим не запустится, fill — до скольких добирать.
+const MODE_MIN_WORDS = {
+    blitz: { min: 5, fill: 12 },
+    pairs: { min: 6, fill: 12 },
+    story: { min: 3, fill: 5 }
+};
+const DECK_LABELS = {
+    default: 'Все по фильтрам', due: 'Пора повторить', forgotten: 'Забытые / Сложные',
+    hard: 'Трудные', learned: 'Уже выученные'
+};
+
+function wordsRu(n) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return 'слово';
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'слова';
+    return 'слов';
+}
+
+function modeWordFilter(mode) {
+    if (mode === 'context') return w => hasMatchingContext(w);
+    if (mode === 'scramble') return w => !w.word.includes(' ');
+    return null;
+}
+
+function modeTitle(mode) {
+    if (window.TRAINER_MODES && TRAINER_MODES[mode]) return TRAINER_MODES[mode].name;
+    const card = document.querySelector(`.mode-card[onclick*="'${mode}'"] h3`);
+    return card ? card.textContent.trim() : 'этой тренировки';
+}
+
+// Добор: сначала все слова с теми же фильтрами, потом весь ваш уровень, потом вся база.
+function topUpPool(pool, mode, target) {
+    const f = readPracticeFilters();
+    const pass = modeWordFilter(mode);
+    const have = new Set(pool.map(w => w.id));
+    const out = pool.slice();
+    const tiers = [
+        { ...f, onlyUnlearned: false },
+        { ...f, category: 'all', setId: 'none', onlyUnlearned: false },
+        { level: 'user', category: 'all', setId: 'none', onlyUnlearned: false },
+        { level: 'all', category: 'all', setId: 'none', onlyUnlearned: false }
+    ];
+    for (const t of tiers) {
+        if (out.length >= target) break;
+        for (const w of shuffle(buildPracticePool('default', t))) {
+            if (out.length >= target) break;
+            if (have.has(w.id) || (pass && !pass(w))) continue;
+            have.add(w.id);
+            out.push(w);
+        }
+    }
+    return out;
+}
+
+function openShortageDialog(mode, pool, need, fill) {
+    let box = document.getElementById('shortage-modal');
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.id = 'shortage-modal';
+    box.className = 'modal';
+    document.body.appendChild(box);
+    const close = () => box.remove();
+
+    const f = readPracticeFilters();
+    const deck = DECK_LABELS[currentDeck] || currentDeck;
+    const have = pool.length;
+    const narrowed = [];
+    if (f.setId && f.setId !== 'none') narrowed.push('выбран набор слов');
+    if (f.category && f.category !== 'all') narrowed.push('выбрана категория');
+    if (f.level && f.level !== 'user' && f.level !== 'all') narrowed.push('выбран отдельный уровень');
+    if (currentDeck === 'default' && f.onlyUnlearned) narrowed.push('включено «только невыученные»');
+
+    const haveText = have === 0 ? 'сейчас нет подходящих слов' : `сейчас только ${have} ${wordsRu(have)}`;
+    const tips = [];
+    if (currentDeck !== 'default') tips.push('выберите вверху <b>«📚 Все по фильтрам»</b>');
+    if (narrowed.length) tips.push(`расширьте фильтры (${narrowed.join(', ')})`);
+    const tipText = tips.length ? `<p>Чтобы слов стало больше, ${tips.join(' или ')}.</p>` : '';
+
+    box.innerHTML = `<div class="modal-content shortage-box" style="max-width: 460px;">
+        <h3>Не хватает слов</h3>
+        <p>${need > 1
+            ? `Для «${esc(modeTitle(mode))}» нужно минимум <b>${need} ${wordsRu(need)}</b>, а в колоде <b>«${esc(deck)}»</b> ${haveText}.`
+            : `Для «${esc(modeTitle(mode))}» в колоде <b>«${esc(deck)}»</b> ${haveText}.`}</p>
+        ${tipText}
+        <p>Или я сам доберу слова: ${have ? 'ваши слова останутся, а ' : ''}недостающие возьму из остальных слов вашего уровня.</p>
+        <div class="reset-actions">
+            <button class="btn-secondary" data-short="cancel">Отмена</button>
+            <button class="btn-primary" data-short="fill">Добрать слова и начать</button>
+        </div></div>`;
+
+    box.addEventListener('click', e => {
+        if (e.target === box) { close(); return; }
+        const act = e.target.closest('[data-short]');
+        if (!act) return;
+        close();
+        if (act.dataset.short !== 'fill') return;
+        const full = topUpPool(pool, mode, Math.max(need, fill));
+        if (full.length < need) {
+            showToast('Даже во всей базе не нашлось подходящих слов для этой тренировки.', 'error');
+            return;
+        }
+        const added = full.length - have;
+        if (added > 0) showToast(`Добавлено ${added} ${wordsRu(added)} из вашего уровня`, 'success');
+        runPractice(mode, full);
+    });
+}
+
 function startPractice(mode) {
     let pool = buildPracticePool(currentDeck, readPracticeFilters());
+    const pass = modeWordFilter(mode);
+    if (pass) pool = pool.filter(pass);
 
-    if (mode === 'context') pool = pool.filter(w => hasMatchingContext(w));
-    if (mode === 'scramble') pool = pool.filter(w => !w.word.includes(' '));
-
-    if (pool.length === 0) {
-        showToast('В этой подборке пока нет подходящих слов.', 'error');
+    const req = MODE_MIN_WORDS[mode] || { min: 1, fill: 12 };
+    if (pool.length < req.min) {
+        openShortageDialog(mode, pool, req.min, req.fill);
         return;
     }
+    runPractice(mode, pool);
+}
 
+function runPractice(mode, pool) {
     currentMode = mode;
 
     // Новые тренажёры (trainers.js): очередь строит сам модуль
@@ -1085,6 +1217,33 @@ function startPractice(mode) {
     document.getElementById('practice-setup').classList.add('hidden');
     document.getElementById('practice-arena').classList.remove('hidden');
     renderPracticeCard();
+}
+
+// Большая тренировка по словам, которые пользователь сам выбрал (плюсик в темах):
+// отбор «знаю / не знаю» пропускается, сразу знакомство и упражнения.
+function startBigWithWords(list) {
+    const picked = (list || []).filter(Boolean);
+    if (!picked.length) return false;
+    document.querySelector('.nav-btn[data-tab="practice"]').click();
+    exitPractice();
+    const variantEl = document.querySelector('input[name="big-variant"]:checked');
+    currentMode = 'mixed';
+    bigSession = {
+        active: true,
+        phase: 'intro',
+        variant: variantEl ? variantEl.value : 'classic',
+        candidates: [],
+        candidateIdx: 0,
+        selected: shuffle(picked),
+        failedIds: new Set(),
+        size: picked.length,
+        fromStudy: true
+    };
+    document.getElementById('practice-setup').classList.add('hidden');
+    document.getElementById('practice-arena').classList.remove('hidden');
+    window.scrollTo(0, 0);
+    startBigIntroPhase();
+    return true;
 }
 
 function exitPractice() {
