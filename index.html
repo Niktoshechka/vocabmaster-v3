@@ -40,6 +40,7 @@
         <button class="nav-btn" data-tab="manage">➕ База / Импорт</button>
         <button class="nav-btn" data-tab="stats">📊 Прогресс</button>
         <button class="nav-btn" data-tab="achv">🏆 Награды</button>
+        <button class="nav-btn" data-tab="tips">💡 Советы</button>
     </nav>
 
     <main class="container">
@@ -94,7 +95,7 @@
        <!-- ВКЛАДКА 2: ТРЕНИРОВКА -->
         <section id="tab-practice" class="tab-content">
             <div class="practice-setup" id="practice-setup">
-                <h2>Выберите источник и режим тренировки</h2>
+                <h2 class="practice-title">Выберите источник и режим тренировки</h2>
 
                 <!-- Вкладки умных выборок слов -->
                 <div class="practice-decks" id="practice-decks">
@@ -145,23 +146,28 @@
                     </label>
                 </div>
 
+                <div class="big-block">
+                    <button class="mode-card big-card" onclick="startPractice('mixed')">
+                        <span class="mode-icon">🔥</span>
+                        <span class="big-card-body">
+                            <h3>Большая тренировка</h3>
+                            <p>Отбери <span data-big-size>5</span> незнакомых слов карточками и прогони их через тест, сборку, написание и контекст до «Знакомо»</p>
+                        </span>
+                        <span class="big-card-go">Начать · <span data-big-size>5</span> слов →</span>
+                    </button>
+                    <div class="big-variant" id="big-variant">
+                        <div class="big-variant-options">
+                            <label class="big-variant-opt"><input type="radio" name="big-variant" value="classic" checked><span><b>Классическая</b><small>4 этапа</small></span></label>
+                            <label class="big-variant-opt"><input type="radio" name="big-variant" value="extended"><span><b>Расширенная</b><small>+ на слух, фраза, пары</small></span></label>
+                        </div>
+                    </div>
+                </div>
                 <div id="daily-panel" class="daily-panel"></div>
                 <div id="due-banner" class="exam-banner hidden"></div>
                 <div id="level-banner" class="exam-banner hidden"></div>
                 <div id="exam-banner" class="exam-banner hidden"></div>
-                <div class="big-variant" id="big-variant">
-                    <span class="big-variant-label">Большая тренировка:</span>
-                    <div class="big-variant-options">
-                        <label class="big-variant-opt"><input type="radio" name="big-variant" value="classic" checked><span><b>Классическая</b><small>4 этапа</small></span></label>
-                        <label class="big-variant-opt"><input type="radio" name="big-variant" value="extended"><span><b>Расширенная</b><small>+ на слух, фраза, пары</small></span></label>
-                    </div>
-                </div>
+                <h3 class="modes-title">Другие тренировки</h3>
                 <div class="modes-grid">
-                    <button class="mode-card" style="border-color: var(--primary); background: #eef2ff;" onclick="startPractice('mixed')">
-                        <span class="mode-icon">🔥</span>
-                        <h3>Большая тренировка (<span data-big-size>5</span> слов)</h3>
-                        <p>Отбери <span data-big-size>5</span> незнакомых слов карточками и прогони их через тест (5 вариантов), сборку, написание и контекст до «Знакомо»</p>
-                    </button>
                     <button class="mode-card" onclick="startPractice('flashcards')">
                         <span class="mode-icon">🗂️</span>
                         <h3>Карточки</h3>
@@ -401,6 +407,11 @@
         <!-- ВКЛАДКА 6: СТАТИСТИКА -->
         <section id="tab-achv" class="tab-content"></section>
 
+        <!-- ВКЛАДКА: СОВЕТЫ (tips.js) -->
+        <section id="tab-tips" class="tab-content">
+            <div id="tips-root" class="tips-root"></div>
+        </section>
+
         <section id="tab-stats" class="tab-content">
             <h2>Ваш прогресс изучения</h2>
             <div id="stats-overview" class="stats-overview"></div>
@@ -593,6 +604,7 @@
     <script src="daily.js"></script>
     <script src="review.js"></script>
     <script src="achievements.js"></script>
+    <script src="tips.js"></script>
     <script src="firebase-config.js"></script>
     <script src="account.js"></script>
     <script src="progress.js"></script>

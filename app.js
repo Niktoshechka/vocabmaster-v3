@@ -601,6 +601,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'topics' && window.Topics) Topics.renderTab();
         if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
         if (targetTab === 'grammar' && window.GrammarUI) GrammarUI.renderTab();
+        if (targetTab === 'tips' && window.TipsUI) TipsUI.renderTab();
     });
 });
 
