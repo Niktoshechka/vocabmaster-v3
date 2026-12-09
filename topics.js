@@ -68,7 +68,8 @@
     }
 
     // ---------- офлайн: озвучка слов темы в отдельном кэше (sw.js не удаляет его при обновлении) ----------
-    const AUDIO_CACHE = 'vm-audio';
+    // -2: записи переозвучены 2026-12-09 (не съедалось начало слов); старый кэш 'vm-audio' удаляет sw.js
+    const AUDIO_CACHE = 'vm-audio-2';
     let downloading = '';   // id темы, которая скачивается сейчас
 
     const audioUrls = t => Array.from(new Set(wordsOf(t).map(w => recordedUrl(w.word)).filter(Boolean)));

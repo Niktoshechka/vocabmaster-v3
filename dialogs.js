@@ -101,7 +101,7 @@
     function recUrl(text, id) {
         if (useDevice() || typeof recordedHash !== 'function') return null;
         const h = recordedHash(id + '|' + String(text).trim());
-        return recSet.has(h) ? `audio/dialogs/${h}.mp3` : null;
+        return recSet.has(h) ? `audio/dialogs/${h}.mp3${typeof RECORDED_V === 'string' ? RECORDED_V : ''}` : null;
     }
     // Promise: true — запись отыграла, false — не получилось (тогда читает голос устройства)
     function playRec(url, rate) {

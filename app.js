@@ -462,12 +462,14 @@ function recordedHash(text) {
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(16).padStart(8, '0');
 }
+// ?v= — версия записей: после переозвучки браузер не возьмёт старый файл из своего кэша
+const RECORDED_V = '?v=2';
 function recordedUrl(text) {
     const s = recordedSlug(text);
-    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3` : null;
-    if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3`;
+    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3${RECORDED_V}` : null;
+    if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3${RECORDED_V}`;
     const g = recordedHash(text);
-    if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3`;
+    if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3${RECORDED_V}`;
     return null;
 }
 // rateMul — замедление (0.7 для кнопки «Медленнее»)

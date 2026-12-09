@@ -4,7 +4,7 @@
 // увеличивайте номер в CACHE_VERSION. Тогда у пользователей новая версия скачается целиком
 // и заменит старую; пока номер тот же, устройство отдаёт файлы из кэша.
 // Новый файл, подключённый в index.html через <script>, нужно добавить в APP_SHELL (код) или DATA_FILES (словари и статьи).
-const CACHE_VERSION = 'vocabmaster-v3-86';
+const CACHE_VERSION = 'vocabmaster-v3-87';
 
 // Код и оболочка: кладутся в кэш за один раз (или не кладётся ничего), без них приложение не откроется
 const APP_SHELL = [
@@ -204,7 +204,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
-            .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION && k !== 'vm-audio').map(k => caches.delete(k))))
+            // офлайн-озвучка тем живёт в своём кэше (topics.js), его не трогаем; старые версии этого кэша удаляем
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION && k !== 'vm-audio-2').map(k => caches.delete(k))))
             .then(() => self.clients.claim())
     );
 });
