@@ -393,6 +393,14 @@
 
     function rowName(x) { return esc((x.p && x.p.name) || x.name || 'Без имени'); }
 
+    // «1 новое сообщение», «3 новых сообщения», «5 новых сообщений», «21 новое сообщение»
+    function newMsgText(n) {
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return `${n} новое сообщение`;
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} новых сообщения`;
+        return `${n} новых сообщений`;
+    }
+
     function render() {
         const el = root();
         if (!el || !tabActive()) return;
@@ -452,7 +460,7 @@
                 ${avatarHtml(x.p, 40)}
                 <span class="fr-row-main"><b>${x.mine ? 'Вы' : rowName(x)}</b><span class="fr-meta">${x.p.level ? `🎓 ${esc(x.p.level)} · ` : ''}🔥 ${streakNow(x.p)}${x.mine || !seenText(x.p) ? '' : ` · ${esc(seenText(x.p))}`}</span></span>
                 <span class="fr-score"><b>${x.score}</b><small>${wordsN(x.score)}</small></span>
-                ${x.mine ? '' : `<button class="fr-chat-btn" data-fr="chat" data-uid="${esc(x.uid)}" title="Написать" aria-label="Написать">💬${unread ? '<span class="fr-dot"></span>' : ''}</button>`}
+                ${x.mine ? '' : `<button class="fr-chat-btn" data-fr="chat" data-uid="${esc(x.uid)}" title="${unread ? esc(newMsgText(unread)) : 'Написать'}" aria-label="${unread ? esc(newMsgText(unread)) : 'Написать'}">💬${unread ? `<span class="fr-unread">${unread}</span>` : ''}</button>`}
             </div>`;
             }).join('')}
             ${gone.map(x => `<div class="fr-row"><span class="fr-row-main"><b>Аккаунт удалён</b><span class="fr-meta">Этот друг удалил свой аккаунт</span></span>
@@ -473,8 +481,17 @@
                 <button class="btn-secondary" data-fr="unblock" data-uid="${esc(x.uid)}">Разблокировать</button></div>`).join('')}
         </details>` : '';
         const play = window.Duels ? Duels.sectionHtml() : '';
+        // новые сообщения — самым первым блоком, свежие сверху
+        const mail = window.Chat ? Chat.inbox() : [];
+        const inbox = mail.length ? `<div class="fr-card fr-inbox">
+            <h3>💬 Новые сообщения <span class="fr-count">${mail.reduce((s, m) => s + m.n, 0)}</span></h3>
+            ${mail.map(m => { const f = friendOf(m.uid); return `<div class="fr-row fr-inbox-row" role="button" tabindex="0" data-fr="chat" data-uid="${esc(m.uid)}">
+                ${avatarHtml((f && f.p) || { name: '?' }, 40)}
+                <span class="fr-row-main"><b>${esc((f && f.p && f.p.name) || 'Друг')}</b><span class="fr-inbox-text">${esc(m.text)}</span></span>
+                <span class="fr-new-badge">${esc(newMsgText(m.n))}</span></div>`; }).join('')}
+        </div>` : '';
 
-        el.innerHTML = head + err + meCard(u) + `
+        el.innerHTML = head + err + inbox + meCard(u) + `
             <div class="fr-card fr-add">
                 <h3>➕ Добавить друга</h3>
                 <p class="hint">Попросите у друга его код (он есть у него в этой вкладке) или откройте присланную им ссылку.</p>
@@ -679,6 +696,7 @@
         if (e.target.id === 'fr-code') { sessionStorage.removeItem(PENDING_KEY); sendRequest(e.target.value); }
         if (e.target.id === 'fr-name') saveName(e.target.value);
         if (e.target.matches && e.target.matches('.fr-rank[data-fr="open"]')) openProfile(e.target.dataset.uid);
+        if (e.target.matches && e.target.matches('.fr-inbox-row') && window.Chat) Chat.open(e.target.dataset.uid);
     });
 
     function renderTab() {

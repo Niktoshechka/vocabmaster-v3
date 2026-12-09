@@ -1873,3 +1873,13 @@ button.cc-card:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 
 .ser-ep > button, .cc-album-head > .btn-primary, .cc-more { width: auto; flex-shrink: 0; }
 @media (max-width: 600px) { .ser-ep > button, .cc-album-head > .btn-primary { width: 100%; } }
 @media (max-width: 600px) { .cc-albums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cc-album { padding: 10px; } .cc-album b { font-size: 0.9rem; } }
+
+/* ================= Новые сообщения (friends.js) ================= */
+.fr-inbox { border-color: #c7d2fe; background: linear-gradient(160deg, #eef2ff, #fff 60%); }
+.fr-inbox-row { cursor: pointer; border-radius: 12px; transition: background .15s; }
+.fr-inbox-row:hover { background: #e0e7ff; }
+.fr-inbox-text { color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
+.fr-inbox-row .fr-row-main { min-width: 0; }
+.fr-new-badge { flex-shrink: 0; background: #ef4444; color: #fff; font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.fr-unread { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; border: 2px solid #fff; box-sizing: content-box; }
+@media (max-width: 600px) { .fr-new-badge { font-size: 0.72rem; padding: 3px 8px; } }

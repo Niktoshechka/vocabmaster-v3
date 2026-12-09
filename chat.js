@@ -64,7 +64,20 @@
         const c = st.chats[pair];
         if (!c || !c.last || c.last.from === u.uid) return 0;
         if (st.open && st.open.pair === pair) return 0;
-        return ms(c.last.at) > (readMap()[pair] || 0) ? 1 : 0;
+        // last.n — сколько сообщений подряд прислал отправитель (считает send); в старых чатах поля нет → 1
+        return ms(c.last.at) > (readMap()[pair] || 0) ? Math.max(1, Math.min(99, Number(c.last.n) || 1)) : 0;
+    }
+
+    // непрочитанные чаты: [{ uid, n, text, at }], самые свежие первыми (для блока «Новые сообщения»)
+    function inbox() {
+        const u = F() && F().me();
+        if (!u) return [];
+        return Object.keys(st.chats).map(pair => {
+            const other = pair.split('_').find(x => x !== u.uid);
+            const n = other && F().friendOf(other) ? unreadWith(other) : 0;
+            const c = st.chats[pair];
+            return n ? { uid: other, n, text: (c.last && c.last.text) || '', at: ms(c.last && c.last.at) } : null;
+        }).filter(Boolean).sort((a, b) => b.at - a.at);
     }
 
     function unreadTotal() {
@@ -179,7 +192,10 @@
             const ref = d.collection('chats').doc(o.pair);
             const b = d.batch();
             b.set(ref.collection('messages').doc(), { from: u.uid, text, at: api.ts() });
-            b.set(ref, { players: o.pair.split('_'), last: { from: u.uid, text: text.slice(0, 120), at: api.ts() } });
+            // n: сообщений подряд от меня — у друга покажется «3 новых сообщения»
+            const prev = st.chats[o.pair] && st.chats[o.pair].last;
+            const n = (prev && prev.from === u.uid ? Math.min(99, Number(prev.n) || 1) : 0) + 1;
+            b.set(ref, { players: o.pair.split('_'), last: { from: u.uid, text: text.slice(0, 120), at: api.ts(), n } });
             await b.commit();
         } catch (e) {
             if (ta && !ta.value) ta.value = text;
@@ -287,5 +303,5 @@
         reset();
     }
 
-    window.Chat = { load, reset, open, close, report, unreadWith, unreadTotal, wipe, _t: { clean, pairId, st } };
+    window.Chat = { load, reset, open, close, report, unreadWith, unreadTotal, inbox, wipe, _t: { clean, pairId, st } };
 })();
