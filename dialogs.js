@@ -77,7 +77,49 @@
 
     function voiceOn() { try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch (e) { return true; } }
     function setVoiceOn(on) { try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } if (!on) stopSpeech(); }
-    function stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    function stopSpeech() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (recAudio) { const a = recAudio; recAudio = null; a.pause(); if (a._fin) a._fin(); }
+    }
+
+    // ---------- записанные голоса (Piper, VCTK) ----------
+    // audio/dialogs/<FNV-1a от "<герой>|<текст>">.mp3, список в manifest.json (делает D:\piper-work\gen_dialogs.py).
+    // Голоса закреплены за героями: по умолчанию всегда звучат записи. Переключатель «📱 Голос устройства»
+    // (vm_dialog_device = '1', в шапке диалога и в настройках) включает голоса телефона — на случай, если записи
+    // не грузятся. Реплику без записи или с ошибкой загрузки и так читает голос устройства.
+    const DEVICE_KEY = 'vm_dialog_device';
+    const deviceMode = () => getFlag(DEVICE_KEY);
+    function setDeviceMode(on) { setFlag(DEVICE_KEY, on); stopSpeech(); const cb = document.getElementById('dialog-device-voice'); if (cb) cb.checked = on; }
+    const hasRecorded = () => Boolean(recSet && recSet.size);
+    const useDevice = () => deviceMode() || !hasRecorded();
+    let recSet = null, recAudio = null;
+    function loadRecorded() {
+        if (recSet) return;
+        recSet = new Set();
+        fetch('audio/dialogs/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recSet = new Set(list); }).catch(() => {});
+    }
+    function recUrl(text, id) {
+        if (useDevice() || typeof recordedHash !== 'function') return null;
+        const h = recordedHash(id + '|' + String(text).trim());
+        return recSet.has(h) ? `audio/dialogs/${h}.mp3` : null;
+    }
+    // Promise: true — запись отыграла, false — не получилось (тогда читает голос устройства)
+    function playRec(url, rate) {
+        return new Promise(resolve => {
+            let a;
+            try { a = new Audio(url); } catch (e) { resolve(false); return; }
+            let done = false, started = false;
+            const fin = ok => { if (done) return; done = true; if (recAudio === a) recAudio = null; resolve(ok); };
+            a._fin = () => fin(true);   // остановили вручную: дальше не читаем
+            a.playbackRate = Math.min(2, Math.max(0.5, rate));
+            a.onplaying = () => { started = true; };
+            a.onended = () => fin(true);
+            a.onerror = () => fin(started);
+            recAudio = a;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => fin(false));
+        });
+    }
     const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
     // Голоса, которые на этом устройстве молчат (есть в списке, но не скачаны или сломаны): больше не назначаем.
@@ -138,8 +180,20 @@
 
     // Озвучивает реплику голосом персонажа. Возвращает Promise, который завершается по окончании (или по таймауту).
     function say(text, id, avoid) {
+        if (!voiceOn() || !text) return Promise.resolve();
+        stopSpeech();
+        const url = recUrl(text, id);
+        if (url) {
+            // запись: темп как в настройках и «Медленно»; свой темп героя уже заложен в записи
+            const rate = ((typeof settings !== 'undefined' && settings && settings.rate) || 1) * (getFlag(SLOW_KEY) ? 0.7 : 1);
+            return playRec(url, rate).then(ok => ok ? undefined : sayTts(text, id, avoid));
+        }
+        return sayTts(text, id, avoid);
+    }
+
+    function sayTts(text, id, avoid) {
         return new Promise(resolve => {
-            if (!voiceOn() || !('speechSynthesis' in window) || !text) { resolve(); return; }
+            if (!('speechSynthesis' in window)) { resolve(); return; }
             const synth = window.speechSynthesis;
             synth.cancel();
             const p = PROFILES[id] || {};
@@ -292,7 +346,8 @@
                     <button class="btn-secondary dlg-mini" id="dlg-voice-toggle">${voiceOn() ? '🔊 Голос: вкл' : '🔇 Голос: выкл'}</button>
                     <button class="btn-secondary dlg-mini" id="dlg-slow-toggle">${getFlag(SLOW_KEY) ? '🐢 Медленно: вкл' : '🐢 Медленно'}</button>
                     <button class="btn-secondary dlg-mini" id="dlg-speak-toggle">${getFlag(SPEAK_KEY) ? '🎤 Говорю сам: вкл' : '🎤 Говорю сам'}</button>
-                    <button class="btn-secondary dlg-mini" id="dlg-voices-btn">🎙 Выбрать голос</button>
+                    ${hasRecorded() ? `<button class="btn-secondary dlg-mini" id="dlg-device-toggle" title="Если записи не грузятся (нет интернета), включите голос устройства">${deviceMode() ? '📱 Голос устройства' : '🎧 Записанные голоса'}</button>` : ''}
+                    ${useDevice() ? '<button class="btn-secondary dlg-mini" id="dlg-voices-btn">🎙 Выбрать голос</button>' : ''}
                     <button class="btn-secondary dlg-mini" id="dlg-ru-toggle">${ruOn ? 'Скрыть перевод' : 'Показать перевод'}</button></span></div>
                 <div id="dlg-voices" class="dlg-voices${voicesOpen ? '' : ' hidden'}">${voicesOpen ? voicePanelHtml() : ''}</div>
                 <div class="dlg-sym" title="Насколько вы нравитесь собеседнику">
@@ -307,12 +362,27 @@
                     const id = sel.dataset.voiceFor;
                     setVoiceChoice(id, sel.value);
                     npcVoice = voiceFor(scene.npc);
+                    // «Записанный голос»: пример — первая реплика сцены (она записана), иначе фраза голосом устройства
                     say(id === YOU ? 'Hi! This is my new voice.' : `Hi! I am ${scene.npc[0].toUpperCase() + scene.npc.slice(1)}. This is my new voice.`, id, id === YOU ? npcVoice : undefined);
                 };
             });
         }
 
         function bindCommon() {
+            const dv = arena.querySelector('#dlg-device-toggle');
+            if (dv) dv.onclick = () => {
+                setDeviceMode(!deviceMode());
+                voicesOpen = false;
+                npcVoice = voiceFor(scene.npc);
+                // перерисовываем шапку: кнопка «Выбрать голос» есть только в режиме голоса устройства
+                const old = arena.querySelector('.dlg-head'), panel = arena.querySelector('#dlg-voices');
+                const tmp = document.createElement('div');
+                tmp.innerHTML = head();
+                if (old) old.replaceWith(tmp.querySelector('.dlg-head'));
+                if (panel) panel.replaceWith(tmp.querySelector('#dlg-voices'));
+                bindCommon();
+                if (window.showToast) showToast(deviceMode() ? 'Диалоги читает голос устройства. Голос каждому герою можно выбрать кнопкой «🎙 Выбрать голос».' : 'Включены записанные голоса героев.', 'info');
+            };
             const vb = arena.querySelector('#dlg-voices-btn');
             const panel = arena.querySelector('#dlg-voices');
             if (vb && panel) vb.onclick = () => {
@@ -737,6 +807,10 @@
         }
     });
     if ('speechSynthesis' in window) window.speechSynthesis.getVoices();   // прогрев списка голосов
+    loadRecorded();
+    // настройка в окне ⚙️
+    const devCb = document.getElementById('dialog-device-voice');
+    if (devCb) { devCb.checked = deviceMode(); devCb.addEventListener('change', () => setDeviceMode(devCb.checked)); }
     // словарь мог отрисоваться до загрузки диалогов: перерисовываем, чтобы появились ссылки «В диалоге»
     window.addEventListener('load', () => { if (typeof renderDictionary === 'function') { try { renderDictionary(true); } catch (e) { /* ignore */ } } });
     // серия сериала в своей «арене» (series.js)

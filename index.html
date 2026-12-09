@@ -492,6 +492,8 @@
             <label for="rate-range" class="setting-label">Скорость: <b id="rate-value">0.92×</b></label>
             <input type="range" id="rate-range" min="0.5" max="1.3" step="0.02" value="0.92">
             <button class="btn-secondary" id="test-voice-btn">🔊 Проверить голос</button>
+            <label class="checkbox-label"><input type="checkbox" id="dialog-device-voice"> Диалоги: голос устройства вместо записанных голосов героев</label>
+            <p class="hint">Включите, если в диалогах нет звука или записи не загружаются (например, без интернета).</p>
             <label for="daily-goal-select" class="setting-label">Сколько минут в день занимаюсь (от этого зависит цель дня и размер большой тренировки)</label>
             <select id="daily-goal-select"></select>
             <label class="checkbox-label"><input type="checkbox" id="sound-toggle"> Звуки ответов</label>
@@ -505,6 +507,8 @@
             <p class="hint" id="backup-info"></p>
             <p class="hint" id="app-version"></p>
             <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
+            <!-- Обязательная атрибуция по лицензии CC BY 4.0 (голоса VCTK для диалогов). Не удалять. -->
+            <p class="hint credits">Записанная озвучка сделана движком Piper. Голоса диалогов основаны на корпусе <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">CSTR VCTK Corpus</a> (University of Edinburgh), лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Голос слов и грамматики: LJ Speech (общественное достояние).</p>
         </div>
     </div>
 
