@@ -80,10 +80,21 @@
     function stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
     const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
+    // Голоса, которые на этом устройстве молчат (есть в списке, но не скачаны или сломаны): больше не назначаем.
+    const BAD_KEY = 'vm_dialog_badvoices';
+    function badVoices() { try { return new Set(JSON.parse(localStorage.getItem(BAD_KEY)) || []); } catch (e) { return new Set(); } }
+    function setBadVoice(uri, bad) {
+        if (!uri) return;
+        const s = badVoices();
+        if (bad) s.add(uri); else s.delete(uri);
+        try { localStorage.setItem(BAD_KEY, JSON.stringify(Array.from(s))); } catch (e) { /* ignore */ }
+    }
+
     function voicePool(gender) {
         if (!('speechSynthesis' in window)) return [];
         const accent = (typeof settings !== 'undefined' && settings && settings.accent) ? String(settings.accent).toLowerCase() : 'en-us';
-        let all = window.speechSynthesis.getVoices().filter(v => String(v.lang).replace('_', '-').toLowerCase().startsWith('en'));
+        const bad = badVoices();
+        let all = window.speechSynthesis.getVoices().filter(v => String(v.lang).replace('_', '-').toLowerCase().startsWith('en') && !bad.has(v.voiceURI));
         const normal = all.filter(v => !isOddVoice(v));
         if (normal.length) all = normal;
         const standard = all.filter(v => STANDARD_RE.test(v.name));
@@ -104,6 +115,7 @@
         const all = voiceChoices();
         if (uri) all[id] = uri; else delete all[id];
         try { localStorage.setItem(CHOICE_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+        setBadVoice(uri, false);   // выбран вручную: даём голосу ещё один шанс
     }
     // Что предлагать в списке: все английские голоса устройства, кроме шуточных
     function listVoices() {
@@ -115,7 +127,7 @@
 
     function voiceFor(id, avoid) {
         const uri = voiceChoices()[id];
-        const chosen = uri ? listVoices().find(v => v.voiceURI === uri) : null;
+        const chosen = uri && !badVoices().has(uri) ? listVoices().find(v => v.voiceURI === uri) : null;
         if (chosen) return chosen;
         const p = PROFILES[id] || PROFILES.mia;
         let pool = voicePool(p.g);
@@ -130,18 +142,43 @@
             if (!voiceOn() || !('speechSynthesis' in window) || !text) { resolve(); return; }
             const synth = window.speechSynthesis;
             synth.cancel();
-            const u = new SpeechSynthesisUtterance(text);
             const p = PROFILES[id] || {};
             const v = voiceFor(id, avoid);
-            u.lang = v ? v.lang : ((typeof settings !== 'undefined' && settings && settings.accent) || 'en-US');
-            if (v) u.voice = v;
-            u.pitch = 1;   // сдвиг высоты на части телефонов даёт «пение» и электрический звук
-            u.rate = (p.rate || 1) * ((typeof settings !== 'undefined' && settings && settings.rate) || 1) * (getFlag(SLOW_KEY) ? 0.7 : 1);
-            let done = false, timer = null;
-            const fin = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };
-            u.onend = fin; u.onerror = fin;
-            timer = setTimeout(fin, 1800 + text.length * 95);   // запасной выход: в некоторых браузерах onend не приходит
-            synth.speak(u);
+            const accent = (typeof settings !== 'undefined' && settings && settings.accent) || 'en-US';
+            const rate = (p.rate || 1) * ((typeof settings !== 'undefined' && settings && settings.rate) || 1) * (getFlag(SLOW_KEY) ? 0.7 : 1);
+            let done = false, timer = null, watch = null;
+            const fin = () => { if (!done) { done = true; clearTimeout(timer); clearTimeout(watch); resolve(); } };
+            timer = setTimeout(fin, 2500 + text.length * 95);   // запасной выход: в некоторых браузерах onend не приходит
+
+            // voice: голос или null (голос телефона по умолчанию). badIfOk: этот голос молчал — если без него
+            // речь пошла, значит виноват голос: запоминаем и больше его не назначаем.
+            function speak(voice, badIfOk) {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = voice ? voice.lang : accent;
+                if (voice) u.voice = voice;
+                u.pitch = 1;   // сдвиг высоты на части телефонов даёт «пение» и электрический звук
+                u.rate = rate;
+                let started = false;
+                const t0 = Date.now();
+                const ok = () => { if (!started) { started = true; clearTimeout(watch); if (badIfOk) setBadVoice(badIfOk, true); } };
+                // голос молчит: ошибка до начала, мгновенный «конец» без начала или тишина 2 с
+                const failed = () => {
+                    clearTimeout(watch);
+                    if (done || started) return;
+                    if (voice) { retrying = true; synth.cancel(); speak(null, voice.voiceURI); } else fin();
+                };
+                let retrying = false;
+                u.onstart = ok;
+                u.onend = () => { if (retrying) return; if (!started && voice && Date.now() - t0 < 400) failed(); else { ok(); fin(); } };
+                u.onerror = e => {
+                    const err = e && e.error;
+                    if (err === 'interrupted' || err === 'canceled') { if (!retrying) fin(); return; }   // прервали: следующая реплика или наш повтор
+                    if (!started && voice && err !== 'not-allowed') failed(); else fin();
+                };
+                if (voice) watch = setTimeout(() => { if (!started && !synth.speaking) failed(); }, 2000);
+                synth.speak(u);
+            }
+            speak(v, null);
         });
     }
 
