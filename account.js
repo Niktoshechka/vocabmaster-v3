@@ -14,7 +14,43 @@
     const PUSH_DELAY_MS = 45000;    // изменения уходят в облако не чаще раза в 45 секунд
 
     // ---------- снимок прогресса ----------
-    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar' };
+    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar', avatar: 'vm_avatar' };
+
+    // ---------- аватарка ----------
+    // vm_avatar = { id, at }: id = 'google' (фото Google), 'letter' (первая буква имени), 'char:<id>' (персонаж диалогов)
+    // или 'pic:<файл>' (своя картинка из assets/avatars/). Нет записи: фото Google, а без него буква.
+    // Новые картинки (например, сгенерированные): положите файл в assets/avatars/ и допишите сюда.
+    // Лучше квадрат 256×256 или 512×512, лицо по центру, формат .webp.
+    const EXTRA_AVATARS = [
+        // { file: 'astronaut.webp', name: 'Космонавт' },
+    ];
+    const AVATAR_KEY = 'vm_avatar';
+
+    function avatarChoices() {
+        const out = [];
+        const info = window.DIALOG_CHARS || {};
+        Object.keys(info).forEach(id => out.push({ id: 'char:' + id, src: `assets/dialogs/chars/${id}_happy.webp`, name: id === 'bo' ? 'Бо' : info[id].name, portrait: true }));
+        EXTRA_AVATARS.forEach(a => out.push({ id: 'pic:' + a.file, src: 'assets/avatars/' + a.file, name: a.name || '' }));
+        return out;
+    }
+
+    function readAvatar() { const v = readStored(AVATAR_KEY); return v && typeof v === 'object' && v.id ? v : null; }
+
+    function saveAvatar(id) {
+        try { localStorage.setItem(AVATAR_KEY, JSON.stringify({ id, at: Date.now() })); } catch (e) { /* ignore */ }
+        touch();
+    }
+
+    // что рисовать: { src, portrait } или null (тогда буква)
+    function avatarImage(photo) {
+        const a = readAvatar();
+        if (a && a.id !== 'google') {
+            if (a.id === 'letter') return null;
+            const c = avatarChoices().find(x => x.id === a.id);
+            if (c) return { src: c.src, portrait: Boolean(c.portrait) };
+        }
+        return photo ? { src: photo, portrait: false } : null;
+    }
 
     function buildSnapshot(epoch) {
         const wd = buildWordsDelta();
@@ -139,6 +175,7 @@
             levelHistory: mergeHistory(a.levelHistory, b.levelHistory),
             userLevel: (a.userLevel && b.userLevel) ? (num(a.userLevel.at) >= num(b.userLevel.at) ? a.userLevel : b.userLevel) : (a.userLevel || b.userLevel || null),
             achv: mergeAchv(a.achv, b.achv),
+            avatar: (a.avatar && b.avatar) ? (num(a.avatar.at) >= num(b.avatar.at) ? a.avatar : b.avatar) : (a.avatar || b.avatar || null),
             grammar: window.GrammarUI ? GrammarUI.merge(a.grammar, b.grammar) : (a.grammar || b.grammar || null)
         };
     }
@@ -170,6 +207,7 @@
 
     function refreshUi() {
         try {
+            updateButton();
             if (typeof renderDictionary === 'function') renderDictionary(true);
             if (typeof renderVerbsList === 'function') renderVerbsList();
             if (typeof updateDeckBadges === 'function') updateDeckBadges();
@@ -219,8 +257,10 @@
         fb = { auth, db: firebase.firestore() };
         auth.onAuthStateChanged(u => {
             user = u;
+            authKnown = true;
             updateButton();
             if (u) { handleSignedIn(); }
+            updateRelogin();
             renderModal();
         });
         return fb;
@@ -308,8 +348,15 @@
     }
 
     function handleSignedIn() {
-        const meta = readMeta();
-        if (!meta || meta.uid !== (user && user.uid)) writeMeta({ uid: user.uid, epoch: 0, lastSync: 0 });
+        let meta = readMeta();
+        if (!meta || meta.uid !== (user && user.uid)) meta = { uid: user.uid, epoch: 0, lastSync: 0 };
+        // запоминаем профиль: фото в шапке видно сразу при запуске, а если вход слетит, знаем, что напомнить
+        meta.out = false;
+        meta.name = user.displayName || '';
+        meta.email = user.email || '';
+        meta.photo = user.photoURL || '';
+        meta.google = hasGoogle(user);
+        writeMeta(meta);
         sync({ silent: false });
     }
 
@@ -372,9 +419,13 @@
     }
 
     async function signOut() {
+        // вышел сам: напоминание «войдите снова» не показываем
+        const meta = readMeta();
+        if (meta) { meta.out = true; writeMeta(meta); }
         if (fb) await fb.auth.signOut();
         user = null;
         updateButton();
+        updateRelogin();
         renderModal();
     }
 
@@ -414,12 +465,117 @@
     let msg = '';
     let mode = 'signin';     // 'signin' | 'signup'
 
+    let authKnown = false;     // Firebase уже сообщил, вошёл пользователь или нет
+    let reloginHidden = false; // напоминание закрыли до следующего запуска
+
+    // кого показывать в шапке: вошедшего пользователя, а пока вход поднимается, сохранённый профиль
+    function shownProfile() {
+        if (user) return { name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' };
+        const meta = readMeta();
+        if (!authKnown && meta && meta.uid && !meta.out) return { name: meta.name || '', email: meta.email || '', photo: meta.photo || '' };
+        return null;
+    }
+
+    function setInitial(b, p) {
+        const letter = ((p.name || p.email || '').trim().charAt(0) || '☁').toUpperCase();
+        b.classList.remove('has-photo');
+        b.classList.add('has-initial');
+        b.textContent = letter === '☁' ? '☁️' : letter;
+    }
+
     function updateButton() {
         const b = document.getElementById('account-btn');
         if (!b) return;
-        b.classList.toggle('signed', Boolean(user));
-        b.title = user ? `Аккаунт: ${user.email || 'вход выполнен'}` : 'Войти в аккаунт';
-        b.textContent = user ? '☁️' : '👤';
+        const p = shownProfile();
+        b.classList.toggle('signed', Boolean(p));
+        b.classList.toggle('needs-login', reloginNeeded());
+        b.title = p ? `Аккаунт: ${p.email || p.name || 'вход выполнен'}` : 'Войти в аккаунт';
+        b.classList.remove('has-photo', 'has-initial');
+        // без входа показываем выбранного персонажа (если выбран), иначе значок
+        const pic = avatarImage(p ? p.photo : '');
+        const chosen = readAvatar();
+        if (!p && !(pic && chosen && chosen.id !== 'google')) { b.textContent = '👤'; return; }
+        if (!pic) { setInitial(b, p || {}); return; }
+        b.classList.add('has-photo');
+        const cur = b.querySelector('img');
+        if (cur && cur.getAttribute('src') === pic.src) { cur.classList.toggle('portrait', pic.portrait); return; }
+        const img = document.createElement('img');
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';   // фото Google без этого иногда не отдаются
+        img.onerror = () => setInitial(b, p || {}); // нет интернета или ссылка устарела: показываем первую букву имени
+        img.className = pic.portrait ? 'portrait' : '';
+        img.src = pic.src;
+        b.textContent = '';
+        b.appendChild(img);
+    }
+
+    // блок «Ваше фото» в окне аккаунта
+    let picking = false;
+    function avatarSectionHtml() {
+        const photo = user && user.photoURL;
+        const cur = readAvatar();
+        const curId = cur ? cur.id : (photo ? 'google' : 'letter');
+        const pic = avatarImage(photo || '');
+        const name = user ? (user.displayName || user.email || '') : '';
+        const letter = esc((name.trim().charAt(0) || '?').toUpperCase());
+        const preview = pic
+            ? `<span class="acc-photo av-crop"><img class="${pic.portrait ? 'portrait' : ''}" src="${esc(pic.src)}" alt="" referrerpolicy="no-referrer"></span>`
+            : `<span class="acc-photo acc-photo-letter">${letter}</span>`;
+        if (!picking) {
+            return `<div class="acc-avatar">${preview}<button class="btn-secondary acc-avatar-change" data-acc="pick">🖼 Выбрать фото</button></div>`;
+        }
+        const opt = (id, inner, label) => `<button class="acc-av-opt${id === curId ? ' active' : ''}" data-acc="avatar" data-av="${esc(id)}" title="${esc(label)}" aria-label="${esc(label)}">${inner}<small>${esc(label)}</small></button>`;
+        const opts = [];
+        if (photo) opts.push(opt('google', `<span class="av-crop"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></span>`, 'Фото Google'));
+        if (user) opts.push(opt('letter', `<span class="acc-av-letter">${letter}</span>`, 'Буква'));
+        avatarChoices().forEach(c => opts.push(opt(c.id, `<span class="av-crop"><img class="${c.portrait ? 'portrait' : ''}" src="${esc(c.src)}" alt="" loading="lazy"></span>`, c.name)));
+        return `<div class="acc-avatar-pick">
+            <div class="acc-avatar-pick-head"><b>Выберите фото</b><button class="placement-link" data-acc="pick-done">Готово</button></div>
+            <div class="acc-av-grid">${opts.join('')}</div>
+        </div>`;
+    }
+
+    // ---------- напоминание войти снова ----------
+    // Пользователь входил на этом устройстве и сам не выходил, а Firebase говорит, что входа нет:
+    // сессия слетела (обновление, очистка данных браузера, истёк вход). Просим войти ещё раз.
+    function reloginNeeded() {
+        const meta = readMeta();
+        return Boolean(cfg() && authKnown && !user && meta && meta.uid && !meta.out);
+    }
+
+    function updateRelogin() {
+        const need = reloginNeeded() && !reloginHidden;
+        let bar = document.getElementById('relogin-bar');
+        const b = document.getElementById('account-btn');
+        if (b) b.classList.toggle('needs-login', reloginNeeded());
+        if (!need) { if (bar) bar.remove(); return; }
+        if (bar) return;
+        const meta = readMeta() || {};
+        bar = document.createElement('div');
+        bar.id = 'relogin-bar';
+        bar.className = 'relogin-bar';
+        bar.setAttribute('role', 'alert');
+        bar.innerHTML = `
+            <span class="relogin-ico">🔑</span>
+            <span class="relogin-text"><b>Вы вышли из аккаунта</b>
+                <small>Так бывает после обновления приложения. Войдите ${meta.google ? 'в свой Google-аккаунт' : 'в аккаунт'} ещё раз, чтобы прогресс снова синхронизировался.</small></span>
+            <span class="relogin-actions">
+                <button class="relogin-btn" data-relogin="go">${meta.google ? '<span class="acc-g">G</span> Войти через Google' : 'Войти'}</button>
+                <button class="relogin-close" data-relogin="later" aria-label="Напомнить позже">✕</button>
+            </span>`;
+        bar.addEventListener('click', e => {
+            const a = e.target.closest('[data-relogin]');
+            if (!a) return;
+            if (a.dataset.relogin === 'later') { reloginHidden = true; updateRelogin(); return; }
+            if (meta.google) {
+                signInGoogle().catch(err => { if (typeof showToast === 'function') showToast(errText(err), 'error'); });
+            } else {
+                open();
+            }
+        });
+        const header = document.querySelector('.app-header');
+        if (header && header.parentNode) header.parentNode.insertBefore(bar, header.nextSibling);
+        else document.body.prepend(bar);
     }
 
     function agoText(ts) {
@@ -453,6 +609,7 @@
         } else if (user) {
             const meta = readMeta() || {};
             body = `<h3>☁️ Ваш аккаунт</h3>
+                ${avatarSectionHtml()}
                 <p class="acc-who"><b>${esc(user.displayName || user.email || 'Вы вошли')}</b>${user.displayName && user.email ? `<br><small>${esc(user.email)}</small>` : ''}</p>
                 ${user.emailVerified === false && user.providerData && user.providerData[0] && user.providerData[0].providerId === 'password' ? '<p class="hint">Почта пока не подтверждена: загляните в письмо от Firebase.</p>' : ''}
                 <p class="hint">Прогресс (слова, диалоги, серия, награды) объединяется между устройствами. Последняя синхронизация: ${syncing ? 'идёт…' : agoText(meta.lastSync)}.</p>
@@ -465,6 +622,7 @@
         } else {
             body = `<h3>👤 ${mode === 'signup' ? 'Создать аккаунт' : 'Вход'}</h3>
                 <p class="hint">Аккаунт нужен, чтобы прогресс был одинаковым на телефоне и компьютере. Без него всё продолжит работать на этом устройстве.</p>
+                ${avatarSectionHtml()}
                 <button class="btn-secondary acc-google" data-acc="google"><span class="acc-g">G</span> Продолжить с Google</button>
                 <div class="acc-or"><span>или по почте</span></div>
                 <form id="acc-form" autocomplete="on">
@@ -504,6 +662,9 @@
                 if (act === 'close') close();
                 else if (act === 'toggle') { mode = mode === 'signup' ? 'signin' : 'signup'; msg = ''; renderModal(); }
                 else if (act === 'google') guard(signInGoogle);
+                else if (act === 'pick') { picking = true; renderModal(); }
+                else if (act === 'pick-done') { picking = false; renderModal(); }
+                else if (act === 'avatar') { saveAvatar(a.dataset.av); updateButton(); renderModal(); }
                 else if (act === 'sync') sync({ silent: false });
                 else if (act === 'signout') signOut();
                 else if (act === 'delete') { confirmDelete = true; msg = ''; renderModal(); }
@@ -527,6 +688,7 @@
         }
         msg = '';
         confirmDelete = false;
+        picking = false;
         renderModal();
         modal.classList.remove('hidden');
         if (cfg() && !fb) ensureFirebase().catch(e => { msg = errText(e); renderModal(); });

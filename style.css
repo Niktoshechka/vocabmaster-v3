@@ -1207,6 +1207,41 @@ button.dlg-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba
 
 /* ===== Аккаунт ===== */
 #account-btn.signed { background: #dcfce7; }
+#account-btn { position: relative; }
+#account-btn.has-photo { padding: 0; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px #22c55e; }
+#account-btn.has-photo img { border-radius: 50%; }
+#account-btn.has-photo:not(.signed) { box-shadow: 0 0 0 2px var(--border); }
+#account-btn.has-initial { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-weight: 800; font-size: 1rem; box-shadow: 0 0 0 2px #22c55e; }
+#account-btn.needs-login::after { content: ''; position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+.acc-photo { display: block; flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #dcfce7; background: #fff; }
+/* портреты персонажей: картинка в рост по пояс, в кружок берём лицо */
+.av-crop { display: inline-block; overflow: hidden; border-radius: 50%; background: #eef2ff; }
+.av-crop > img, #account-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+img.portrait { object-position: 50% 0; transform: scale(1.75); transform-origin: 50% 24%; }
+.acc-avatar { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
+.acc-photo-letter { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 2rem; font-weight: 800; }
+.acc-avatar-change { width: auto; }
+.acc-avatar-pick { margin: 8px 0 12px; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: #f8fafc; }
+.acc-avatar-pick-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.acc-av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.acc-av-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 2px solid transparent; border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: var(--text-main); }
+.acc-av-opt .av-crop, .acc-av-letter { width: 58px; height: 58px; border-radius: 50%; }
+.acc-av-letter { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 1.5rem; font-weight: 800; }
+.acc-av-opt small { font-size: 0.72rem; color: var(--text-muted); text-align: center; line-height: 1.15; }
+.acc-av-opt.active { border-color: var(--primary); background: #eef2ff; }
+.acc-av-opt:hover { border-color: #c7d2fe; }
+.relogin-bar { position: sticky; top: 64px; z-index: 99; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; max-width: 1100px; margin: 10px auto 0; padding: 12px 14px; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 14px; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25); }
+.relogin-ico { font-size: 1.6rem; }
+.relogin-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; font-size: 0.95rem; }
+.relogin-text small { color: #78350f; font-size: 0.84rem; line-height: 1.35; }
+.relogin-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.relogin-btn { display: inline-flex; align-items: center; gap: 8px; border: none; background: var(--primary); color: #fff; font: inherit; font-weight: 700; font-size: 0.92rem; border-radius: 10px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+.relogin-close { border: none; background: transparent; font-size: 1.1rem; color: #92400e; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+@media (max-width: 600px) {
+    .relogin-bar { margin: 8px 10px 0; top: 60px; }
+    .relogin-actions { width: 100%; }
+    .relogin-btn { flex: 1; justify-content: center; }
+}
 #account-modal .modal-content { max-height: 92vh; overflow-y: auto; }
 .acc-msg { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 8px 10px; font-size: 0.88rem; margin: 6px 0; }
 .acc-who { margin: 0; font-size: 1.05rem; }
