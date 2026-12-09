@@ -124,9 +124,23 @@
             avatar: myAvatar(),
             code
         }, myStats());
+        // коллекция (cards.js): по ней друг выбирает приз за дуэль
+        if (window.Collection && !st.noCards) {
+            data.cards = Collection.shareList(300);
+            data.cardsN = Collection.myCards().length;
+            data.albums = Collection.albums().filter(a => a.done).length;
+        }
         const sig = JSON.stringify(data);
         if (!force && sig === st.lastPub) return;
-        await d.collection('profiles').doc(u.uid).set(Object.assign({}, data, { updatedAt: ts() }));
+        try {
+            await d.collection('profiles').doc(u.uid).set(Object.assign({}, data, { updatedAt: ts() }));
+        } catch (e) {
+            // старые правила Firestore ещё не знают полей коллекции: публикуем без них
+            if (e.code !== 'permission-denied' || !('cards' in data)) throw e;
+            st.noCards = true;
+            delete data.cards; delete data.cardsN; delete data.albums;
+            await d.collection('profiles').doc(u.uid).set(Object.assign({}, data, { updatedAt: ts() }));
+        }
         st.lastPub = sig;
         st.me = Object.assign({ uid: u.uid }, data, { updatedAt: new Date() });
     }
@@ -148,11 +162,13 @@
         try {
             const d = await db();
             await publish();
-            const [fr, inc, out] = await Promise.all([
+            const [fr, inc, out, bl] = await Promise.all([
                 d.collection('friends').doc(u.uid).collection('list').get(),
                 d.collection('requests').where('to', '==', u.uid).get(),
-                d.collection('requests').where('from', '==', u.uid).get()
+                d.collection('requests').where('from', '==', u.uid).get(),
+                d.collection('blocks').doc(u.uid).collection('list').get().catch(() => ({ docs: [] }))
             ]);
+            st.blocked = bl.docs.map(x => ({ uid: x.id, name: (x.data() || {}).name || '' }));
             const ids = fr.docs.map(x => x.id);
             const profiles = await Promise.all(ids.map(id => profileOf(d, id)));
             st.friends = ids.map((uid, i) => ({ uid, p: profiles[i] }));
@@ -165,6 +181,11 @@
                 return { uid: r.to, p: await profileOf(d, r.to) };
             }));
             st.loaded = true;
+            // дуэли, вызовы и чат знают друзей только после этой загрузки
+            await Promise.all([
+                window.Duels ? Duels.load().catch(() => {}) : null,
+                window.Chat ? Chat.load().catch(() => {}) : null
+            ]);
         } catch (e) {
             st.error = e && e.code === 'permission-denied'
                 ? 'Облако не пускает к друзьям: владельцу сайта нужно обновить правила Firestore (файл FIREBASE_SETUP.md, раздел «Друзья»).'
@@ -245,6 +266,33 @@
         } catch (e) { say('Не получилось удалить. Попробуйте ещё раз.'); }
     }
 
+    // блокировка: дружба удаляется, новые заявки от этого человека не дойдут (правило в firestore.rules)
+    async function blockUser(uid, name) {
+        const u = me();
+        try {
+            const d = await db();
+            const b = d.batch();
+            b.set(d.collection('blocks').doc(u.uid).collection('list').doc(uid), { name: String(name || '').slice(0, NAME_MAX), at: ts() });
+            b.delete(d.collection('friends').doc(u.uid).collection('list').doc(uid));
+            b.delete(d.collection('friends').doc(uid).collection('list').doc(u.uid));
+            b.delete(d.collection('requests').doc(`${u.uid}_${uid}`));
+            await b.commit();
+            closeProfile();
+            if (window.Chat) Chat.close();
+            await load();
+            say('Пользователь заблокирован: он больше не сможет писать вам и присылать заявки.', true);
+        } catch (e) { say('Не получилось заблокировать. Попробуйте ещё раз.'); }
+    }
+
+    async function unblock(uid) {
+        try {
+            const d = await db();
+            await d.collection('blocks').doc(me().uid).collection('list').doc(uid).delete();
+            await load();
+            say('Пользователь разблокирован. Чтобы снова дружить, обменяйтесь кодами.', true);
+        } catch (e) { say('Не получилось. Попробуйте ещё раз.'); }
+    }
+
     async function saveName(v) {
         const name = String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
         if (!name) return say('Имя не может быть пустым.');
@@ -263,6 +311,10 @@
         const u = me();
         if (!u) return;
         const d = await db();
+        if (window.Duels && Duels.wipe) { try { await Duels.wipe(); } catch (e) { /* ignore */ } }
+        if (window.Chat && Chat.wipe) { try { await Chat.wipe(); } catch (e) { /* ignore */ } }
+        const bl = await d.collection('blocks').doc(u.uid).collection('list').get().catch(() => ({ docs: [] }));
+        await Promise.all(bl.docs.map(x => x.ref.delete().catch(() => {})));
         const own = await d.collection('profiles').doc(u.uid).get();
         const fr = await d.collection('friends').doc(u.uid).collection('list').get();
         const inc = await d.collection('requests').where('to', '==', u.uid).get();
@@ -361,7 +413,15 @@
         }
         const msg = st.msg ? `<p class="fr-msg${st.msgOk ? ' ok' : ''}">${esc(st.msg)}</p>` : '';
         const err = st.error ? `<div class="fr-card fr-error">${esc(st.error)} <button class="btn-secondary" data-fr="reload">Повторить</button></div>` : '';
-        const pending = sessionStorage.getItem(PENDING_KEY) || '';
+        // список обновляется сам (дуэли, чат): не теряем то, что человек уже начал вводить
+        const typedEl = document.getElementById('fr-code');
+        const hadFocus = typedEl && document.activeElement === typedEl;
+        const pending = (typedEl && typedEl.value) || sessionStorage.getItem(PENDING_KEY) || '';
+        if (hadFocus) setTimeout(() => { const i = document.getElementById('fr-code'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0);
+        if (st.editName) {
+            const n = document.getElementById('fr-name');
+            if (n && document.activeElement === n) return;   // имя редактируют: не перерисовываем под рукой
+        }
 
         const incoming = st.incoming.length ? `<div class="fr-card fr-requests">
             <h3>📨 Заявки в друзья <span class="fr-count">${st.incoming.length}</span></h3>
@@ -385,12 +445,16 @@
             <h3>🏆 Рейтинг недели</h3>
             <p class="hint">Сколько слов выучено за последние 7 дней. Нажмите на друга, чтобы открыть профиль.</p>
             ${st.friends.length || !st.loaded ? '' : '<p class="fr-empty-line">Пока здесь только вы. Отправьте другу свой код или ссылку-приглашение.</p>'}
-            ${board.map((x, i) => `<button class="fr-row fr-rank${x.mine ? ' mine' : ''}" ${x.mine ? 'disabled' : `data-fr="open" data-uid="${esc(x.uid)}"`}>
+            ${board.map((x, i) => {
+                const unread = !x.mine && window.Chat ? Chat.unreadWith(x.uid) : 0;
+                return `<div class="fr-row fr-rank${x.mine ? ' mine' : ''}" ${x.mine ? '' : `role="button" tabindex="0" data-fr="open" data-uid="${esc(x.uid)}"`}>
                 <span class="fr-place">${medal(i)}</span>
                 ${avatarHtml(x.p, 40)}
                 <span class="fr-row-main"><b>${x.mine ? 'Вы' : rowName(x)}</b><span class="fr-meta">${x.p.level ? `🎓 ${esc(x.p.level)} · ` : ''}🔥 ${streakNow(x.p)}${x.mine || !seenText(x.p) ? '' : ` · ${esc(seenText(x.p))}`}</span></span>
                 <span class="fr-score"><b>${x.score}</b><small>${wordsN(x.score)}</small></span>
-            </button>`).join('')}
+                ${x.mine ? '' : `<button class="fr-chat-btn" data-fr="chat" data-uid="${esc(x.uid)}" title="Написать" aria-label="Написать">💬${unread ? '<span class="fr-dot"></span>' : ''}</button>`}
+            </div>`;
+            }).join('')}
             ${gone.map(x => `<div class="fr-row"><span class="fr-row-main"><b>Аккаунт удалён</b><span class="fr-meta">Этот друг удалил свой аккаунт</span></span>
                 <button class="btn-secondary" data-fr="remove-now" data-uid="${esc(x.uid)}">Убрать</button></div>`).join('')}
         </div>`;
@@ -403,6 +467,13 @@
                 <button class="btn-secondary" data-fr="cancel" data-uid="${esc(x.uid)}">Отменить</button></div>`).join('')}
         </div>` : '';
 
+        const blocked = (st.blocked || []).length ? `<details class="fr-card fr-blocked">
+            <summary>🚫 Заблокированные (${st.blocked.length})</summary>
+            ${st.blocked.map(x => `<div class="fr-row"><div class="fr-row-main"><b>${esc(x.name || 'Без имени')}</b></div>
+                <button class="btn-secondary" data-fr="unblock" data-uid="${esc(x.uid)}">Разблокировать</button></div>`).join('')}
+        </details>` : '';
+        const play = window.Duels ? Duels.sectionHtml() : '';
+
         el.innerHTML = head + err + meCard(u) + `
             <div class="fr-card fr-add">
                 <h3>➕ Добавить друга</h3>
@@ -412,7 +483,7 @@
                     <button class="btn-primary" data-fr="send">Отправить заявку</button>
                 </div>
                 ${msg}
-            </div>` + incoming + friendsBlock + outgoing +
+            </div>` + incoming + play + friendsBlock + outgoing + blocked +
             (st.loading ? '<p class="hint fr-loading">Загружаю…</p>' : `<button class="btn-secondary fr-refresh" data-fr="reload">🔄 Обновить</button>`);
     }
 
@@ -453,6 +524,8 @@
                 <div><b>${Number(p.mastered) || 0}</b><span>выучено полностью</span></div>
                 <div><b>${Number(p.grammar) || 0}</b><span>тем грамматики</span></div>
                 <div><b>${weekSum(p)}</b><span>слов за неделю</span></div>
+                ${p.cardsN !== undefined ? `<div><b>🃏 ${Number(p.cardsN) || 0}</b><span>карточек</span></div>
+                <div><b>📚 ${Number(p.albums) || 0}</b><span>альбомов собрано</span></div>` : ''}
             </div>
             <h4>📈 Слова по дням</h4>
             <div class="fr-week">${aligned.map((n, i) => `<div class="fr-bar" title="${n} ${wordsN(n)}">
@@ -460,9 +533,14 @@
             <h4>🏅 Награды <span class="fr-count">${medals.length}</span></h4>
             ${medals.length ? `<div class="fr-medals">${medals.map(m => `<div class="fr-medal t-${esc(m.tier)}" title="${esc(m.title)}: ${esc(m.desc)}">
                 <span class="fr-medal-ico">${m.icon}</span><small>${esc(m.title)}</small></div>`).join('')}</div>` : '<p class="hint">Наград пока нет.</p>'}
-            <div class="fr-profile-foot" id="frp-foot">
-                <button class="btn-secondary" data-frp="ask-remove">Удалить из друзей</button>
+            <div class="fr-actions">
+                <button class="btn-primary" data-frp="chat">💬 Написать</button>
+                <button class="btn-primary fr-duel-btn" data-frp="duel">⚔️ Дуэль</button>
+                <button class="btn-secondary" data-frp="challenge">🏁 Вызов</button>
+                <button class="btn-secondary" data-frp="coop">🤝 Вместе</button>
             </div>
+            <div id="frp-extra"></div>
+            <div class="fr-profile-foot" id="frp-foot">${footHtml()}</div>
         </div>`;
         document.body.appendChild(box);
         box.addEventListener('click', e => {
@@ -470,15 +548,43 @@
             const b = e.target.closest('[data-frp]');
             if (!b) return;
             const a = b.dataset.frp;
+            const foot = document.getElementById('frp-foot');
+            const extra = document.getElementById('frp-extra');
             if (a === 'close') closeProfile();
-            else if (a === 'ask-remove') {
-                document.getElementById('frp-foot').innerHTML = `<p>Удалить из друзей: <b>${esc(p.name || '')}</b>? Вы оба пропадёте из списков друг друга.</p>
+            else if (a === 'chat') { closeProfile(); if (window.Chat) Chat.open(uid); }
+            else if (a === 'duel') { closeProfile(); if (window.Duels) Duels.challengeDuel(uid); }
+            else if (a === 'challenge') {
+                extra.innerHTML = `<div class="fr-choose"><p><b>Кто больше выучит слов?</b> Считаются слова, которые дошли до «Хорошо знаю» за время вызова.</p>
+                    <button class="btn-secondary" data-frp="ch-3">За 3 дня</button>
+                    <button class="btn-primary" data-frp="ch-7">За 7 дней</button></div>`;
+            } else if (a === 'ch-3' || a === 'ch-7') {
+                closeProfile();
+                if (window.Duels) Duels.createChallenge(uid, a === 'ch-3' ? 3 : 7);
+            } else if (a === 'coop') {
+                extra.innerHTML = `<div class="fr-choose"><p><b>🤝 Совместная цель на 7 дней.</b> Ваши слова складываются. Дойдёте до цели вместе — каждый получит 🎫 2 билета в сериал.</p>
+                    ${[40, 80, 150].map((n, i) => `<button class="${i === 1 ? 'btn-primary' : 'btn-secondary'}" data-frp="coop-go" data-n="${n}">${n} слов${['', ' · обычно', ' · сложно'][i]}</button>`).join('')}</div>`;
+            } else if (a === 'coop-go') {
+                closeProfile();
+                if (window.Duels) Duels.createChallenge(uid, 7, Number(b.dataset.n));
+            } else if (a === 'ask-remove') {
+                foot.innerHTML = `<p>Удалить из друзей: <b>${esc(p.name || '')}</b>? Вы оба пропадёте из списков друг друга.</p>
                     <button class="btn-secondary" data-frp="keep">Отмена</button>
                     <button class="btn-danger" data-frp="remove">Да, удалить</button>`;
-            } else if (a === 'keep') {
-                document.getElementById('frp-foot').innerHTML = '<button class="btn-secondary" data-frp="ask-remove">Удалить из друзей</button>';
-            } else if (a === 'remove') removeFriend(uid);
+            } else if (a === 'ask-block') {
+                foot.innerHTML = `<p>Заблокировать <b>${esc(p.name || '')}</b>? Он пропадёт из друзей и не сможет писать вам и присылать заявки.</p>
+                    <button class="btn-secondary" data-frp="keep">Отмена</button>
+                    <button class="btn-danger" data-frp="block">Да, заблокировать</button>`;
+            } else if (a === 'report') { closeProfile(); if (window.Chat) Chat.report(uid); }
+            else if (a === 'keep') foot.innerHTML = footHtml();
+            else if (a === 'remove') removeFriend(uid);
+            else if (a === 'block') blockUser(uid, p.name);
         });
+    }
+
+    function footHtml() {
+        return `<button class="fr-link" data-frp="report">⚠️ Пожаловаться</button>
+            <button class="fr-link" data-frp="ask-block">🚫 Заблокировать</button>
+            <button class="btn-secondary" data-frp="ask-remove">Удалить из друзей</button>`;
     }
 
     // ---------- приглашение ----------
@@ -527,7 +633,8 @@
         const b = document.querySelector('.nav-btn[data-tab="friends"]');
         if (!b) return;
         let s = b.querySelector('.fr-nav-badge');
-        const n = st.incoming.length;
+        const n = st.incoming.length + (window.Duels ? Duels.pendingCount() : 0) + (window.Chat ? Chat.unreadTotal() : 0);
+        b.title = n ? `Друзья: новое (${n})` : 'Друзья: дуэли, вызовы и чат';
         if (!n) { if (s) s.remove(); return; }
         if (!s) { s = document.createElement('span'); s.className = 'fr-nav-badge'; b.appendChild(s); }
         s.textContent = n;
@@ -535,7 +642,9 @@
 
     function onAuth(u) {
         if (!u) {
-            st.me = null; st.friends = []; st.incoming = []; st.outgoing = []; st.loaded = false; st.lastPub = '';
+            st.me = null; st.friends = []; st.incoming = []; st.outgoing = []; st.blocked = []; st.loaded = false; st.lastPub = '';
+            if (window.Duels) Duels.reset();
+            if (window.Chat) Chat.reset();
             updateBadge(); render(); return;
         }
         load();
@@ -553,6 +662,9 @@
         else if (a === 'decline') dropRequest(`${me().uid}_${uid}`);
         else if (a === 'cancel') dropRequest(`${uid}_${me().uid}`);
         else if (a === 'open') openProfile(uid);
+        else if (a === 'chat') { if (window.Chat) Chat.open(uid); }
+        else if (a === 'unblock') unblock(uid);
+        else if (a.startsWith('du-') && window.Duels) Duels.action(a, b.dataset.id);
         else if (a === 'remove-now') removeFriend(uid);
         else if (a === 'reload') load();
         else if (a === 'name-edit') { st.editName = true; render(); const i = document.getElementById('fr-name'); if (i) i.focus(); }
@@ -566,6 +678,7 @@
         if (e.key !== 'Enter') return;
         if (e.target.id === 'fr-code') { sessionStorage.removeItem(PENDING_KEY); sendRequest(e.target.value); }
         if (e.target.id === 'fr-name') saveName(e.target.value);
+        if (e.target.matches && e.target.matches('.fr-rank[data-fr="open"]')) openProfile(e.target.dataset.uid);
     });
 
     function renderTab() {
@@ -573,6 +686,14 @@
         if (me() && !st.loaded && !st.loading) load();
     }
 
-    window.Friends = { renderTab, publish, onAuth, wipe, _t: { weekSum, streakNow, myStats, st, render, openProfile } };
+    const myName = () => (st.me && st.me.name) || defaultName(me());
+    const friendOf = uid => st.friends.find(x => x.uid === uid) || null;
+
+    window.Friends = {
+        renderTab, publish, onAuth, wipe, _block: blockUser,
+        // для duels.js и chat.js
+        api: { db, me, ts, st, avatarHtml, wordsN, render, load, say, myName, friendOf, updateBadge, myStats, dayKey, daysBetween, NAME_MAX },
+        _t: { weekSum, streakNow, myStats, st, render, openProfile }
+    };
     readInvite();
 })();

@@ -3,6 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    function isFriend(other) { return exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(other)); }
+    function otherOf(pair) { return pair[0] == request.auth.uid ? pair[1] : pair[0]; }
 
     // Прогресс пользователя: только сам владелец
     match /users/{uid} {
@@ -15,7 +17,8 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create, update: if signedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'avatar', 'code', 'level', 'streak', 'best', 'known', 'learned', 'mastered', 'week', 'day', 'achv', 'grammar', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'avatar', 'code', 'level', 'streak', 'best', 'known', 'learned', 'mastered', 'week', 'day', 'achv', 'grammar', 'cards', 'cardsN', 'albums', 'updatedAt'])
+        && (!('cards' in request.resource.data) || (request.resource.data.cards is list && request.resource.data.cards.size() <= 300))
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
         && request.resource.data.code is string && request.resource.data.code.size() == 6
         && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid
@@ -43,7 +46,8 @@ service cloud.firestore {
         && request.resource.data.to is string && request.resource.data.to != me()
         && id == request.resource.data.to + '_' + me()
         && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 24
-        && request.resource.data.at == request.time;
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(database)/documents/blocks/$(request.resource.data.to)/list/$(request.auth.uid));
       allow delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
     }
 
@@ -55,6 +59,95 @@ service cloud.firestore {
         (me() == uid && exists(/databases/$(database)/documents/requests/$(me() + '_' + fid))) ||
         (me() == fid && exists(/databases/$(database)/documents/requests/$(me() + '_' + uid))));
       allow delete: if signedIn() && (me() == uid || me() == fid);
+    }
+
+    // Заблокированные: видит и меняет только владелец списка
+    match /blocks/{uid}/list/{other} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    // ---------- Дуэли ----------
+    // Вызывает только друга. Вызвавший сохраняет свой результат сразу, друг — один раз свой (bRes).
+    match /duels/{id} {
+      allow read: if signedIn() && me() in resource.data.players;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['a', 'b', 'players', 'aName', 'bName', 'qs', 'aRes', 'bRes', 'at'])
+        && request.resource.data.a == me()
+        && request.resource.data.players == [me(), request.resource.data.b]
+        && isFriend(request.resource.data.b)
+        && request.resource.data.qs is list && request.resource.data.qs.size() <= 15
+        && request.resource.data.aRes is map && request.resource.data.bRes == null
+        && request.resource.data.aName is string && request.resource.data.aName.size() <= 24
+        && request.resource.data.bName is string && request.resource.data.bName.size() <= 24
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && me() == resource.data.b && resource.data.bRes == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bRes'])
+        && request.resource.data.bRes is map;
+      allow delete: if signedIn() && me() in resource.data.players;
+    }
+
+    // ---------- Вызовы «кто больше слов за 3/7 дней» и совместные цели (kind: 'coop', goal) ----------
+    match /challenges/{id} {
+      allow read: if signedIn() && me() in resource.data.players;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['a', 'b', 'players', 'aName', 'bName', 'days', 'status', 'startDay', 'result', 'at', 'kind', 'goal'])
+        && (!('kind' in request.resource.data) || (request.resource.data.kind == 'coop'
+            && request.resource.data.goal is int && request.resource.data.goal >= 10 && request.resource.data.goal <= 1000))
+        && request.resource.data.a == me()
+        && request.resource.data.players == [me(), request.resource.data.b]
+        && isFriend(request.resource.data.b)
+        && request.resource.data.days in [3, 7]
+        && request.resource.data.status == 'pending'
+        && request.resource.data.startDay == null && request.resource.data.result == null
+        && request.resource.data.at == request.time;
+      // друг принимает вызов
+      allow update: if signedIn() && me() == resource.data.b && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'startDay'])
+        && request.resource.data.status == 'active' && request.resource.data.startDay is string;
+      // итог фиксирует первый, кто увидел окончание
+      allow update: if signedIn() && me() in resource.data.players && resource.data.status == 'active' && resource.data.result == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['result'])
+        && request.resource.data.result is map;
+      allow delete: if signedIn() && me() in resource.data.players;
+    }
+
+    // ---------- Чат (только между друзьями) ----------
+    // id чата = uid1_uid2 по алфавиту
+    match /chats/{pair} {
+      allow get: if signedIn() && (resource == null || me() in resource.data.players);
+      allow list: if signedIn() && me() in resource.data.players;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['players', 'last'])
+        && request.resource.data.players is list && request.resource.data.players.size() == 2
+        && me() in request.resource.data.players
+        && pair == request.resource.data.players[0] + '_' + request.resource.data.players[1]
+        && isFriend(otherOf(request.resource.data.players))
+        && request.resource.data.last.from == me()
+        && request.resource.data.last.text is string && request.resource.data.last.text.size() <= 500
+        && request.resource.data.last.at == request.time;
+      allow delete: if signedIn() && me() in resource.data.players;
+
+      match /messages/{mid} {
+        allow read: if signedIn() && me() in pair.split('_');
+        allow create: if signedIn() && me() in pair.split('_')
+          && isFriend(otherOf(pair.split('_')))
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
+          && request.resource.data.from == me()
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.at == request.time;
+        allow delete: if signedIn() && resource.data.from == me();
+      }
+    }
+
+    // Жалобы: отправить может любой вошедший, читает только владелец сайта в консоли Firebase
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'about', 'reason', 'text', 'messages', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && request.resource.data.messages is list && request.resource.data.messages.size() <= 10
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
     }
   }
 }

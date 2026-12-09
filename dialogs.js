@@ -212,7 +212,9 @@
             ${mk(scene.npc, 'npc', e.npc, npc.name)}${mk(YOU, 'you', e.you, 'Бо (вы)')}</div>`;
     }
 
-    function renderDialog(scene, arena, onExit) {
+    // opts (для сериала, series.js): { onFinish(hearts), exitLabel, outro: { text, ru } }
+    function renderDialog(scene, arena, onExit, opts) {
+        opts = opts || {};
         const my = ++runId;
         const alive = () => my === runId && arena.isConnected;
         const showRu = ['A1', 'A2'].includes(scene.level);
@@ -414,7 +416,8 @@
 
         function finish() {
             const hearts = heartsFor(st.sym);
-            saveStars(scene.id, hearts);   // лучший результат: число сердечек 1–3 (ключ vm_dialogs прежний)
+            if (opts.onFinish) opts.onFinish(hearts);   // серия сериала: свой учёт, в прогресс диалогов не пишем
+            else saveStars(scene.id, hearts);   // лучший результат: число сердечек 1–3 (ключ vm_dialogs прежний)
             recordStats(scene.npc, st.picks);
             if (window.Sound) Sound.play('done');
             const emo = hearts === 3 ? 'happy' : (hearts === 2 ? 'neutral' : 'embarrassed');
@@ -429,15 +432,15 @@
                 ${stageHtml(scene, 'npc', { npc: emo, you: hearts === 3 ? 'happy' : (hearts === 2 ? 'neutral' : 'embarrassed') })}
                 <p class="dlg-stars${hearts === 3 ? ' dlg-pop' : ''}">${heartsText(hearts)}</p>
                 <p>Симпатия: <b>${st.sym}</b> из 100. ${END_NOTE[hearts]}</p>
-                ${badgeNote(scene.npc)}
+                ${opts.outro ? `<div class="ser-outro"><p>${esc(opts.outro.ru)}</p>${opts.outro.text ? `<p class="ser-en">${esc(opts.outro.text)}</p>` : ''}</div>` : badgeNote(scene.npc)}
                 ${Array.isArray(scene.words) && scene.words.length ? `<p class="trainer-hint">Слова сцены: ${scene.words.map(w => { const tr = dictTranslation(String(w).toLowerCase()); return `<b>${esc(w)}</b>${tr ? ` (${esc(tr)})` : ''}`; }).join(', ')}</p>` : ''}
                 <details class="dlg-alts"><summary>Как ещё можно сказать</summary>${alt}</details>
                 <div class="dlg-end-actions"><button class="btn-primary" id="dlg-again">Ещё раз другим тоном</button>
                 <button class="btn-secondary" id="dlg-save">💾 Фразы в «Мои наборы»</button>
                 <button class="btn-secondary" id="dlg-words">📌 Слова сцены в набор</button>
-                <button class="btn-secondary" id="dlg-home">К диалогам персонажа</button></div>`;
+                <button class="btn-secondary" id="dlg-home">${esc(opts.exitLabel || 'К диалогам персонажа')}</button></div>`;
             animateBo(arena, hearts === 3 ? 'happy' : (hearts === 1 ? 'embarrassed' : ''));
-            arena.querySelector('#dlg-again').onclick = () => renderDialog(scene, arena, onExit);
+            arena.querySelector('#dlg-again').onclick = () => renderDialog(scene, arena, onExit, opts);
             arena.querySelector('#dlg-home').onclick = () => onExit();
             arena.querySelector('#dlg-save').onclick = ev => { if (savePhrases(scene)) ev.currentTarget.disabled = true; };
             arena.querySelector('#dlg-words').onclick = ev => { if (saveSceneWords(scene)) ev.currentTarget.disabled = true; };
@@ -699,5 +702,12 @@
     if ('speechSynthesis' in window) window.speechSynthesis.getVoices();   // прогрев списка голосов
     // словарь мог отрисоваться до загрузки диалогов: перерисовываем, чтобы появились ссылки «В диалоге»
     window.addEventListener('load', () => { if (typeof renderDictionary === 'function') { try { renderDictionary(true); } catch (e) { /* ignore */ } } });
-    window.DialogsUI = { stats, scenesWithWord, charBadge, faceSvg, heartsFor, renderTab, startScene, allScenes, showChar, voiceFor, say, EMOTIONS: ['neutral', 'happy', 'surprised', 'sad', 'angry', 'embarrassed'] };
+    // серия сериала в своей «арене» (series.js)
+    function playEpisode(scene, arena, onExit, opts) {
+        if (!validScene(scene) || !arena) return false;
+        renderDialog(scene, arena, onExit, opts);
+        return true;
+    }
+
+    window.DialogsUI = { stats, scenesWithWord, charBadge, faceSvg, heartsFor, renderTab, startScene, allScenes, showChar, voiceFor, say, playEpisode, stop() { runId++; stopSpeech(); }, EMOTIONS: ['neutral', 'happy', 'surprised', 'sad', 'angry', 'embarrassed'] };
 })();

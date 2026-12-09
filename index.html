@@ -23,6 +23,7 @@
                     <option value="en-US">🇺🇸 US</option>
                     <option value="en-GB">🇬🇧 UK</option>
                 </select>
+                <button class="nav-btn header-friends" data-tab="friends" aria-label="Друзья" title="Друзья: дуэли, вызовы и чат"><span class="hf-ico" aria-hidden="true">👥</span><span class="hf-label">Друзья</span></button>
                 <button class="icon-btn" onclick="openSettings()" aria-label="Настройки озвучки" title="Настройки озвучки">⚙️</button>
             </div>
         </div>
@@ -40,7 +41,7 @@
         <button class="nav-btn" data-tab="manage">➕ База / Импорт</button>
         <button class="nav-btn" data-tab="stats">📊 Прогресс</button>
         <button class="nav-btn" data-tab="achv">🏆 Награды</button>
-        <button class="nav-btn" data-tab="friends">👥 Друзья</button>
+        <button class="nav-btn" data-tab="collection">🃏 Коллекция</button>
         <button class="nav-btn" data-tab="tips">💡 Советы</button>
     </nav>
 
@@ -267,6 +268,9 @@
                     <div id="dialogs-arena" class="arena-card"></div>
                 </div>
             </div>
+        </section>
+        <section id="tab-collection" class="tab-content">
+            <div id="collection-root" class="collection-root"></div>
         </section>
         <section id="tab-grammar" class="tab-content">
             <div id="grammar-root" class="grammar-root"></div>
@@ -613,6 +617,11 @@
     <script src="firebase-config.js"></script>
     <script src="account.js"></script>
     <script src="friends.js"></script>
+    <script src="duels.js"></script>
+    <script src="chat.js"></script>
+    <script src="cards.js"></script>
+    <script src="series_data.js"></script>
+    <script src="series.js"></script>
     <script src="progress.js"></script>
 </body>
 </html>

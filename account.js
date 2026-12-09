@@ -14,7 +14,20 @@
     const PUSH_DELAY_MS = 45000;    // изменения уходят в облако не чаще раза в 45 секунд
 
     // ---------- снимок прогресса ----------
-    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar', avatar: 'vm_avatar', study: 'vm_study_list' };
+    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar', avatar: 'vm_avatar', study: 'vm_study_list', series: 'vm_series', gifts: 'vm_cards_gift' };
+
+    // сериал и подарки (cards.js) объединяются: открытое на одном устройстве не пропадает на другом
+    function mergeSeries(a, b) {
+        if (!a || !b) return a || b || null;
+        const done = Object.assign({}, a.done || {});
+        Object.keys(b.done || {}).forEach(k => { done[k] = Math.max(done[k] || 0, b.done[k] || 0); });
+        const uni = (x, y) => Array.from(new Set([].concat(x || [], y || [])));
+        return { unlocked: uni(a.unlocked, b.unlocked), done, coops: uni(a.coops, b.coops), at: Math.max(a.at || 0, b.at || 0) };
+    }
+    function mergeGifts(a, b) {
+        if (!a || !b) return a || b || null;
+        return { ids: Object.assign({}, b.ids || {}, a.ids || {}), at: Math.max(a.at || 0, b.at || 0) };
+    }
 
     // ---------- аватарка ----------
     // vm_avatar = { id, at }: id = 'google' (фото Google), 'letter' (первая буква имени), 'char:<id>' (персонаж диалогов)
@@ -177,6 +190,8 @@
             achv: mergeAchv(a.achv, b.achv),
             avatar: (a.avatar && b.avatar) ? (num(a.avatar.at) >= num(b.avatar.at) ? a.avatar : b.avatar) : (a.avatar || b.avatar || null),
             study: (a.study && b.study) ? (num(a.study.at) >= num(b.study.at) ? a.study : b.study) : (a.study || b.study || null),
+            series: mergeSeries(a.series, b.series),
+            gifts: mergeGifts(a.gifts, b.gifts),
             grammar: window.GrammarUI ? GrammarUI.merge(a.grammar, b.grammar) : (a.grammar || b.grammar || null)
         };
     }

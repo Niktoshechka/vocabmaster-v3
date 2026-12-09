@@ -603,6 +603,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'grammar' && window.GrammarUI) GrammarUI.renderTab();
         if (targetTab === 'tips' && window.TipsUI) TipsUI.renderTab();
         if (targetTab === 'friends' && window.Friends) Friends.renderTab();
+        if (targetTab === 'collection' && window.Collection) Collection.render();
     });
 });
 
