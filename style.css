@@ -1640,3 +1640,14 @@ button.fr-row:hover:not(:disabled) { border-color: var(--primary); background: #
     .fr-row-actions { flex-direction: column; }
     .fr-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* плюсик рисуется двумя полосками: символ «+» в шрифте сидит ниже центра */
+.study-toggle { position: relative; border-width: 2.5px; }
+.study-toggle:not(.on) { font-size: 0; }
+.study-toggle:not(.on)::before,
+.study-toggle:not(.on)::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 15px; height: 3px; border-radius: 2px; background: currentColor;
+    transform: translate(-50%, -50%);
+}
+.study-toggle:not(.on)::after { transform: translate(-50%, -50%) rotate(90deg); }
