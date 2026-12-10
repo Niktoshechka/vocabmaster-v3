@@ -7,6 +7,37 @@ window.IELTS_SKILLS.w1a = {
     icon: '📈',
     title: 'Writing Task 1 · Academic',
     sub: 'Графики, таблицы, процессы и карты: тренды, сравнения, обзор',
+    uiEn: {
+        subs: [
+            ['guide', '📋 About the task'],
+            ['types', '🧩 Chart types'],
+            ['phrases', '💬 Phrases'],
+            ['upgrade', '🎯 More precise'],
+            ['avoid', '⚠️ Mistakes'],
+            ['drill', '🏋️ Drills'],
+            ['check', '✍️ Check your writing']
+        ],
+        nextLabel: 'Next: chart types →',
+        timeTitle: '⏱ How to spend the 20 minutes',
+        typesLead: 'There are 6 kinds of Academic Task 1. The structure is the same for all of them: introduction, overview, two paragraphs of details. But what to highlight and which words to use depends on the kind.',
+        recognizeLabel: 'What to look for',
+        questionLabel: 'Task',
+        templateLabel: 'Template (replace the highlighted parts with the data)',
+        sampleLabel: '📄 Model answer',
+        sampleNote: 'Phrases from the “Phrases” section are highlighted. The chart data was invented for the example.',
+        phrasesLead: 'Phrases for a chart report: introduction, overview, rises and falls, how much and how fast, comparisons, proportions, approximate figures, processes and maps. The <span class="ie-b7">7+</span> badge marks band 7+ expressions.',
+        upgradeTitle: 'Simple → precise',
+        upgradeTask: 'Replace the highlighted part with a more precise option',
+        upgradeLead: 'A report values precision: “increased” instead of “went up”, “fluctuated” instead of “went up and down”. This raises your Lexical Resource score.',
+        avoidTitle: 'What suits a report',
+        avoidTask: 'Which option suits Task 1?',
+        avoidLead: 'Task 1 is a report on what the chart shows. Scores most often go down for a missing overview, opinions and guesses about causes, listing every figure and mistakes with prepositions.',
+        avoidGroups: [['style', '📊 Report mistakes'], ['error', '🇷🇺 Typical mistakes of Russian speakers']],
+        parasTitle: 'Build the report'
+    },
+    en: {
+        sub: 'Graphs, tables, processes and maps: trends, comparisons, overview'
+    },
 
     ui: {
         subs: [
@@ -37,6 +68,29 @@ window.IELTS_SKILLS.w1a = {
 
     // ---------- О задании ----------
     guide: {
+        en: {
+            facts: [
+                ['⏱', '20 minutes', 'Task 1 counts half as much as Task 2: do not spend more than 20 minutes on it.'],
+                ['📏', '150+ words', '160–190 is ideal. There is no point writing more: you need the time for the essay.'],
+                ['📊', '4 criteria', 'Instead of Task Response there is Task Achievement: how accurately the main features of the chart are described.'],
+                ['🚫', 'No opinions', 'Only facts from the chart. No personal judgement and no guesses about causes.']
+            ],
+            timePlan: [
+                ['3 min', 'Study the chart: what is shown, where, when and in what units. Find 2 main trends for the overview.'],
+                ['15 min', 'Write 4 paragraphs: introduction, overview, two paragraphs of details with figures.'],
+                ['2 min', 'Check the figures, verb tenses (past for past years) and prepositions: by, to, of, at.']
+            ],
+            checklist: [
+                'The introduction paraphrases the task rather than copying it',
+                'There is an overview (Overall…) with the main trends and no figures',
+                'Every detail is supported by a figure',
+                'There are comparisons, not just a list',
+                'Key figures are chosen, not all of them',
+                'No opinions or guesses about causes',
+                'Verb tenses match the years on the chart',
+                'At least 150 words'
+            ]
+        },
         facts: [
             ['⏱', '20 минут', 'Task 1 весит вдвое меньше, чем Task 2: не трать на него больше 20 минут.'],
             ['📏', 'От 150 слов', 'Оптимально 160–190. Писать больше нет смысла: время нужнее для эссе.'],
@@ -45,6 +99,15 @@ window.IELTS_SKILLS.w1a = {
         ],
         criteria: [
             { code: 'TA', title: 'Task Achievement', ru: 'Выполнение задания',
+              en: {
+                  ru: 'Completing the task',
+                  b4: 'There is an attempt to answer, but key points are missed or the data is confused. Key features are not highlighted; details are inaccurate or irrelevant.',
+                  b5: 'The data is retold mechanically, and there is no overview or it is unclear. Not all main features are mentioned, there are many unnecessary details, and figures are few or inaccurate.',
+                  b6: 'There is an overview and the main features are described, but details are not always well chosen and there are some inaccuracies.',
+                  b7: 'A clear overview of the main trends; key features are highlighted and supported with accurate figures.',
+                  b8: 'The task is fully done: a clear overview, all main features highlighted and well illustrated with figures. Any lapses in choosing details are minor.',
+                  b9: 'The task is done fully and accurately: the main features are presented clearly and completely, and the figures are chosen perfectly.'
+              },
               b4: 'Попытка ответить есть, но главное упущено или данные перепутаны. Ключевые черты не выделены, детали неточные или не по теме.',
               b5: 'Данные пересказаны механически, обзора нет или он неясный. Главные черты упомянуты не все, лишних деталей много, цифр мало или они неточные.',
               b6: 'Есть обзор, главные черты описаны, но детали подобраны не всегда удачно, бывают неточности.',
@@ -52,6 +115,15 @@ window.IELTS_SKILLS.w1a = {
               b8: 'Задание выполнено полностью: ясный обзор, все главные черты выделены и хорошо проиллюстрированы цифрами. Недочёты в подборе деталей мелкие.',
               b9: 'Задание выполнено полностью и точно: главные черты представлены ясно и исчерпывающе, цифры подобраны безупречно.' },
             { code: 'CC', title: 'Coherence & Cohesion', ru: 'Логика и связность',
+              en: {
+                  ru: 'Logic and linking',
+                  b4: 'The data comes in no clear order; linkers are wrong or repetitive. It is hard to see what is being compared with what.',
+                  b5: 'There is some order, but no clear line. Linkers are repeated or used with mistakes; there are no paragraphs, or they are poor.',
+                  b6: 'The information is organised, but linkers are mechanical, and it is not always clear what is being compared with what.',
+                  b7: 'The data is logically grouped, the sequence is clear and the linkers are varied.',
+                  b8: 'The information is logically organised, comparisons are clear on first reading, linkers are used confidently and paragraphing is good.',
+                  b9: 'The linking is natural and unnoticeable, the report reads easily and every group of data is in its place.'
+              },
               b4: 'Данные идут без явного порядка, связки неверные или однообразные. Трудно понять, что с чем сравнивается.',
               b5: 'Какой-то порядок есть, но без ясной линии. Связки повторяются или используются с ошибками, абзацев нет или они неудачные.',
               b6: 'Информация упорядочена, но связки механические, не всегда понятно, что с чем сравнивается.',
@@ -59,6 +131,15 @@ window.IELTS_SKILLS.w1a = {
               b8: 'Информация выстроена логично, сравнения понятны с первого прочтения, связками пользуется уверенно, абзацы удачные.',
               b9: 'Связность естественная и незаметная, отчёт читается легко, каждая группа данных на своём месте.' },
             { code: 'LR', title: 'Lexical Resource', ru: 'Словарный запас',
+              en: {
+                  ru: 'Vocabulary',
+                  b4: 'Only basic words (go up, go down, big), a lot of repetition and spelling mistakes.',
+                  b5: 'Trend vocabulary is barely enough for the task. Noticeable mistakes in spelling and word forms (increase/increasing, rise/raise).',
+                  b6: 'Repetitive trend vocabulary (increase, increase, increase), with some word mistakes.',
+                  b7: 'Varied vocabulary for trends and comparisons, precise collocations (a sharp rise, remained stable), rare mistakes.',
+                  b8: 'A wide vocabulary for trends and comparisons that conveys the scale of change precisely (slight, marked, substantial). Inaccuracies are rare.',
+                  b9: 'Precise, natural vocabulary, with every word chosen to fit the data. The only mistakes are random slips.'
+              },
               b4: 'Только базовые слова (go up, go down, big), много повторов и ошибок в написании.',
               b5: 'Словаря трендов едва хватает для задания. Заметные ошибки в написании и формах слов (increase/increasing, rise/raise).',
               b6: 'Однообразный словарь трендов (increase, increase, increase), бывают ошибки в словах.',
@@ -66,6 +147,15 @@ window.IELTS_SKILLS.w1a = {
               b8: 'Широкий словарь трендов и сравнений, точно передаёт масштаб изменений (slight, marked, substantial). Неточности единичные.',
               b9: 'Точный и естественный словарь, каждое слово подобрано под данные. Ошибки — только случайные описки.' },
             { code: 'GRA', title: 'Grammatical Range & Accuracy', ru: 'Грамматика',
+              en: {
+                  ru: 'Grammar',
+                  b4: 'Very few different structures and frequent mistakes: tenses, verb forms, prepositions with figures.',
+                  b5: 'A limited range of structures, with mistakes in complex sentences. Frequent mistakes with tenses and prepositions with figures (by, to, of) make reading difficult.',
+                  b6: 'Simple and complex sentences, but the complex ones often contain mistakes: tenses, prepositions with figures.',
+                  b7: 'Varied structures (passive, comparisons, subordinate clauses), with many error-free sentences.',
+                  b8: 'A wide range of structures, with most sentences error-free. Only occasional inaccuracies.',
+                  b9: 'A full range of structures used flexibly and accurately. Mistakes are very rare, like slips of the tongue.'
+              },
               b4: 'Очень мало разных конструкций, ошибки частые: времена, формы глаголов, предлоги с цифрами.',
               b5: 'Набор конструкций ограничен, сложные предложения с ошибками. Частые ошибки во временах и предлогах с цифрами (by, to, of) мешают читать.',
               b6: 'Простые и сложные предложения, но в сложных частые ошибки: времена, предлоги с цифрами.',
@@ -94,6 +184,32 @@ window.IELTS_SKILLS.w1a = {
     types: [
         {
             id: 'line', icon: '📈', title: 'Line graph', ru: 'Линейный график (динамика)',
+            en: {
+                ru: 'Line graph (change over time)',
+                recognize: [
+                    'The overall direction of each line: rising, falling, stable',
+                    'The highest and the lowest lines',
+                    'Peaks, dips and points where lines cross',
+                    'The starting and final values'
+                ],
+                plan: [
+                    ['Introduction', 'What the graph shows, about whom, where and over what period (1 sentence).'],
+                    ['Overview', 'The overall direction of the lines and which group stands out (no figures).'],
+                    ['Paragraph 1', 'Lines with similar trends or the most striking ones: start, peak, end.'],
+                    ['Paragraph 2', 'The remaining lines and comparisons between groups.']
+                ],
+                template: [
+                    'The line graph illustrates [what] in [where] over the period from [year] to [year].',
+                    'Overall, [main trend], and [most striking group] [its feature].',
+                    'In [year], [group 1] stood at [figure]. Over the following years, this figure [trend], reaching [figure] in [year].',
+                    'By contrast, [group 2] [trend] from [figure] to [figure].'
+                ],
+                tips: [
+                    'Do not describe every line for every year: choose the start, the end, the peaks and the dips.',
+                    'If there are many lines, group similar ones: “the two older groups”.',
+                    'Past years take the Past Simple. If the graph shows the future (a forecast), use is expected / projected to.'
+                ]
+            },
             recognize: ['Общее направление каждой линии: растёт, падает, стабильна', 'Самая высокая и самая низкая линии', 'Пики, спады и точки пересечения', 'Начальное и конечное значения'],
             question: 'The graph below shows the average number of hours per week that people in one country spent using the internet, by age group, between 2005 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
             chart: { type: 'line', unit: 'hours per week', facts: {
@@ -129,6 +245,32 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'bar', icon: '📊', title: 'Bar chart', ru: 'Столбчатая диаграмма (сравнение)',
+            en: {
+                ru: 'Bar chart (comparison)',
+                recognize: [
+                    'The highest and the lowest bars',
+                    'Which category leads in each group',
+                    'Unusual exceptions to the overall picture',
+                    'Whether there is time on an axis: then you also describe changes'
+                ],
+                plan: [
+                    ['Introduction', 'What the chart compares, where and when.'],
+                    ['Overview', 'What is most popular overall and which country or group stands out.'],
+                    ['Paragraph 1', 'The first 1–2 categories: the leader, the others, the gap.'],
+                    ['Paragraph 2', 'The remaining category and exceptions to the overall picture.']
+                ],
+                template: [
+                    'The bar chart compares [what] in [where] in [year].',
+                    'Overall, [what is more popular], whereas [exception].',
+                    '[Country/group] had the highest rate of [what], at [figure], compared with [figure] in [another] and just [figure] in [a third].',
+                    '[Category] showed a different pattern: [description with figures].'
+                ],
+                tips: [
+                    'Group the data by category or by country, whichever is more logical, but do not jump between them.',
+                    'Vary the figures: 90% → nine out of ten, 52% → just over half.',
+                    'respectively saves repetition: The figures were 78% and 55% respectively.'
+                ]
+            },
             recognize: ['Самые высокие и самые низкие столбцы', 'Какая категория лидирует в каждой группе', 'Необычные исключения из общей картины', 'Есть ли время на оси: тогда описываешь ещё и изменения'],
             question: 'The chart below shows the percentage of households in three countries that owned a car, a computer and a pet in 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
             chart: { type: 'bar', unit: '%', facts: {
@@ -164,6 +306,32 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'pie', icon: '🥧', title: 'Pie charts', ru: 'Круговые диаграммы (доли)',
+            en: {
+                ru: 'Pie charts (proportions)',
+                recognize: [
+                    'The largest and the smallest share',
+                    'What changed between the charts (if there are several)',
+                    'What stayed the same',
+                    'Shares that are easy to name in words: a quarter, a third, a half'
+                ],
+                plan: [
+                    ['Introduction', 'What the charts show, where and for which years.'],
+                    ['Overview', 'The main change (for example, a new leader) and what did not change.'],
+                    ['Paragraph 1', 'Large shares and how they changed.'],
+                    ['Paragraph 2', 'Small shares: small changes or stability.']
+                ],
+                template: [
+                    'The pie charts illustrate the proportion of [what] in [where] in [year] and [year].',
+                    'Overall, [main change], while [what did not change].',
+                    'In [year], [category] accounted for the biggest share, at [figure]. By [year], however, [change].',
+                    'The remaining categories changed only slightly: [details].'
+                ],
+                tips: [
+                    'Pie charts are about proportions: accounted for, made up, the largest share — not about amounts.',
+                    'Two charts for different years: compare what grew, what shrank and what stayed the same.',
+                    'The shares add up to 100%: do not write that “all categories grew”.'
+                ]
+            },
             recognize: ['Самая большая и самая маленькая доля', 'Что изменилось между диаграммами (если их несколько)', 'Что осталось прежним', 'Доли, которые удобно назвать словами: четверть, треть, половина'],
             question: 'The pie charts show how a typical household in one city spent its monthly budget in 2000 and in 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
             chart: { type: 'pie', facts: {
@@ -200,6 +368,32 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'table', icon: '🔢', title: 'Table', ru: 'Таблица',
+            en: {
+                ru: 'Table',
+                recognize: [
+                    'The largest and the smallest numbers',
+                    'Overall growth or decline across the rows',
+                    'Exceptions: a row that behaves differently',
+                    'You do not have to mention every number'
+                ],
+                plan: [
+                    ['Introduction', 'What the table shows, where and when.'],
+                    ['Overview', 'The leader, the biggest change, the exception.'],
+                    ['Paragraph 1', 'Rows that grew.'],
+                    ['Paragraph 2', 'Rows that fell or stayed stable.']
+                ],
+                template: [
+                    'The table shows [what] in [where] in [years].',
+                    'Overall, [leader] was the most popular [what], and [row] saw the most significant growth. In contrast, [exception].',
+                    '[Row 1] attracted [figure] in [year], and this number rose steadily to [figure] in [year].',
+                    '[Row 2], by contrast, saw a gradual decline from [figure] to [figure].'
+                ],
+                tips: [
+                    'A table seems “all important”, but choose the key points: the highest and lowest values and the biggest changes.',
+                    'Round where it makes sense: 420,000 → just over 400,000.',
+                    'Do not rewrite the table in words row by row: group by trends.'
+                ]
+            },
             recognize: ['Самые большие и самые маленькие числа', 'Общий рост или снижение по строкам', 'Исключения: строка, которая ведёт себя иначе', 'Не обязательно упоминать каждое число'],
             question: 'The table below shows the number of visitors (in thousands) to four museums in one city in 2010, 2015 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
             chart: { type: 'table', facts: {
@@ -236,6 +430,32 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'process', icon: '⚙️', title: 'Process', ru: 'Процесс (этапы)',
+            en: {
+                ru: 'Process (stages)',
+                recognize: [
+                    'How many stages there are',
+                    'Where the process starts and where it ends',
+                    'Whether it is a cycle or a linear process',
+                    'Whether it is a natural or a manufacturing process'
+                ],
+                plan: [
+                    ['Introduction', 'What the diagram shows (1 sentence).'],
+                    ['Overview', 'How many stages, where it starts and where it ends.'],
+                    ['Paragraph 1', 'The first half of the stages, in order.'],
+                    ['Paragraph 2', 'The second half of the stages, to the end of the process.']
+                ],
+                template: [
+                    'The diagram illustrates the process by which [what].',
+                    'Overall, there are [number] stages in the process, beginning with [first stage] and ending with [last stage].',
+                    'First, [stage 1, passive]. Once [stage 2], [stage 3]. Next, [stage 4].',
+                    'In the following stage, [stage 5]. Finally, [last stage].'
+                ],
+                tips: [
+                    'The key grammar for a process is the Present Simple passive: is collected, are washed.',
+                    'An overview without figures: how many stages, where it starts and where it ends.',
+                    'Vary the sequence linkers: First, Next, Once, after which, Finally.'
+                ]
+            },
             recognize: ['Сколько всего этапов', 'С чего процесс начинается и чем заканчивается', 'Это цикл или линейный процесс', 'Природный процесс или производственный'],
             question: 'The diagram below shows how used glass bottles are recycled and reused. Summarise the information by selecting and reporting the main features.',
             flowTitle: 'Glass bottle recycling',
@@ -266,6 +486,32 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'map', icon: '🗺', title: 'Maps', ru: 'Карты (изменения)',
+            en: {
+                ru: 'Maps (changes)',
+                recognize: [
+                    'What disappeared, what appeared, what changed',
+                    'What stayed the same',
+                    'The overall nature of the changes: the town became residential, greener, industrial…',
+                    'Where things are: north, south, by the river, in the centre'
+                ],
+                plan: [
+                    ['Introduction', 'What the maps show and for which years.'],
+                    ['Overview', 'The overall nature of the changes and what stayed the same.'],
+                    ['Paragraph 1', 'The biggest changes in one part of the town.'],
+                    ['Paragraph 2', 'The other changes, saying where they are.']
+                ],
+                template: [
+                    'The maps illustrate the changes that have taken place in [where] between [year] and [year / today].',
+                    'Overall, [overall nature of the changes]. [What], however, has remained unchanged.',
+                    'The most noticeable change is [where], where [what] has been replaced by [what].',
+                    'In [where], [what] has been converted into [what]. Meanwhile, [other changes].'
+                ],
+                tips: [
+                    'Comparing “then and now”: Present Perfect passive (has been built). If both maps are in the past: Past Simple passive (was built).',
+                    'Say where things are: to the north of, next to, opposite, in the south-east corner.',
+                    'The overview gives the overall nature of the changes, not a list of every building.'
+                ]
+            },
             recognize: ['Что исчезло, что появилось, что изменилось', 'Что осталось прежним', 'Общий характер перемен: город стал жилым, зелёным, промышленным…', 'Где находятся объекты: север, юг, у реки, в центре'],
             question: 'The maps below show the town of Riverton in 2000 and today. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
             chart: { type: 'map', title: 'Riverton: changes since 2000', plan: { w: 280, h: 210, items: [
@@ -308,9 +554,28 @@ window.IELTS_SKILLS.w1a = {
     ],
 
     // ---------- Фразы ----------
+    // близкие по смыслу фразы / слова: в тренажёрах они не бывают вариантами друг к другу
+    syn: [
+        ['over the period from … to …', 'over the period', 'throughout the period', 'remained the most popular … throughout the period'],
+        ['to stand at', 'to account for', 'to make up', 'to take up'],
+        ['the opposite was true for…', 'By contrast,…', '…, whereas…', '…, while…'],
+        ['followed a similar pattern', 'similar to', 'the same as'],
+        ['remains unchanged', 'to remain unchanged', 'to remain stable'],
+        ['a downward trend', 'a gradual decline'], ['an upward trend', 'a steady increase'],
+        ['Overall,…', 'In general,…', 'At a glance,…'],
+        ['Finally,…', 'At the end of the period,…'],
+        // Band 7: замены, которые подходят к тем же предложениям
+        ['increased', 'soared'], ['rapidly', 'considerably'], ['remained stable', 'levelled off']
+    ],
+
     sets: [
         {
             id: 'w1a_intro', icon: '🚪', title: 'Вступление', desc: 'Перефразировать задание',
+            en: {
+                title: 'Introduction',
+                desc: 'Paraphrase the task',
+                note: 'Do not copy the task: change the verb (shows → illustrates) and restructure the sentence (the number of people who… → how many people…).'
+            },
             note: 'Не копируй задание: замени глагол (shows → illustrates), перестрой предложение (the number of people who… → how many people…).',
             items: [
                 { p: 'The graph illustrates…', ru: 'График показывает…', ex: '*The graph illustrates* changes in car ownership between 1990 and 2020.' },
@@ -320,7 +585,7 @@ window.IELTS_SKILLS.w1a = {
                 { p: 'The maps depict the changes…', ru: 'Карты изображают изменения…', ex: '*The maps depict the changes* in a town centre since 1990.', b: 7 },
                 { p: 'the proportion of…', ru: 'доля…', ex: 'The chart shows *the proportion of* students who work part-time.' },
                 { p: 'the number of…', ru: 'количество (исчисляемых)…', ex: 'The graph shows *the number of* tourists visiting the city.' },
-                { p: 'the amount of…', ru: 'количество (неисчисляемого)…', ex: 'The chart compares *the amount of* water used by households.', n: 'amount — с неисчисляемыми (water, money), number — с исчисляемыми (people, cars).' },
+                { p: 'the amount of…', ru: 'количество (неисчисляемого)…', ex: 'The chart compares *the amount of* water used by households.', n: 'amount — с неисчисляемыми (water, money), number — с исчисляемыми (people, cars).', en: { n: 'amount goes with uncountable nouns (water, money), number with countable ones (people, cars).' } },
                 { p: 'over the period from … to …', ru: 'за период с … по …', ex: 'Sales grew *over the period from* 2000 to 2020.' },
                 { p: 'in terms of…', ru: 'по показателю…, с точки зрения…', ex: 'The countries are compared *in terms of* energy use.', b: 7 },
                 { p: 'broken down by…', ru: 'с разбивкой по…', ex: 'The figures are *broken down by* age and gender.', b: 7 },
@@ -329,6 +594,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_overview', icon: '🔭', title: 'Обзор (Overview)', desc: 'Главное без цифр',
+            en: {
+                title: 'Overview',
+                desc: 'The main points without figures',
+                note: 'The overview is 1–2 sentences about the most noticeable trends, without figures. Without it, Task Achievement is usually no higher than 5.'
+            },
             note: 'Обзор — 1–2 предложения о самых заметных тенденциях, без цифр. Без него балл за Task Achievement обычно не выше 5.',
             items: [
                 { p: 'Overall,…', ru: 'В целом,…', ex: '*Overall*, internet use increased in all age groups.' },
@@ -346,6 +616,10 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_up', icon: '📈', title: 'Рост', desc: 'Глаголы и существительные роста',
+            en: {
+                title: 'Rise',
+                desc: 'Verbs and nouns for going up'
+            },
             items: [
                 { p: 'to rise', ru: 'расти (о цифрах)', ex: 'The number of cyclists *rose* from 2,000 to 5,000.' },
                 { p: 'to increase', ru: 'увеличиваться', ex: 'Sales *increased* from 200 to 350 units.' },
@@ -355,7 +629,7 @@ window.IELTS_SKILLS.w1a = {
                 { p: 'to surge', ru: 'резко подскочить', ex: 'Demand *surged* from 10,000 to 60,000 units in one summer.', b: 7 },
                 { p: 'to double', ru: 'удвоиться', ex: 'The number of students *doubled* from 300 to 600.' },
                 { p: 'to reach a peak of', ru: 'достичь пика в', ex: 'Visitor numbers *reached a peak of* 2 million in 2019.' },
-                { p: 'a rise in', ru: 'рост (чего-то)', ex: 'There was *a rise in* unemployment, from 5% to 8%.', n: 'a rise IN something (в чём), a rise OF 5% (на сколько).' },
+                { p: 'a rise in', ru: 'рост (чего-то)', ex: 'There was *a rise in* unemployment, from 5% to 8%.', n: 'a rise IN something (в чём), a rise OF 5% (на сколько).', en: { n: 'a rise IN something (what is rising), a rise OF 5% (by how much).' } },
                 { p: 'an upward trend', ru: 'тенденция к росту', ex: 'Car sales showed *an upward trend*, climbing every year.' },
                 { p: 'to recover', ru: 'восстановиться', ex: 'Tourism *recovered* after 2021, returning to its earlier level.' },
                 { p: 'to pick up', ru: 'пойти вверх после спада', ex: 'Sales *picked up* again in the final quarter, after a weak summer.' }
@@ -363,6 +637,10 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_down', icon: '📉', title: 'Снижение и стабильность', desc: 'Падение, колебания, без изменений',
+            en: {
+                title: 'Fall and stability',
+                desc: 'Falling, fluctuating, no change'
+            },
             items: [
                 { p: 'to fall', ru: 'падать', ex: 'Coal consumption *fell* from 60% to 25%.' },
                 { p: 'to decline', ru: 'идти на спад', ex: 'Newspaper sales *declined* from 4 million to 1 million.' },
@@ -380,6 +658,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_degree', icon: '📏', title: 'Насколько и как быстро', desc: 'Наречия и прилагательные изменений',
+            en: {
+                title: 'How much and how fast',
+                desc: 'Adverbs and adjectives of change',
+                note: 'The same idea in two ways: rose sharply (verb + adverb) = there was a sharp rise (adjective + noun). Alternate between them.'
+            },
             note: 'Одно и то же двумя способами: rose sharply (глагол + наречие) = there was a sharp rise (прилагательное + существительное). Чередуй их.',
             items: [
                 { p: 'sharply', ru: 'резко, круто', ex: 'Prices rose *sharply*, from £2 to £5, in just one year.' },
@@ -399,6 +682,10 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_compare', icon: '⚖️', title: 'Сравнение', desc: 'Больше, меньше, так же',
+            en: {
+                title: 'Comparison',
+                desc: 'More, less, the same'
+            },
             items: [
                 { p: 'compared with…', ru: 'по сравнению с…', ex: 'Car ownership was 85%, *compared with* 40% in Country C.' },
                 { p: '…, whereas…', ru: '…, тогда как…', ex: 'Men spent five hours on sport, *whereas* women spent three.' },
@@ -417,6 +704,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_prop', icon: '🥧', title: 'Доли и проценты', desc: 'Четверть, треть, большинство',
+            en: {
+                title: 'Proportions and percentages',
+                desc: 'A quarter, a third, the majority',
+                note: 'Vary figures with words: 25% → a quarter, 52% → just over half, 90% → nine out of ten.'
+            },
             note: 'Разнообразь цифры словами: 25% → a quarter, 52% → just over half, 90% → nine out of ten.',
             items: [
                 { p: 'to account for', ru: 'составлять (долю)', ex: 'Food *accounted for* 30% of spending.' },
@@ -429,12 +721,16 @@ window.IELTS_SKILLS.w1a = {
                 { p: 'a small minority', ru: 'небольшое меньшинство', ex: 'Only *a small minority* (3%) used public transport.' },
                 { p: 'nine out of ten', ru: 'девять из десяти', ex: 'In Country B, *nine out of ten* households (90%) had a computer.' },
                 { p: 'the largest share', ru: 'самая большая доля', ex: 'Coal produced *the largest share* of electricity.' },
-                { p: 'percentage points', ru: 'процентные пункты', ex: 'The rate fell by five *percentage points*, from 20% to 15%.', n: 'С 20% до 15% — падение на 5 процентных пунктов, но на 25 процентов.', b: 7 },
-                { p: 'percentage', ru: 'процентная доля', ex: 'The chart shows the *percentage* of adults who smoke.', n: 'После числа — per cent (20 per cent, 20%), без числа — percentage.' }
+                { p: 'percentage points', ru: 'процентные пункты', ex: 'The rate fell by five *percentage points*, from 20% to 15%.', n: 'С 20% до 15% — падение на 5 процентных пунктов, но на 25 процентов.', b: 7, en: { n: 'From 20% to 15% is a fall of 5 percentage points, but of 25 per cent.' } },
+                { p: 'percentage', ru: 'процентная доля', ex: 'The chart shows the *percentage* of adults who smoke.', n: 'После числа — per cent (20 per cent, 20%), без числа — percentage.', en: { n: 'After a number: per cent (20 per cent, 20%); without a number: percentage.' } }
             ]
         },
         {
             id: 'w1a_approx', icon: '🎯', title: 'Приблизительно', desc: 'Около, чуть больше, почти',
+            en: {
+                title: 'Approximately',
+                desc: 'About, just over, almost'
+            },
             items: [
                 { p: 'approximately', ru: 'приблизительно', ex: 'The figure stood at *approximately* 3 million.' },
                 { p: 'just over', ru: 'чуть больше', ex: '*Just over* half of households (52%) kept a pet.' },
@@ -451,6 +747,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_time', icon: '🕒', title: 'Время и прогнозы', desc: 'Периоды, точки во времени, будущее',
+            en: {
+                title: 'Time and forecasts',
+                desc: 'Periods, points in time, the future',
+                note: 'Past years take the Past Simple. «К 2020 году уже» (by 2020 it had already…) takes the Past Perfect (had reached). The future on a chart: is expected / projected to.'
+            },
             note: 'Прошлые годы — Past Simple. «К 2020 году уже» — Past Perfect (had reached). Будущее на графике — is expected / projected to.',
             items: [
                 { p: 'over the period', ru: 'за весь период', ex: 'Prices rose *over the period* shown.' },
@@ -469,6 +770,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_process', icon: '⚙️', title: 'Процесс', desc: 'Этапы и пассив',
+            en: {
+                title: 'Process',
+                desc: 'Stages and the passive',
+                note: 'Processes take the Present Simple passive: is collected, are washed. What is done matters, not who does it.'
+            },
             note: 'В процессах — пассив в Present Simple: is collected, are washed. Важно, что делается, а не кто это делает.',
             items: [
                 { p: 'First,…', ru: 'Сначала,…', ex: '*First*, the raw materials are collected.' },
@@ -487,6 +793,11 @@ window.IELTS_SKILLS.w1a = {
         },
         {
             id: 'w1a_map', icon: '🗺', title: 'Карты и расположение', desc: 'Что построили, снесли, где',
+            en: {
+                title: 'Maps and location',
+                desc: 'What was built, demolished, where',
+                note: 'Comparing “then and now”: Present Perfect passive (has been built). If both maps are in the past: Past Simple passive (was built).'
+            },
             note: 'Сравнение «тогда — сейчас»: Present Perfect Passive (has been built). Если обе карты в прошлом — Past Simple Passive (was built).',
             items: [
                 { p: 'has been replaced by', ru: 'был заменён на', ex: 'The farmland *has been replaced by* housing.' },
@@ -535,23 +846,23 @@ window.IELTS_SKILLS.w1a = {
 
     // ---------- Ошибки ----------
     avoid: [
-        { g: 'style', bad: 'In my opinion, this happened because people became richer.', good: 'Car ownership rose from 40% to 70% over the period.', why: 'В Task 1 нет мнений и догадок о причинах: только то, что видно на графике.' },
-        { g: 'style', bad: 'In 2000 it was 20, in 2005 it was 25, in 2010 it was 30, in 2015 it was 35.', good: 'The figure rose steadily, from 20 in 2000 to 35 in 2015.', why: 'Не перечисляй все цифры подряд: опиши тенденцию и ключевые точки.' },
-        { g: 'style', bad: 'In conclusion, I think the graph is very interesting.', good: 'Overall, internet use increased in all age groups.', why: 'Вместо «заключения» с оценкой нужен обзор главных тенденций.' },
-        { g: 'style', bad: 'The graph below shows the average number of hours per week that people spent using the internet.', good: 'The line graph illustrates how many hours a week people spent online.', why: 'Вступление перефразируют: слова, скопированные из задания, не засчитываются.' },
-        { g: 'style', bad: 'Sales increased, then increased again and then increased more.', good: 'Sales increased, rose again and then climbed to a peak.', why: 'Повтор одного глагола — бедный словарь. Разнообразь глаголы трендов.' },
-        { g: 'style', bad: 'There was a huge jump in sales!', good: 'There was a significant rise in sales.', why: 'Разговорные слова и восклицания не подходят для отчёта.' },
-        { g: 'style', bad: 'Overall, sales rose from 200 to 350, and prices fell from £5 to £3.', good: 'Overall, sales rose while prices fell.', why: 'В обзоре цифр нет: только общая картина. Цифры — в абзацах с деталями.' },
-        { g: 'error', bad: 'The number of people increased on 20%.', good: 'The number of people increased by 20%.', why: 'На сколько — by: increased by 20%.' },
-        { g: 'error', bad: 'It rose from 10% until 30%.', good: 'It rose from 10% to 30%.', why: 'from … to, а не until.' },
-        { g: 'error', bad: 'There was an increase of unemployment.', good: 'There was an increase in unemployment.', why: 'increase in — в чём; increase of 5% — на сколько.' },
-        { g: 'error', bad: 'The amount of people using buses fell.', good: 'The number of people using buses fell.', why: 'people исчисляемые: the number of.' },
-        { g: 'error', bad: 'In 2010 the sales increase sharply.', good: 'In 2010, sales increased sharply.', why: 'Прошлые годы — прошедшее время.' },
-        { g: 'error', bad: 'The percent of students fell.', good: 'The percentage of students fell.', why: 'Без числа — percentage. per cent только после числа.' },
-        { g: 'error', bad: 'In 1990 year, the figure was low.', good: 'In 1990, the figure was low.', why: 'Калька «в 1990 году»: year не добавляют.' },
-        { g: 'error', bad: 'The most popular was car.', good: 'The car was the most popular form of transport.', why: 'Нужны артикль и полное подлежащее.' },
-        { g: 'error', bad: 'The factory was demolished and built a park.', good: 'The factory was demolished and a park was built.', why: 'Во второй части тоже пассив: парк построили, а не он построил.' },
-        { g: 'error', bad: 'Sales reached the peak of 500 in 2019.', good: 'Sales reached a peak of 500 in 2019.', why: 'reach a peak of — с артиклем a.' }
+        { g: 'style', bad: 'In my opinion, this happened because people became richer.', good: 'Car ownership rose from 40% to 70% over the period.', why: 'В Task 1 нет мнений и догадок о причинах: только то, что видно на графике.', en: { why: 'Task 1 has no opinions or guesses about causes: only what the chart shows.' } },
+        { g: 'style', bad: 'In 2000 it was 20, in 2005 it was 25, in 2010 it was 30, in 2015 it was 35.', good: 'The figure rose steadily, from 20 in 2000 to 35 in 2015.', why: 'Не перечисляй все цифры подряд: опиши тенденцию и ключевые точки.', en: { why: 'Do not list every figure in a row: describe the trend and the key points.' } },
+        { g: 'style', bad: 'In conclusion, I think the graph is very interesting.', good: 'Overall, internet use increased in all age groups.', why: 'Вместо «заключения» с оценкой нужен обзор главных тенденций.', en: { why: 'Instead of a “conclusion” with your judgement, you need an overview of the main trends.' } },
+        { g: 'style', bad: 'The graph below shows the average number of hours per week that people spent using the internet.', good: 'The line graph illustrates how many hours a week people spent online.', why: 'Вступление перефразируют: слова, скопированные из задания, не засчитываются.', en: { why: 'The introduction is paraphrased: words copied from the task do not count.' } },
+        { g: 'style', bad: 'Sales increased, then increased again and then increased more.', good: 'Sales increased, rose again and then climbed to a peak.', why: 'Повтор одного глагола — бедный словарь. Разнообразь глаголы трендов.', en: { why: 'Repeating one verb shows a poor vocabulary. Vary the trend verbs.' } },
+        { g: 'style', bad: 'There was a huge jump in sales!', good: 'There was a significant rise in sales.', why: 'Разговорные слова и восклицания не подходят для отчёта.', en: { why: 'Informal words and exclamations do not suit a report.' } },
+        { g: 'style', bad: 'Overall, sales rose from 200 to 350, and prices fell from £5 to £3.', good: 'Overall, sales rose while prices fell.', why: 'В обзоре цифр нет: только общая картина. Цифры — в абзацах с деталями.', en: { why: 'The overview has no figures, only the big picture. Figures go in the detail paragraphs.' } },
+        { g: 'error', bad: 'The number of people increased on 20%.', good: 'The number of people increased by 20%.', why: 'На сколько — by: increased by 20%.', en: { why: 'By how much: by, so increased by 20% (not on, from «на 20%»).' } },
+        { g: 'error', bad: 'It rose from 10% until 30%.', good: 'It rose from 10% to 30%.', why: 'from … to, а не until.', en: { why: 'from … to, not until («до»).' } },
+        { g: 'error', bad: 'There was an increase of unemployment.', good: 'There was an increase in unemployment.', why: 'increase in — в чём; increase of 5% — на сколько.', en: { why: 'increase in: what is rising; increase of 5%: by how much.' } },
+        { g: 'error', bad: 'The amount of people using buses fell.', good: 'The number of people using buses fell.', why: 'people исчисляемые: the number of.', en: { why: 'people is countable: the number of.' } },
+        { g: 'error', bad: 'In 2010 the sales increase sharply.', good: 'In 2010, sales increased sharply.', why: 'Прошлые годы — прошедшее время.', en: { why: 'Past years take the past tense.' } },
+        { g: 'error', bad: 'The percent of students fell.', good: 'The percentage of students fell.', why: 'Без числа — percentage. per cent только после числа.', en: { why: 'Without a number: percentage. per cent only after a number.' } },
+        { g: 'error', bad: 'In 1990 year, the figure was low.', good: 'In 1990, the figure was low.', why: 'Калька «в 1990 году»: year не добавляют.', en: { why: 'A word-for-word translation of «в 1990 году»: do not add year.' } },
+        { g: 'error', bad: 'The most popular was car.', good: 'The car was the most popular form of transport.', why: 'Нужны артикль и полное подлежащее.', en: { why: 'You need an article and a full subject.' } },
+        { g: 'error', bad: 'The factory was demolished and built a park.', good: 'The factory was demolished and a park was built.', why: 'Во второй части тоже пассив: парк построили, а не он построил.', en: { why: 'The second part is passive too: the park was built, it did not build anything.' } },
+        { g: 'error', bad: 'Sales reached the peak of 500 in 2019.', good: 'Sales reached a peak of 500 in 2019.', why: 'reach a peak of — с артиклем a.', en: { why: 'reach a peak of, with the article a.' } }
     ],
 
     // ---------- Конструктор: сочетания слов ----------
@@ -585,6 +896,14 @@ window.IELTS_SKILLS.w1a = {
 
     // ---------- Конструктор: чем начать предложение ----------
     linkers: {
+        en: {
+            groups: {
+                contrast: 'Contrast',
+                similarity: 'Similarity',
+                sequence: 'Next stage of a process',
+                overview: 'Overview (the main point)'
+            }
+        },
         groups: {
             contrast: ['Противопоставление', ['By contrast', 'In contrast', 'However']],
             similarity: ['Сходство', ['Similarly', 'Likewise']],
@@ -595,7 +914,7 @@ window.IELTS_SKILLS.w1a = {
             { a: 'Car ownership rose steadily in Country A.', b: '___, it fell sharply in Country B.', rel: 'contrast' },
             { a: 'The number of cyclists doubled in the north.', b: '___, cycling became twice as popular in the south.', rel: 'similarity' },
             { a: 'First, the bottles are sorted by colour.', b: '___, they are washed to remove labels and dirt.', rel: 'sequence' },
-            { a: 'The line graph shows internet use by age group from 2005 to 2025.', b: '___, internet use increased in every age group.', rel: 'overview', n: 'Обзор идёт сразу после вступления: главная тенденция без цифр.' },
+            { a: 'The line graph shows internet use by age group from 2005 to 2025.', b: '___, internet use increased in every age group.', rel: 'overview', n: 'Обзор идёт сразу после вступления: главная тенденция без цифр.', en: { n: 'The overview comes right after the introduction: the main trend without figures.' } },
             { a: 'Spending on housing grew from 25% to 35%.', b: '___, the share spent on food fell to 20%.', rel: 'contrast' },
             { a: 'Sales of tea rose by around 10% over the period.', b: '___, coffee sales increased by roughly the same amount.', rel: 'similarity' },
             { a: 'The glass is melted in a furnace.', b: '___, it is poured into moulds.', rel: 'sequence' },
@@ -612,27 +931,33 @@ window.IELTS_SKILLS.w1a = {
     // ---------- Конструктор: найди ошибку ----------
     // [неверно|верно] — слово с ошибкой и исправление; [слово|] — лишнее слово
     errors: [
-        { s: 'The number of tourists increased [on|by] 20%.', why: 'На сколько — by: increased by 20%.' },
-        { s: 'Prices rose from £2 [until|to] £5.', why: 'from … to, а не until.' },
-        { s: 'There was a sharp rise [of|in] unemployment.', why: 'a rise in — в чём; a rise of 5% — на сколько.' },
-        { s: 'The [amount|number] of cars on the roads doubled.', why: 'cars исчисляемые: the number of.' },
-        { s: 'In 2010, sales [increase|increased] sharply.', why: 'Прошлый год — прошедшее время.' },
-        { s: 'Coal consumption fell [sharp|sharply] after 1990.', why: 'К глаголу — наречие: fell sharply.' },
-        { s: 'The [percent|percentage] of smokers dropped.', why: 'Без числа — percentage; per cent только после числа.' },
-        { s: 'Sales reached [the|a] peak of 500 units in 2019.', why: 'reach a peak of — с артиклем a.' },
-        { s: 'There was a [slightly|slight] fall in profits.', why: 'К существительному — прилагательное: a slight fall.' },
-        { s: 'Food accounted [to|for] 30% of spending.', why: 'account for.' },
-        { s: 'Temperatures fluctuated [among|between] 10 and 15 degrees.', why: 'between … and.' },
-        { s: 'After that, the bottles are [wash|washed] to remove dirt.', why: 'Пассив: are + третья форма — are washed.' },
-        { s: 'Spending on transport remained [stabile|stable] at 15%.', why: 'stable — без i (калька с «стабильный»).' },
-        { s: 'The graph [illustrate|illustrates] changes in energy use.', why: 'The graph — он: illustrates.' },
-        { s: 'In 1990 [year|], the figure was very low.', why: 'Калька «в 1990 году»: year не добавляют.' },
-        { s: 'The old factory was demolished and a park [built|was built].', why: 'Во второй части тоже пассив: a park was built.' }
+        { s: 'The number of tourists increased [on|by] 20%.', why: 'На сколько — by: increased by 20%.', en: { why: 'By how much: by, so increased by 20% (not on, from «на 20%»).' } },
+        { s: 'Prices rose from £2 [until|to] £5.', why: 'from … to, а не until.', en: { why: 'from … to, not until («до»).' } },
+        { s: 'There was a sharp rise [of|in] unemployment.', why: 'a rise in — в чём; a rise of 5% — на сколько.', en: { why: 'a rise in: what is rising; a rise of 5%: by how much.' } },
+        { s: 'The [amount|number] of cars on the roads doubled.', why: 'cars исчисляемые: the number of.', en: { why: 'cars is countable: the number of.' } },
+        { s: 'In 2010, sales [increase|increased] sharply.', why: 'Прошлый год — прошедшее время.', en: { why: 'A past year takes the past tense.' } },
+        { s: 'Coal consumption fell [sharp|sharply] after 1990.', why: 'К глаголу — наречие: fell sharply.', en: { why: 'A verb takes an adverb: fell sharply.' } },
+        { s: 'The [percent|percentage] of smokers dropped.', why: 'Без числа — percentage; per cent только после числа.', en: { why: 'Without a number: percentage; per cent only after a number.' } },
+        { s: 'Sales reached [the|a] peak of 500 units in 2019.', why: 'reach a peak of — с артиклем a.', en: { why: 'reach a peak of, with the article a.' } },
+        { s: 'There was a [slightly|slight] fall in profits.', why: 'К существительному — прилагательное: a slight fall.', en: { why: 'A noun takes an adjective: a slight fall.' } },
+        { s: 'Food accounted [to|for] 30% of spending.', why: 'account for.', en: { why: 'account for.' } },
+        { s: 'Temperatures fluctuated [among|between] 10 and 15 degrees.', why: 'between … and.', en: { why: 'between … and.' } },
+        { s: 'After that, the bottles are [wash|washed] to remove dirt.', why: 'Пассив: are + третья форма — are washed.', en: { why: 'Passive: are + past participle, so are washed.' } },
+        { s: 'Spending on transport remained [stabile|stable] at 15%.', why: 'stable — без i (калька с «стабильный»).', en: { why: 'stable, without i (from «стабильный»).' } },
+        { s: 'The graph [illustrate|illustrates] changes in energy use.', why: 'The graph — он: illustrates.', en: { why: 'The graph is “it”: illustrates.' } },
+        { s: 'In 1990 [year|], the figure was very low.', why: 'Калька «в 1990 году»: year не добавляют.', en: { why: 'A word-for-word translation of «в 1990 году»: do not add year.' } },
+        { s: 'The old factory was demolished and a park [built|was built].', why: 'Во второй части тоже пассив: a park was built.', en: { why: 'The second part is passive too: a park was built.' } }
     ],
 
     // ---------- Конструктор: переделай форму ----------
     transform: {
         title: 'Переделай форму',
+        en: {
+            title: 'Change the form',
+            desc: 'One idea in two ways: verb + adverb (rose sharply) ↔ adjective + noun (a sharp rise). Alternating between them helps you avoid repetition.',
+            toB: 'Rewrite it with an adjective + noun',
+            toA: 'Rewrite it with a verb + adverb'
+        },
         desc: 'Одна мысль двумя способами: глагол + наречие (rose sharply) ↔ прилагательное + существительное (a sharp rise). Чередуя их, вы не повторяетесь.',
         toB: 'Перепишите через прилагательное + существительное',
         toA: 'Перепишите через глагол + наречие',
@@ -642,21 +967,21 @@ window.IELTS_SKILLS.w1a = {
             { a: 'The number of visitors fell slightly.', b: 'There was a slight fall in the number of visitors.',
               wa: ['The number of visitors fell slight.', 'The number of visitors fallen slightly.'], wb: ['There was a slightly fall in the number of visitors.', 'There was a slight falling of the number of visitors.'] },
             { a: 'Prices increased steadily.', b: 'There was a steady increase in prices.',
-              wa: ['Prices increased steady.', 'Prices were increased steadily.'], wb: ['There was a steadily increase in prices.', 'There was a steady increasing of prices.'] },
+              wa: ['Prices increased steady.', 'Prices steady increased.'], wb: ['There was a steadily increase in prices.', 'There was a steady increasing of prices.'] },
             { a: 'Unemployment decreased gradually.', b: 'There was a gradual decrease in unemployment.',
               wa: ['Unemployment decreased gradual.', 'Unemployment was decreasing gradual.'], wb: ['There was a gradually decrease in unemployment.', 'There was a gradual decreasing in unemployment.'] },
             { a: 'Car sales dropped dramatically.', b: 'There was a dramatic drop in car sales.',
-              wa: ['Car sales dropped dramatic.', 'Car sales were dropped dramatically.'], wb: ['There was a dramatically drop in car sales.', 'There was a dramatic dropping on car sales.'] },
+              wa: ['Car sales dropped dramatic.', 'Car sales dramatic dropped.'], wb: ['There was a dramatically drop in car sales.', 'There was a dramatic dropping on car sales.'] },
             { a: 'Exports grew significantly.', b: 'There was significant growth in exports.',
-              wa: ['Exports grew significant.', 'Exports growed significantly.'], wb: ['There was a significant grow in exports.', 'There was significantly growth in exports.'], n: 'growth — неисчисляемое: there was significant growth, без a.' },
+              wa: ['Exports grew significant.', 'Exports growed significantly.'], wb: ['There was a significant grow in exports.', 'There was significantly growth in exports.'], n: 'growth — неисчисляемое: there was significant growth, без a.', en: { n: 'growth is uncountable: there was significant growth, without a.' } },
             { a: 'Demand declined considerably.', b: 'There was a considerable decline in demand.',
               wa: ['Demand declined considerable.', 'Demand was declined considerably.'], wb: ['There was a considerably decline in demand.', 'There was a considerable declining of demand.'] },
             { a: 'The population increased rapidly.', b: 'There was a rapid increase in the population.',
-              wa: ['The population increased rapid.', 'The population was increased rapidly.'], wb: ['There was a rapidly increase in the population.', 'There was a rapid increasing in the population.'] },
+              wa: ['The population increased rapid.', 'The population rapid increased.'], wb: ['There was a rapidly increase in the population.', 'There was a rapid increasing in the population.'] },
             { a: 'Profits fell sharply after 2015.', b: 'Profits saw a sharp fall after 2015.',
-              wa: ['Profits fell sharp after 2015.', 'Profits fallen sharply after 2015.'], wb: ['Profits saw a sharply fall after 2015.', 'Profits saw a sharp falling after 2015.'], n: 'saw a sharp fall — ещё один способ: подлежащее + saw / experienced + прилагательное + существительное.' },
+              wa: ['Profits fell sharp after 2015.', 'Profits fallen sharply after 2015.'], wb: ['Profits saw a sharply fall after 2015.', 'Profits saw a sharp falling after 2015.'], n: 'saw a sharp fall — ещё один способ: подлежащее + saw / experienced + прилагательное + существительное.', en: { n: 'saw a sharp fall is another option: subject + saw / experienced + adjective + noun.' } },
             { a: 'Usage rose marginally.', b: 'There was a marginal rise in usage.',
-              wa: ['Usage rose marginal.', 'Usage raised marginally.'], wb: ['There was a marginally rise in usage.', 'There was a marginal raise in usage.'], n: 'rise (рост) и raise (поднимать что-то) — разные слова: цифры rise, а не raise.' },
+              wa: ['Usage rose marginal.', 'Usage raised marginally.'], wb: ['There was a marginally rise in usage.', 'There was a marginal raise in usage.'], n: 'rise (рост) и raise (поднимать что-то) — разные слова: цифры rise, а не raise.', en: { n: 'rise (go up) and raise (lift something) are different words: figures rise, they do not raise.' } },
             { a: 'Spending climbed steadily.', b: 'There was a steady climb in spending.',
               wa: ['Spending climbed steady.', 'Spending was climbed steadily.'], wb: ['There was a steadily climb in spending.', 'There was a steady climbing of spending.'] },
             { a: 'The figure dipped slightly in May.', b: 'There was a slight dip in the figure in May.',

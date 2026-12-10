@@ -10,9 +10,35 @@ window.IELTS_SKILLS.w2 = {
     icon: '📝',
     title: 'Writing Task 2',
     sub: 'Эссе: шаблоны, фразы, лексика',
+    en: {
+        sub: 'Essay: templates, phrases, vocabulary'
+    },
 
     // ---------- О задании ----------
     guide: {
+        en: {
+            facts: [
+                ['⏱', '40 minutes', 'Task 2 carries twice as much weight as Task 1 in the Writing score, so it is better to start with it.'],
+                ['📏', '250+ words', 'If you write fewer words, your score goes down. 260–300 is ideal: there is no point writing more, and the risk of mistakes grows.'],
+                ['📊', '4 criteria', 'Each one is a quarter of the score. Good ideas will not save you if the language is weak, and vice versa.'],
+                ['🧱', '4–5 paragraphs', 'Introduction, 2–3 body paragraphs with arguments, conclusion. One main idea per paragraph.']
+            ],
+            timePlan: [
+                ['5 min', 'Read the question twice, decide on the essay type and underline every part of the task. Sketch a plan: position, 2 arguments, examples.'],
+                ['30 min', 'Write to the plan: introduction → body paragraphs → conclusion. Do not rewrite it neatly: there is no time for a rough draft.'],
+                ['5 min', 'Check articles, -s endings, tenses, subject–verb agreement and spelling.']
+            ],
+            checklist: [
+                'I answered every part of the question',
+                'My position is clear in the introduction and matches the conclusion',
+                '4–5 paragraphs, one main idea in each',
+                'Arguments are explained and supported with examples',
+                'At least 250 words',
+                'No contractions (don\'t, it\'s) or informal words',
+                'Linkers are varied and used where they fit, not in every sentence',
+                'Articles, -s, tenses and spelling are checked'
+            ]
+        },
         facts: [
             ['⏱', '40 минут', 'Task 2 весит в оценке за Writing вдвое больше, чем Task 1, поэтому начинать лучше с него.'],
             ['📏', 'От 250 слов', 'Если слов меньше, балл снижают. Оптимально 260–300: больше писать нет смысла, растёт риск ошибок.'],
@@ -21,6 +47,15 @@ window.IELTS_SKILLS.w2 = {
         ],
         criteria: [
             { code: 'TR', title: 'Task Response', ru: 'Ответ на задание',
+              en: {
+                  ru: 'Answering the task',
+                  b4: 'The answer only partly addresses the task or is in the wrong format. The position is unclear and the main ideas are hard to find: they are repeated or not supported.',
+                  b5: 'The task is only partly covered. There is a position, but it is not consistent. There are few ideas, they are hardly developed, there are irrelevant details, and there may be no conclusion.',
+                  b6: 'All parts of the question are answered, but some ideas are poorly developed and the position is vague in places.',
+                  b7: 'All parts of the question are covered, the position is clear throughout, and the main ideas are developed and supported with examples.',
+                  b8: 'All parts of the question are covered fully and relevantly, the position is clear, and the ideas are well developed and convincingly supported. Only occasionally is something covered a little less well.',
+                  b9: 'The task is covered fully and in depth: a clear, consistent position, every idea fully developed and exactly on topic.'
+              },
               b4: 'Ответ касается задания лишь отчасти или не в том формате. Позиция неясна, главные мысли трудно найти: они повторяются или ничем не подкреплены.',
               b5: 'Задание раскрыто частично. Позиция есть, но выражена непоследовательно. Мыслей мало, они почти не развиты, есть лишние детали, вывода может не быть.',
               b6: 'Ответил на все части вопроса, но некоторые мысли развиты слабо, позиция местами размыта.',
@@ -28,6 +63,15 @@ window.IELTS_SKILLS.w2 = {
               b8: 'Все части вопроса раскрыты полно и по делу, позиция ясная, идеи хорошо развиты и убедительно подкреплены. Лишь изредка что-то раскрыто чуть слабее.',
               b9: 'Задание раскрыто полностью и глубоко: ясная последовательная позиция, каждая мысль развита до конца и точно по теме.' },
             { code: 'CC', title: 'Coherence & Cohesion', ru: 'Логика и связность',
+              en: {
+                  ru: 'Logic and linking',
+                  b4: 'There are ideas, but they come in no clear order and there is no line of reasoning. Linkers are repetitive or wrong; there are no paragraphs, or the paragraphing is confusing.',
+                  b5: 'There is some organisation, but the overall line is not always clear. There are too few or too many linkers, with mistakes and repetition; paragraphs are poor or missing.',
+                  b6: 'The text is logical on the whole, but linkers are used mechanically or with mistakes, and paragraphing is not always successful.',
+                  b7: 'Ideas follow a logical order, each paragraph has a clear central idea, and there are many different linkers used appropriately.',
+                  b8: 'Everything is logically organised, linkers are used confidently and without strain, and paragraphing is good. Lapses are rare.',
+                  b9: 'The linking is so natural that you do not notice it. Paragraphs are flawless, and the text reads easily from beginning to end.'
+              },
               b4: 'Мысли есть, но идут без явного порядка, линии рассуждения не видно. Связки однообразные или неверные, абзацев нет или деление на них сбивает с толку.',
               b5: 'Какая-то организация есть, но общая линия видна не всегда. Связок мало или слишком много, бывают ошибки и повторы, абзацы неудачные или их нет.',
               b6: 'Текст в целом логичен, но связки используются механически или с ошибками, деление на абзацы не всегда удачно.',
@@ -35,6 +79,15 @@ window.IELTS_SKILLS.w2 = {
               b8: 'Всё выстроено логично, связки используются уверенно и без нажима, абзацы оформлены удачно. Недочёты единичные.',
               b9: 'Связность настолько естественная, что её не замечаешь. Абзацы безупречны, текст читается легко от начала до конца.' },
             { code: 'LR', title: 'Lexical Resource', ru: 'Словарный запас',
+              en: {
+                  ru: 'Vocabulary',
+                  b4: 'Only the most basic words, often repeated or used with the wrong meaning. Many mistakes in spelling and word forms, which in places make the text hard to understand.',
+                  b5: 'Vocabulary is barely enough for the task. Noticeable mistakes in spelling and word forms, which sometimes make the idea hard to follow.',
+                  b6: 'Vocabulary is enough for the task, but there is repetition and there are mistakes in word choice that sometimes affect understanding.',
+                  b7: 'There are less common words and collocations, with an awareness of style. Mistakes in vocabulary are rare.',
+                  b8: 'A wide, flexible vocabulary that conveys precise shades of meaning. Uncommon words and collocations are used well, with only the occasional inaccurate word choice.',
+                  b9: 'A very wide vocabulary, used naturally and precisely. The only mistakes are rare slips.'
+              },
               b4: 'Только самые простые слова, они часто повторяются или не подходят по смыслу. Много ошибок в написании и формах слов, местами они мешают понять текст.',
               b5: 'Словаря едва хватает для задания. Заметные ошибки в написании и формах слов, иногда из-за них трудно понять мысль.',
               b6: 'Словаря хватает для задания, но есть повторы и ошибки в выборе слов, которые иногда мешают пониманию.',
@@ -42,6 +95,15 @@ window.IELTS_SKILLS.w2 = {
               b8: 'Широкий и гибкий словарь, точно передаёт оттенки смысла. Редкие слова и сочетания к месту, лишь изредка неточность в выборе слова.',
               b9: 'Очень широкий словарь, слова использованы естественно и точно. Ошибки — только редкие случайные описки.' },
             { code: 'GRA', title: 'Grammatical Range & Accuracy', ru: 'Грамматика',
+              en: {
+                  ru: 'Grammar',
+                  b4: 'Very few different structures and almost no complex sentences. Mistakes are frequent, including punctuation.',
+                  b5: 'A limited range of structures. There are complex sentences, but they contain noticeably more mistakes than simple ones. Frequent mistakes make reading difficult.',
+                  b6: 'A mix of simple and complex sentences, but the complex ones often contain mistakes.',
+                  b7: 'A variety of complex structures, with many sentences completely error-free.',
+                  b8: 'A wide range of structures, with most sentences error-free. Only occasional inaccuracies.',
+                  b9: 'A full range of structures used flexibly and accurately. Mistakes are very rare, like slips of the tongue.'
+              },
               b4: 'Очень мало разных конструкций, сложных предложений почти нет. Ошибки частые, в том числе в пунктуации.',
               b5: 'Набор конструкций ограничен. Сложные предложения есть, но в них заметно больше ошибок, чем в простых. Частые ошибки мешают читать.',
               b6: 'Есть и простые, и сложные предложения, но в сложных часто ошибки.',
@@ -70,6 +132,26 @@ window.IELTS_SKILLS.w2 = {
     types: [
         {
             id: 'opinion', icon: '🙋', title: 'Opinion', ru: 'Своё мнение (agree / disagree)',
+            en: {
+                ru: 'Your opinion (agree / disagree)',
+                plan: [
+                    ['Introduction', 'Paraphrase the topic and state clearly straight away whether you agree or not (2–3 sentences).'],
+                    ['Paragraph 1', 'The first argument for your position: idea → explanation → example.'],
+                    ['Paragraph 2', 'The second argument. You can acknowledge the opposite view and show why it is weaker.'],
+                    ['Conclusion', 'Restate your position in other words and briefly recall the main arguments.']
+                ],
+                template: [
+                    'It is often argued that [topic]. I strongly believe that [your position], for the reasons outlined below.',
+                    'Firstly, [argument 1]. This is because [explanation]. For example, [example].',
+                    'Furthermore, [argument 2]. Admittedly, [opposite view]. However, [why you are still right].',
+                    'In conclusion, I firmly hold the view that [position in other words], because [summary of arguments].'
+                ],
+                tips: [
+                    'Your position must be the same in the introduction, the body paragraphs and the conclusion.',
+                    'You can agree partly, but then say so directly in the introduction.',
+                    '“To what extent” means “how far”: writing “I agree” is not enough, you need to show the degree of agreement.'
+                ]
+            },
             recognize: ['To what extent do you agree or disagree?', 'Do you agree or disagree?', 'What is your opinion?'],
             question: 'Some people believe that university education should be free for all students. To what extent do you agree or disagree?',
             plan: [
@@ -98,6 +180,26 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'discussion', icon: '⚖️', title: 'Discussion', ru: 'Обсудить две точки зрения',
+            en: {
+                ru: 'Discuss two points of view',
+                plan: [
+                    ['Introduction', 'Paraphrase both points of view and briefly say which one you support.'],
+                    ['Paragraph 1', 'The first point of view and its arguments (without your own judgement).'],
+                    ['Paragraph 2', 'The second point of view and its arguments. Usually this is the one you agree with: explain why.'],
+                    ['Conclusion', 'Sum up both sides and restate your opinion.']
+                ],
+                template: [
+                    'There is an ongoing debate about whether [question]. While some people believe that [view 1], others argue that [view 2]. In my view, [your position].',
+                    'On the one hand, supporters of [view 1] claim that [argument]. This is because [explanation]. For instance, [example].',
+                    'On the other hand, those who believe [view 2] point out that [argument]. I agree with this view, since [your reason].',
+                    'To sum up, although there are valid arguments on both sides, I believe that [position].'
+                ],
+                tips: [
+                    'Give each point of view its own paragraph of roughly equal length.',
+                    'If the task says “give your own opinion”, your opinion must appear in the introduction and the conclusion.',
+                    'Do not mix arguments for both sides in one paragraph: this lowers the coherence score.'
+                ]
+            },
             recognize: ['Discuss both views and give your own opinion.', 'Discuss both these views.'],
             question: 'Some people think that children should start school at a very early age, while others believe they should not begin formal education until they are older. Discuss both views and give your own opinion.',
             plan: [
@@ -126,6 +228,26 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'problem', icon: '🛠', title: 'Problem – Solution', ru: 'Причины (проблемы) и решения',
+            en: {
+                ru: 'Causes (problems) and solutions',
+                plan: [
+                    ['Introduction', 'Paraphrase the problem and say that you will look at causes and solutions.'],
+                    ['Paragraph 1', 'Two causes (or problems), each with an explanation.'],
+                    ['Paragraph 2', 'Solutions: ideally one for each cause you named. Who should do what, and how.'],
+                    ['Conclusion', 'Briefly restate the causes and the main solutions.']
+                ],
+                template: [
+                    'One of the most pressing issues in [where] today is [problem]. This essay will examine the main causes of this problem and suggest some possible solutions.',
+                    'One of the main causes of [problem] is [cause 1]. This leads to [consequence]. Another factor is [cause 2], which [explanation].',
+                    'An effective way to tackle this issue would be to [solution 1]. This could be achieved by [how]. In addition, [solution 2] would go a long way towards [result].',
+                    'In conclusion, [problem] is mainly caused by [causes]. However, if [solutions], the situation could be significantly improved.'
+                ],
+                tips: [
+                    'Answer both questions in the task: if only one is covered, the Task Response score drops sharply.',
+                    'Solutions should respond to the causes you named, not be general words.',
+                    'Be specific: who acts (the government, schools, companies), what they do and how.'
+                ]
+            },
             recognize: ['What are the causes of this? What solutions can you suggest?', 'What problems does this cause? How can they be solved?', 'Why is this happening? What can be done about it?'],
             question: 'In many cities around the world, traffic congestion is becoming a serious problem. What are the main causes of this, and what measures could be taken to tackle it?',
             plan: [
@@ -154,6 +276,25 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'advdis', icon: '➕➖', title: 'Advantages – Disadvantages', ru: 'Преимущества и недостатки',
+            en: {
+                ru: 'Advantages and disadvantages',
+                plan: [
+                    ['Introduction', 'Paraphrase the topic and answer straight away which side outweighs the other.'],
+                    ['Paragraph 1', 'Advantages, with explanations and examples.'],
+                    ['Paragraph 2', 'Disadvantages. If the advantages outweigh them for you, show why the drawbacks matter less or how to reduce them.'],
+                    ['Conclusion', 'Restate your answer to the question of which side outweighs the other.']
+                ],
+                template: [
+                    'Nowadays, a growing number of people [trend]. Although this trend has some drawbacks, I believe that its benefits [outweigh / do not outweigh] them.',
+                    'The main advantage of [trend] is that [advantage 1]. Furthermore, [advantage 2]. For example, [example].',
+                    'On the other hand, one major drawback of [trend] is [disadvantage]. However, this problem can be [how to reduce it].',
+                    'In conclusion, while [trend] has some disadvantages, I believe that its advantages are more significant.'
+                ],
+                tips: [
+                    'In a question with “outweigh”, you must say which side outweighs the other. Simply listing pros and cons is not enough.',
+                    'If the question only asks “What are the advantages and disadvantages?”, your opinion is optional, but the paragraphs should be balanced.'
+                ]
+            },
             recognize: ['Do the advantages of this outweigh the disadvantages?', 'What are the advantages and disadvantages of this?'],
             question: 'Today, more and more people work from home instead of going to an office. Do the advantages of this trend outweigh the disadvantages?',
             plan: [
@@ -181,6 +322,25 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'twopart', icon: '❓❓', title: 'Two-part question', ru: 'Два прямых вопроса',
+            en: {
+                ru: 'Two direct questions',
+                plan: [
+                    ['Introduction', 'Paraphrase the topic and briefly answer both questions.'],
+                    ['Paragraph 1', 'A full answer to the first question.'],
+                    ['Paragraph 2', 'A full answer to the second question.'],
+                    ['Conclusion', 'Restate both answers in other words.']
+                ],
+                template: [
+                    'In recent years, [trend] has become increasingly common. This is mainly due to [reason], and I believe it is a largely [positive / negative] development.',
+                    'There are several reasons why [trend]. The main reason is that [reason 1]. Moreover, [reason 2].',
+                    'In my view, this is a [positive / negative] development because [argument]. For instance, [example]. That said, [reservation].',
+                    'To sum up, [trend] is mainly caused by [reasons]. Overall, I believe its effects are [evaluation].'
+                ],
+                tips: [
+                    'Answer each question in a separate paragraph, in the same order as in the task.',
+                    'Both answers should already appear in the introduction.'
+                ]
+            },
             recognize: ['Why is this the case? Is this a positive or negative development?', 'What are the reasons for this? How can it be changed?'],
             question: 'Many people today spend a large part of their free time on social media. Why is this the case? Is this a positive or negative development?',
             plan: [
@@ -209,9 +369,36 @@ window.IELTS_SKILLS.w2 = {
     ],
 
     // ---------- Фразы по функциям ----------
+    // близкие по смыслу фразы / слова: в тренажёрах они не бывают вариантами друг к другу
+    syn: [
+        ['It is often argued that…', 'It is widely believed that…', 'Some people believe that…', 'It is commonly assumed that…', 'There are those who…', 'It could be argued that…'],
+        ['To some extent, I agree that…, but…', 'To a certain extent,…', 'I am inclined to agree that…'],
+        ['In general,…', 'Overall,…', 'All things considered,…', 'Taking everything into account,…', 'On balance,…', 'In conclusion,…', 'To sum up,…'],
+        ['It is undeniable that…', 'It is clear that…'],
+        ['Finally,…', 'Ultimately,…'],
+        ['One of the main reasons for this is…', 'One of the main causes of … is…', 'This problem stems from…', '… is largely due to …', '… can be attributed to …'],
+        ['… poses a serious threat to…', '… has a detrimental effect on…', '… has a significant impact on …'],
+        ['This trend has both benefits and drawbacks.', '… is a double-edged sword.', 'to weigh up the pros and cons of…'],
+        ['For this reason,…', 'For the reasons outlined above,…', 'Therefore,…', 'Thus,…'],
+        ['It is true that…, but…', 'Admittedly,…', 'While I accept that…, I believe…', 'While it may be true that…,'],
+        ['In my view,…', 'From my perspective,…', 'It seems to me that…', 'My own view is that…', 'I would argue that…'],
+        // Band 7: замены, которые подходят к тем же предложениям
+        ['harmful', 'severe'], ['crucial', 'beneficial'], ['improve', 'transform'], ['purchase', 'obtain'],
+        ['investigate', 'determine', 'discuss', 'tackle'], ['launch', 'establish'], ['prevent', 'eliminate', 'tackle', 'reduce'],
+        ['certain', 'evident'], ['hazardous', 'challenging'],
+        // лексика по темам: почти одинаковые по смыслу
+        ['to be addicted to', 'to rely heavily on'], ['a sedentary lifestyle', 'physical inactivity'], ['to commit a crime', 'to break the law'],
+        ['urbanisation', 'to migrate to cities'], ['cultural diversity', 'a melting pot']
+    ],
+
     sets: [
         {
             id: 'w2_intro', icon: '🚪', title: 'Вступление', desc: 'Как начать эссе и перефразировать тему',
+            en: {
+                title: 'Introduction',
+                desc: 'How to start an essay and paraphrase the topic',
+                note: 'Do not copy the question word for word: the examiner does not count copied words. Paraphrase it in your own words.'
+            },
             note: 'Не переписывай вопрос дословно: экзаменатор не засчитывает скопированные слова. Перефразируй своими словами.',
             items: [
                 { p: 'It is often argued that…', ru: 'Часто утверждают, что…', ex: '*It is often argued that* university education should be free for everyone.' },
@@ -232,6 +419,11 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_thesis', icon: '🙋', title: 'Своё мнение', desc: 'Тезис: что думаешь ты',
+            en: {
+                title: 'Your opinion',
+                desc: 'Thesis: what you think',
+                note: 'In an Opinion essay, your position must already be stated in the introduction. “I think” in every paragraph is a sign of a poor vocabulary: vary the wording.'
+            },
             note: 'В эссе типа Opinion позицию нужно высказать уже во вступлении. «I think» в каждом абзаце — признак бедного словаря: чередуй формулировки.',
             items: [
                 { p: 'I strongly believe that…', ru: 'Я твёрдо убеждён, что…', ex: '*I strongly believe that* governments should invest more in public transport.' },
@@ -252,6 +444,11 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_add', icon: '➕', title: 'Порядок и добавление', desc: 'Перечислить аргументы и добавить новый',
+            en: {
+                title: 'Sequence and addition',
+                desc: 'List arguments and add a new one',
+                note: 'Firstly / Secondly are good for starting a paragraph, but do not number every sentence: the examiner lowers the score for mechanical linking.'
+            },
             note: 'Firstly / Secondly хороши для начала абзаца, но не нумеруй каждое предложение: экзаменатор снижает балл за механические связки.',
             items: [
                 { p: 'Firstly,…', ru: 'Во-первых,…', ex: '*Firstly*, free education would give everyone equal opportunities.' },
@@ -263,7 +460,7 @@ window.IELTS_SKILLS.w2 = {
                 { p: 'Moreover,…', ru: 'Помимо этого,…', ex: '*Moreover*, public transport produces far less pollution than private cars.' },
                 { p: 'Another key point is that…', ru: 'Ещё один важный момент: …', ex: '*Another key point is that* online courses are often cheaper.' },
                 { p: 'A further advantage is that…', ru: 'Ещё одно преимущество в том, что…', ex: '*A further advantage is that* flexible hours reduce stress.' },
-                { p: 'Not only does…, but it also…', ru: 'Не только…, но и…', ex: '*Not only* does recycling reduce waste, but it also saves energy.', n: 'После Not only в начале предложения порядок слов как в вопросе: Not only does it…', b: 7 },
+                { p: 'Not only does…, but it also…', ru: 'Не только…, но и…', ex: '*Not only* does recycling reduce waste, but it also saves energy.', n: 'После Not only в начале предложения порядок слов как в вопросе: Not only does it…', b: 7, en: { n: 'After Not only at the start of a sentence, the word order is like a question: Not only does it…' } },
                 { p: 'Equally important is…', ru: 'Не менее важно…', ex: '*Equally important is* the role of parents in a child\'s education.', b: 7 },
                 { p: 'Along with…,', ru: 'Наряду с…,', ex: '*Along with* lower costs, online shopping offers greater choice.' },
                 { p: 'Similarly,…', ru: 'Аналогично,…', ex: '*Similarly*, many young people prefer streaming to traditional television.' },
@@ -272,6 +469,11 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_contrast', icon: '↔️', title: 'Контраст и уступка', desc: 'Противопоставить и признать чужой довод',
+            en: {
+                title: 'Contrast and concession',
+                desc: 'Contrast ideas and acknowledge the other side',
+                note: 'A concession (Admittedly…, However…) shows mature argument: you see the counter-argument and respond to it.'
+            },
             note: 'Уступка (Admittedly…, However…) показывает зрелую аргументацию: ты видишь контрдовод и отвечаешь на него.',
             items: [
                 { p: 'However,…', ru: 'Однако,…', ex: 'Cars are convenient. *However*, they are a major source of pollution.' },
@@ -280,19 +482,23 @@ window.IELTS_SKILLS.w2 = {
                 { p: 'Nevertheless,…', ru: 'Тем не менее,…', ex: 'The plan is expensive. *Nevertheless*, it would save money in the long run.' },
                 { p: 'Although…,', ru: 'Хотя…,', ex: '*Although* tourism creates jobs, it can damage the environment.' },
                 { p: 'Despite the fact that…', ru: 'Несмотря на то что…', ex: '*Despite the fact that* fast food is unhealthy, many people eat it every day.' },
-                { p: 'In spite of…', ru: 'Несмотря на…', ex: '*In spite of* the high cost, many families choose private schools.', n: 'После in spite of / despite идёт существительное, а не целое предложение.' },
+                { p: 'In spite of…', ru: 'Несмотря на…', ex: '*In spite of* the high cost, many families choose private schools.', n: 'После in spite of / despite идёт существительное, а не целое предложение.', en: { n: 'In spite of / despite are followed by a noun, not a whole clause.' } },
                 { p: 'In contrast,…', ru: 'В отличие от этого,…', ex: 'Older people often prefer newspapers. *In contrast*, the young get their news online.' },
                 { p: '…, whereas…', ru: '…, тогда как…', ex: 'Some students learn best alone, *whereas* others need to work in groups.' },
                 { p: 'Admittedly,…', ru: 'Надо признать,…', ex: '*Admittedly*, there are some risks involved in this approach.', b: 7 },
                 { p: 'That said,…', ru: 'И всё же / При этом', ex: 'Technology has made us more connected. *That said*, many people feel lonelier than ever.', b: 7 },
                 { p: 'It is true that…, but…', ru: 'Действительно,…, но…', ex: '*It is true that* exams cause stress, but they also motivate students.' },
                 { p: 'While it may be true that…,', ru: 'Хотя, возможно, и правда, что…,', ex: '*While it may be true that* robots replace some jobs, they also create new ones.', b: 7 },
-                { p: 'On the contrary,…', ru: 'Напротив,…', ex: 'Homework is not a waste of time. *On the contrary*, it helps students remember what they learn.', n: 'Только чтобы опровергнуть предыдущее утверждение, а не для простого сравнения (для него — In contrast).' },
+                { p: 'On the contrary,…', ru: 'Напротив,…', ex: 'Homework is not a waste of time. *On the contrary*, it helps students remember what they learn.', n: 'Только чтобы опровергнуть предыдущее утверждение, а не для простого сравнения (для него — In contrast).', en: { n: 'Only to reject the previous statement, not for a simple comparison (for that, use In contrast).' } },
                 { p: 'Conversely,…', ru: 'И наоборот,…', ex: 'Wealthy countries consume most resources. *Conversely*, poorer nations suffer most from climate change.', b: 7 }
             ]
         },
         {
             id: 'w2_cause', icon: '🔗', title: 'Причина и следствие', desc: 'Объяснить, почему и к чему это ведёт',
+            en: {
+                title: 'Cause and effect',
+                desc: 'Explain why, and what it leads to'
+            },
             items: [
                 { p: 'As a result,…', ru: 'В результате,…', ex: 'Many factories closed. *As a result*, unemployment rose sharply.' },
                 { p: 'Consequently,…', ru: 'Следовательно,…', ex: 'Prices have risen. *Consequently*, many families are struggling.' },
@@ -313,6 +519,11 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_example', icon: '🔍', title: 'Примеры и доказательства', desc: 'Подкрепить аргумент',
+            en: {
+                title: 'Examples and evidence',
+                desc: 'Support an argument',
+                note: 'Do not invent exact figures or names of studies: the examiner can tell. General wording or an example from life is better.'
+            },
             note: 'Не выдумывай точные цифры и названия исследований: экзаменатор это видит. Лучше общие формулировки или пример из жизни.',
             items: [
                 { p: 'For example,…', ru: 'Например,…', ex: '*For example*, many universities now offer courses online.' },
@@ -326,11 +537,16 @@ window.IELTS_SKILLS.w2 = {
                 { p: 'This can be seen in…', ru: 'Это видно на примере …', ex: '*This can be seen in* the growing popularity of electric cars.' },
                 { p: '…, namely…', ru: '…, а именно…', ex: 'Two factors are crucial, *namely* cost and convenience.' },
                 { p: 'In particular,…', ru: 'В частности,…', ex: 'Young people, *in particular*, are affected by rising housing costs.' },
-                { p: 'From my own experience,…', ru: 'По собственному опыту,…', ex: '*From my own experience*, learning online requires a lot of self-discipline.', n: 'Уместно, если вопрос касается личного опыта; в остальных случаях лучше обобщённые примеры.' }
+                { p: 'From my own experience,…', ru: 'По собственному опыту,…', ex: '*From my own experience*, learning online requires a lot of self-discipline.', n: 'Уместно, если вопрос касается личного опыта; в остальных случаях лучше обобщённые примеры.', en: { n: 'Appropriate if the question is about personal experience; otherwise general examples are better.' } }
             ]
         },
         {
             id: 'w2_hedge', icon: '🤔', title: 'Осторожные формулировки', desc: 'Без категоричных «всегда» и «все»',
+            en: {
+                title: 'Cautious language',
+                desc: 'Without absolute “always” and “everyone”',
+                note: 'The examiner sees statements like “everyone”, “always”, “never” as weak argument. Soften them: tend to, in most cases, it is likely that.'
+            },
             note: 'Утверждения вроде «everyone», «always», «never» экзаменатор считает слабой аргументацией. Смягчай: tend to, in most cases, it is likely that.',
             items: [
                 { p: 'It could be argued that…', ru: 'Можно утверждать, что…', ex: '*It could be argued that* social media brings people closer together.' },
@@ -350,6 +566,10 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_views', icon: '👥', title: 'Чужие мнения и обобщение', desc: 'Сослаться на других и обобщить',
+            en: {
+                title: 'Other people’s views and generalising',
+                desc: 'Refer to others and generalise'
+            },
             items: [
                 { p: 'Some people believe that…', ru: 'Некоторые считают, что…', ex: '*Some people believe that* zoos protect endangered species.' },
                 { p: 'Others argue that…', ru: 'Другие утверждают, что…', ex: '*Others argue that* animals should never be kept in captivity.' },
@@ -367,6 +587,10 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_problem', icon: '🛠', title: 'Проблемы и решения', desc: 'Для эссе Problem – Solution',
+            en: {
+                title: 'Problems and solutions',
+                desc: 'For Problem – Solution essays'
+            },
             items: [
                 { p: 'One of the main causes of … is…', ru: 'Одна из главных причин … — …', ex: '*One of the main causes of* traffic congestion is the number of private cars.' },
                 { p: 'This problem stems from…', ru: 'Эта проблема вытекает из…', ex: '*This problem stems from* a lack of investment in public services.', b: 7 },
@@ -387,23 +611,32 @@ window.IELTS_SKILLS.w2 = {
         },
         {
             id: 'w2_advdis', icon: '⚖️', title: 'Плюсы и минусы', desc: 'Для эссе Advantages – Disadvantages',
+            en: {
+                title: 'Pros and cons',
+                desc: 'For Advantages – Disadvantages essays'
+            },
             items: [
                 { p: 'The main advantage of … is that…', ru: 'Главное преимущество … в том, что…', ex: '*The main advantage of* online learning is its flexibility.' },
                 { p: 'One major drawback of … is…', ru: 'Один из серьёзных недостатков … — …', ex: '*One major drawback of* city life is the high cost of living.' },
                 { p: '… outweigh …', ru: '… перевешивают …', ex: 'In my view, the benefits *outweigh* the drawbacks.' },
                 { p: '… offers a number of benefits.', ru: '… даёт ряд преимуществ.', ex: 'Living abroad *offers a number of benefits*.' },
-                { p: 'On the plus side,…', ru: 'Из плюсов: …', ex: '*On the plus side*, working from home saves time.', n: 'Чуть менее формально, но в эссе допустимо.' },
+                { p: 'On the plus side,…', ru: 'Из плюсов: …', ex: '*On the plus side*, working from home saves time.', n: 'Чуть менее формально, но в эссе допустимо.', en: { n: 'Slightly less formal, but acceptable in an essay.' } },
                 { p: 'The downside is that…', ru: 'Минус в том, что…', ex: '*The downside is that* it can be hard to separate work and home life.' },
                 { p: '… is beneficial for…', ru: '… полезно для…', ex: 'Learning a musical instrument *is beneficial for* children\'s development.' },
                 { p: '… has a detrimental effect on…', ru: '… пагубно влияет на…', ex: 'Lack of sleep *has a detrimental effect on* concentration.', b: 7 },
                 { p: 'One cannot ignore the fact that…', ru: 'Нельзя игнорировать тот факт, что…', ex: '*One cannot ignore the fact that* nuclear accidents can be catastrophic.', b: 7 },
                 { p: '… comes at a cost.', ru: '… имеет свою цену.', ex: 'This convenience *comes at a cost*.', b: 7 },
                 { p: 'to weigh up the pros and cons of…', ru: 'взвесить плюсы и минусы…', ex: 'Before moving abroad, it is wise to weigh up *the pros and cons*.' },
-                { p: '… is a double-edged sword.', ru: '… палка о двух концах.', ex: 'Social media *is a double-edged sword*.', n: 'Устойчивое выражение: в эссе уместно один раз.', b: 7 }
+                { p: '… is a double-edged sword.', ru: '… палка о двух концах.', ex: 'Social media *is a double-edged sword*.', n: 'Устойчивое выражение: в эссе уместно один раз.', b: 7, en: { n: 'A fixed expression: fine once in an essay.' } }
             ]
         },
         {
             id: 'w2_concl', icon: '🏁', title: 'Заключение', desc: 'Подвести итог',
+            en: {
+                title: 'Conclusion',
+                desc: 'Sum up',
+                note: 'Do not add new arguments or examples in the conclusion: only a summary and your position.'
+            },
             note: 'В заключении не добавляй новых аргументов и примеров: только итог и твоя позиция.',
             items: [
                 { p: 'In conclusion,…', ru: 'В заключение,…', ex: '*In conclusion*, I believe the advantages of this trend are greater.' },
@@ -480,100 +713,100 @@ window.IELTS_SKILLS.w2 = {
     // ---------- Чего избегать ----------
     // g: 'style' — разговорный стиль, 'error' — типичные ошибки русскоязычных
     avoid: [
-        { g: 'style', bad: 'There are a lot of reasons for this.', good: 'There are numerous reasons for this.', why: 'a lot of / lots of — разговорное. В эссе: numerous, a large number of, a great deal of.' },
-        { g: 'style', bad: 'Kids spend too much time online.', good: 'Children spend too much time online.', why: 'kids — разговорное слово.' },
-        { g: 'style', bad: 'It doesn\'t solve the problem.', good: 'It does not solve the problem.', why: 'Сокращения (don\'t, it\'s, can\'t) в академическом письме не используются.' },
-        { g: 'style', bad: 'And this is not the only problem.', good: 'In addition, this is not the only problem.', why: 'And, But, So в начале предложения звучат разговорно. Лучше In addition, However, Therefore.' },
-        { g: 'style', bad: 'People buy clothes, gadgets, etc.', good: 'People buy items such as clothes and gadgets.', why: 'etc. и and so on выглядят как недосказанность: назови конкретные примеры через such as.' },
-        { g: 'style', bad: 'If you exercise, you feel better.', good: 'People who exercise regularly tend to feel better.', why: 'Обращение «you» к читателю — разговорный стиль. Пиши обобщённо: people, individuals, one.' },
-        { g: 'style', bad: 'Why do people do this? Because it is cheap.', good: 'People do this mainly because it is cheap.', why: 'Риторические вопросы в эссе неуместны: пиши утверждения.' },
-        { g: 'style', bad: 'This is a really, really big problem!', good: 'This is an extremely serious problem.', why: 'really, very very и восклицательные знаки — эмоциональный разговорный стиль.' },
-        { g: 'style', bad: 'In my opinion, I think that…', good: 'In my opinion,…', why: 'In my opinion и I think значат одно и то же: это тавтология.' },
-        { g: 'style', bad: 'Since time immemorial, people have argued about this.', good: 'People have long argued about this.', why: 'Выученные пафосные клише экзаменатор узнаёт и не засчитывает как хороший словарь.' },
-        { g: 'style', bad: 'Last but not least, it is cheap.', good: 'Finally, it is cheap.', why: 'Затёртое клише. Простое Finally звучит естественнее.' },
-        { g: 'style', bad: 'Everybody knows that smoking is bad.', good: 'It is widely accepted that smoking is harmful.', why: '«Все знают» — слишком категорично и разговорно.' },
-        { g: 'style', bad: 'The plan is OK, but it costs a lot of money.', good: 'The plan is acceptable, but it is very costly.', why: 'OK и a lot of money — разговорные. В эссе: acceptable, satisfactory; costly, expensive.' },
-        { g: 'error', bad: 'In nowadays, many people work remotely.', good: 'Nowadays, many people work remotely.', why: 'Калька с «в наше время». Nowadays без предлога.' },
-        { g: 'error', bad: 'The most of people prefer cities.', good: 'Most people prefer cities.', why: 'Most people без the и of.' },
-        { g: 'error', bad: 'This essay will discuss about both views.', good: 'This essay will discuss both views.', why: 'discuss без about (но a discussion about).' },
-        { g: 'error', bad: 'Success depends from hard work.', good: 'Success depends on hard work.', why: 'depend on, а не from.' },
-        { g: 'error', bad: 'Students need more informations.', good: 'Students need more information.', why: 'information, advice, knowledge, research неисчисляемые: без -s и без a.' },
-        { g: 'error', bad: 'People is becoming more aware of this.', good: 'People are becoming more aware of this.', why: 'people — множественное число: people are.' },
-        { g: 'error', bad: 'According to me, this is unfair.', good: 'In my view, this is unfair.', why: 'According to me не говорят. According to + чужое мнение (According to experts).' },
-        { g: 'error', bad: 'On my opinion, this is a mistake.', good: 'In my opinion, this is a mistake.', why: 'Предлог in: in my opinion, in my view.' },
-        { g: 'error', bad: 'Many students do mistakes in exams.', good: 'Many students make mistakes in exams.', why: 'make a mistake, make a decision; но do research, do harm.' },
-        { g: 'error', bad: 'It is more easier to study online.', good: 'It is easier to study online.', why: 'Двойное сравнение: либо easier, либо more + длинное прилагательное.' },
-        { g: 'error', bad: 'The government must to act now.', good: 'The government must act now.', why: 'После must, can, should глагол без to.' },
-        { g: 'error', bad: 'Technology has many advantages for the society.', good: 'Technology has many advantages for society.', why: 'society в общем смысле без артикля (как nature, education).' },
-        { g: 'error', bad: 'This problem is actual today.', good: 'This problem is relevant today.', why: 'actual = «фактический», а не «актуальный». Актуальный — relevant, topical.' }
+        { g: 'style', bad: 'There are a lot of reasons for this.', good: 'There are numerous reasons for this.', why: 'a lot of / lots of — разговорное. В эссе: numerous, a large number of, a great deal of.', en: { why: 'a lot of / lots of are informal. In an essay: numerous, a large number of, a great deal of.' } },
+        { g: 'style', bad: 'Kids spend too much time online.', good: 'Children spend too much time online.', why: 'kids — разговорное слово.', en: { why: 'kids is an informal word.' } },
+        { g: 'style', bad: 'It doesn\'t solve the problem.', good: 'It does not solve the problem.', why: 'Сокращения (don\'t, it\'s, can\'t) в академическом письме не используются.', en: { why: 'Contractions (don\'t, it\'s, can\'t) are not used in academic writing.' } },
+        { g: 'style', bad: 'And this is not the only problem.', good: 'In addition, this is not the only problem.', why: 'And, But, So в начале предложения звучат разговорно. Лучше In addition, However, Therefore.', en: { why: 'And, But, So at the start of a sentence sound informal. In addition, However, Therefore are better.' } },
+        { g: 'style', bad: 'People buy clothes, gadgets, etc.', good: 'People buy items such as clothes and gadgets.', why: 'etc. и and so on выглядят как недосказанность: назови конкретные примеры через such as.', en: { why: 'etc. and and so on look like something is left unsaid: name specific examples with such as.' } },
+        { g: 'style', bad: 'If you exercise, you feel better.', good: 'People who exercise regularly tend to feel better.', why: 'Обращение «you» к читателю — разговорный стиль. Пиши обобщённо: people, individuals, one.', en: { why: 'Addressing the reader as “you” is informal. Write in general terms: people, individuals, one.' } },
+        { g: 'style', bad: 'Why do people do this? Because it is cheap.', good: 'People do this mainly because it is cheap.', why: 'Риторические вопросы в эссе неуместны: пиши утверждения.', en: { why: 'Rhetorical questions are out of place in an essay: write statements.' } },
+        { g: 'style', bad: 'This is a really, really big problem!', good: 'This is an extremely serious problem.', why: 'really, very very и восклицательные знаки — эмоциональный разговорный стиль.', en: { why: 'really, very very and exclamation marks are an emotional, informal style.' } },
+        { g: 'style', bad: 'In my opinion, I think that…', good: 'In my opinion,…', why: 'In my opinion и I think значат одно и то же: это тавтология.', en: { why: 'In my opinion and I think mean the same thing: this is repetition.' } },
+        { g: 'style', bad: 'Since time immemorial, people have argued about this.', good: 'People have long argued about this.', why: 'Выученные пафосные клише экзаменатор узнаёт и не засчитывает как хороший словарь.', en: { why: 'The examiner recognises memorised high-flown clichés and does not count them as good vocabulary.' } },
+        { g: 'style', bad: 'Last but not least, it is cheap.', good: 'Finally, it is cheap.', why: 'Затёртое клише. Простое Finally звучит естественнее.', en: { why: 'A worn-out cliché. A simple Finally sounds more natural.' } },
+        { g: 'style', bad: 'Everybody knows that smoking is bad.', good: 'It is widely accepted that smoking is harmful.', why: '«Все знают» — слишком категорично и разговорно.', en: { why: '“Everybody knows” is too absolute and informal.' } },
+        { g: 'style', bad: 'The plan is OK, but it costs a lot of money.', good: 'The plan is acceptable, but it is very costly.', why: 'OK и a lot of money — разговорные. В эссе: acceptable, satisfactory; costly, expensive.', en: { why: 'OK and a lot of money are informal. In an essay: acceptable, satisfactory; costly, expensive.' } },
+        { g: 'error', bad: 'In nowadays, many people work remotely.', good: 'Nowadays, many people work remotely.', why: 'Калька с «в наше время». Nowadays без предлога.', en: { why: 'A word-for-word translation of «в наше время». Nowadays takes no preposition.' } },
+        { g: 'error', bad: 'The most of people prefer cities.', good: 'Most people prefer cities.', why: 'Most people без the и of.', en: { why: 'Most people, without the and of.' } },
+        { g: 'error', bad: 'This essay will discuss about both views.', good: 'This essay will discuss both views.', why: 'discuss без about (но a discussion about).', en: { why: 'discuss takes no about (but a discussion about).' } },
+        { g: 'error', bad: 'Success depends from hard work.', good: 'Success depends on hard work.', why: 'depend on, а не from.', en: { why: 'depend on, not from («зависеть от»).' } },
+        { g: 'error', bad: 'Students need more informations.', good: 'Students need more information.', why: 'information, advice, knowledge, research неисчисляемые: без -s и без a.', en: { why: 'information, advice, knowledge, research are uncountable: no -s and no a.' } },
+        { g: 'error', bad: 'People is becoming more aware of this.', good: 'People are becoming more aware of this.', why: 'people — множественное число: people are.', en: { why: 'people is plural: people are.' } },
+        { g: 'error', bad: 'According to me, this is unfair.', good: 'In my view, this is unfair.', why: 'According to me не говорят. According to + чужое мнение (According to experts).', en: { why: 'According to me is not used (from «по-моему»). According to + someone else’s view (According to experts).' } },
+        { g: 'error', bad: 'On my opinion, this is a mistake.', good: 'In my opinion, this is a mistake.', why: 'Предлог in: in my opinion, in my view.', en: { why: 'The preposition is in: in my opinion, in my view.' } },
+        { g: 'error', bad: 'Many students do mistakes in exams.', good: 'Many students make mistakes in exams.', why: 'make a mistake, make a decision; но do research, do harm.', en: { why: 'make a mistake, make a decision; but do research, do harm.' } },
+        { g: 'error', bad: 'It is more easier to study online.', good: 'It is easier to study online.', why: 'Двойное сравнение: либо easier, либо more + длинное прилагательное.', en: { why: 'A double comparative: either easier, or more + a long adjective.' } },
+        { g: 'error', bad: 'The government must to act now.', good: 'The government must act now.', why: 'После must, can, should глагол без to.', en: { why: 'After must, can, should, the verb has no to.' } },
+        { g: 'error', bad: 'Technology has many advantages for the society.', good: 'Technology has many advantages for society.', why: 'society в общем смысле без артикля (как nature, education).', en: { why: 'society in the general sense takes no article (like nature, education).' } },
+        { g: 'error', bad: 'This problem is actual today.', good: 'This problem is relevant today.', why: 'actual = «фактический», а не «актуальный». Актуальный — relevant, topical.', en: { why: 'actual means «фактический», not «актуальный». «Актуальный» is relevant, topical.' } }
     ],
 
     // ---------- Лексика по частым темам ----------
     topics: [
-        { id: 'education', icon: '🎓', title: 'Образование', items: [
+        { id: 'education', icon: '🎓', title: 'Образование', en: { title: 'Education' }, items: [
             ['compulsory education', 'обязательное образование'], ['tuition fees', 'плата за обучение'], ['higher education', 'высшее образование'],
             ['academic performance', 'успеваемость'], ['vocational training', 'профессиональное обучение'], ['distance learning', 'дистанционное обучение'],
             ['rote learning', 'зубрёжка'], ['critical thinking skills', 'навыки критического мышления'], ['to drop out of school', 'бросить школу'],
             ['a well-rounded education', 'разностороннее образование'], ['to acquire knowledge', 'получать знания'], ['the curriculum', 'учебная программа'],
             ['extracurricular activities', 'внеклассные занятия'], ['lifelong learning', 'обучение на протяжении всей жизни']
         ] },
-        { id: 'environment', icon: '🌍', title: 'Экология', items: [
+        { id: 'environment', icon: '🌍', title: 'Экология', en: { title: 'Environment' }, items: [
             ['climate change', 'изменение климата'], ['greenhouse gas emissions', 'выбросы парниковых газов'], ['renewable energy sources', 'возобновляемые источники энергии'],
             ['fossil fuels', 'ископаемое топливо'], ['carbon footprint', 'углеродный след'], ['to reduce waste', 'сокращать отходы'],
             ['deforestation', 'вырубка лесов'], ['endangered species', 'исчезающие виды'], ['environmentally friendly', 'экологичный'],
             ['sustainable development', 'устойчивое развитие'], ['natural habitats', 'естественная среда обитания'], ['single-use plastic', 'одноразовый пластик'],
             ['to take drastic measures', 'принимать решительные меры'], ['irreversible damage', 'необратимый ущерб']
         ] },
-        { id: 'technology', icon: '💻', title: 'Технологии', items: [
+        { id: 'technology', icon: '💻', title: 'Технологии', en: { title: 'Technology' }, items: [
             ['technological advances', 'технологический прогресс'], ['artificial intelligence', 'искусственный интеллект'], ['to be addicted to', 'быть зависимым от'],
             ['screen time', 'время у экрана'], ['online privacy', 'конфиденциальность в интернете'], ['the digital divide', 'цифровое неравенство'],
             ['to automate jobs', 'автоматизировать рабочие места'], ['cutting-edge technology', 'передовые технологии'], ['face-to-face interaction', 'живое общение'],
-            ['cybercrime', 'киберпреступность'], ['to rely heavily on', 'сильно зависеть от'], ['user-friendly', 'удобный в использовании'],
+            ['cybercrime', 'киберпреступность'], ['to rely heavily on', 'сильно полагаться на'], ['user-friendly', 'удобный в использовании'],
             ['social media platforms', 'социальные сети'], ['to stay connected', 'оставаться на связи']
         ] },
-        { id: 'health', icon: '🩺', title: 'Здоровье', items: [
+        { id: 'health', icon: '🩺', title: 'Здоровье', en: { title: 'Health' }, items: [
             ['a sedentary lifestyle', 'малоподвижный образ жизни'], ['a balanced diet', 'сбалансированное питание'], ['obesity rates', 'уровень ожирения'],
             ['life expectancy', 'продолжительность жизни'], ['preventive measures', 'профилактические меры'], ['mental health issues', 'проблемы с психическим здоровьем'],
             ['to boost the immune system', 'укреплять иммунитет'], ['public healthcare', 'государственное здравоохранение'], ['chronic diseases', 'хронические заболевания'],
             ['to lead a healthy lifestyle', 'вести здоровый образ жизни'], ['physical inactivity', 'недостаток физической активности'], ['to take regular exercise', 'регулярно заниматься спортом'],
             ['junk food', 'вредная еда, фастфуд'], ['medical treatment', 'лечение']
         ] },
-        { id: 'crime', icon: '⚖️', title: 'Преступность', items: [
+        { id: 'crime', icon: '⚖️', title: 'Преступность', en: { title: 'Crime' }, items: [
             ['crime rates', 'уровень преступности'], ['to commit a crime', 'совершить преступление'], ['juvenile crime', 'подростковая преступность'],
             ['a deterrent', 'сдерживающий фактор'], ['to serve a prison sentence', 'отбывать срок'], ['rehabilitation programmes', 'программы реабилитации'],
             ['to reoffend', 'совершить повторное преступление'], ['law enforcement', 'правоохранительные органы'], ['capital punishment', 'смертная казнь'],
             ['community service', 'общественные работы'], ['to tackle crime', 'бороться с преступностью'], ['petty crime', 'мелкие правонарушения'],
             ['to break the law', 'нарушать закон'], ['the root causes of crime', 'коренные причины преступности']
         ] },
-        { id: 'work', icon: '💼', title: 'Работа', items: [
+        { id: 'work', icon: '💼', title: 'Работа', en: { title: 'Work' }, items: [
             ['job satisfaction', 'удовлетворённость работой'], ['work-life balance', 'баланс работы и личной жизни'], ['flexible working hours', 'гибкий график'],
             ['to work remotely', 'работать удалённо'], ['career prospects', 'карьерные перспективы'], ['the unemployment rate', 'уровень безработицы'],
             ['to earn a living', 'зарабатывать на жизнь'], ['a demanding job', 'требовательная, тяжёлая работа'], ['job security', 'стабильность работы'],
             ['to climb the career ladder', 'подниматься по карьерной лестнице'], ['the gender pay gap', 'разрыв в оплате мужчин и женщин'], ['to be made redundant', 'попасть под сокращение'],
             ['a skilled workforce', 'квалифицированная рабочая сила'], ['burnout', 'выгорание']
         ] },
-        { id: 'global', icon: '🌐', title: 'Глобализация и культура', items: [
+        { id: 'global', icon: '🌐', title: 'Глобализация и культура', en: { title: 'Globalisation and culture' }, items: [
             ['cultural diversity', 'культурное разнообразие'], ['multinational corporations', 'транснациональные корпорации'], ['cultural identity', 'культурная идентичность'],
             ['to preserve traditions', 'сохранять традиции'], ['international trade', 'международная торговля'], ['developing countries', 'развивающиеся страны'],
             ['a global village', 'глобальная деревня'], ['to adapt to a new culture', 'адаптироваться к новой культуре'], ['mass tourism', 'массовый туризм'],
             ['to broaden your horizons', 'расширять кругозор'], ['a melting pot', 'плавильный котёл'], ['local businesses', 'местный бизнес'],
             ['cultural exchange', 'культурный обмен'], ['the spread of English', 'распространение английского']
         ] },
-        { id: 'media', icon: '📰', title: 'СМИ и реклама', items: [
+        { id: 'media', icon: '📰', title: 'СМИ и реклама', en: { title: 'Media and advertising' }, items: [
             ['the mass media', 'СМИ'], ['news coverage', 'освещение в новостях'], ['fake news', 'фейковые новости'],
             ['to manipulate public opinion', 'манипулировать общественным мнением'], ['a reliable source', 'надёжный источник'], ['celebrity culture', 'культ знаменитостей'],
             ['advertising campaigns', 'рекламные кампании'], ['to target young people', 'быть нацеленным на молодёжь'], ['freedom of the press', 'свобода прессы'],
             ['invasion of privacy', 'вторжение в частную жизнь'], ['sensationalism', 'погоня за сенсациями'], ['to go viral', 'стать вирусным'],
             ['consumer behaviour', 'потребительское поведение'], ['biased reporting', 'предвзятая подача новостей']
         ] },
-        { id: 'government', icon: '🏛', title: 'Государство и общество', items: [
+        { id: 'government', icon: '🏛', title: 'Государство и общество', en: { title: 'Government and society' }, items: [
             ['public spending', 'государственные расходы'], ['to allocate funds', 'выделять средства'], ['taxpayers\' money', 'деньги налогоплательщиков'],
             ['public services', 'государственные услуги'], ['infrastructure projects', 'инфраструктурные проекты'], ['social welfare', 'социальное обеспечение'],
             ['to impose restrictions', 'вводить ограничения'], ['to introduce legislation', 'принимать законы'], ['an ageing population', 'стареющее население'],
             ['income inequality', 'неравенство доходов'], ['to be a burden on', 'быть бременем для'], ['government subsidies', 'государственные субсидии'],
             ['to raise taxes', 'повышать налоги'], ['the general public', 'широкая общественность']
         ] },
-        { id: 'cities', icon: '🏙', title: 'Города и транспорт', items: [
+        { id: 'cities', icon: '🏙', title: 'Города и транспорт', en: { title: 'Cities and transport' }, items: [
             ['urbanisation', 'урбанизация'], ['traffic congestion', 'пробки на дорогах'], ['public transport', 'общественный транспорт'],
             ['urban sprawl', 'разрастание городов'], ['affordable housing', 'доступное жильё'], ['the cost of living', 'стоимость жизни'],
             ['rural areas', 'сельская местность'], ['overcrowded cities', 'перенаселённые города'], ['green spaces', 'зелёные зоны'],
@@ -619,6 +852,14 @@ window.IELTS_SKILLS.w2 = {
     // ---------- Конструктор: чем начать предложение ----------
     // группы связок по смыслу; в вариантах — одна связка нужной группы и по одной из других групп
     linkers: {
+        en: {
+            groups: {
+                contrast: 'Contrast',
+                addition: 'Addition',
+                result: 'Result',
+                example: 'Example'
+            }
+        },
         groups: {
             contrast: ['Противопоставление', ['However', 'Nevertheless', 'Even so']],
             addition: ['Добавление', ['Moreover', 'In addition', 'Furthermore', 'What is more']],
@@ -650,29 +891,35 @@ window.IELTS_SKILLS.w2 = {
     // ---------- Конструктор: найди ошибку ----------
     // [неверно|верно] — слово с ошибкой и исправление; [слово|] — лишнее слово
     errors: [
-        { s: 'Many people [thinks|think] that university education should be free.', why: 'people — множественное число: people think.' },
-        { s: 'Governments should invest more money [to|in] public transport.', why: 'invest in something.' },
-        { s: 'This essay will discuss both [point|points] of view.', why: 'После both — множественное число.' },
-        { s: 'The number of cars has increased [dramatical|dramatically] in recent years.', why: 'К глаголу — наречие: increased dramatically.' },
-        { s: 'Education plays an important role [on|in] society.', why: 'play a role in something.' },
-        { s: 'People who live in cities [has|have] more opportunities.', why: 'people — множественное число: people who live… have.' },
-        { s: 'Despite [of|] the cost, many people buy organic food.', why: 'Despite без of (in spite of — с of).' },
-        { s: 'There is a lot of useful [informations|information] online.', why: 'information — неисчисляемое, без -s.' },
-        { s: 'Parents should spend more time [for|with] their children.', why: 'spend time with somebody.' },
-        { s: 'In conclusion, I strongly believe [what|that] exams are necessary.', why: 'believe that…, а не what (калька с «что»).' },
-        { s: 'The government should [rise|raise] taxes on cigarettes.', why: 'raise — поднимать что-то; rise — подниматься самому.' },
-        { s: 'Many students suffer [of|from] stress before exams.', why: 'suffer from something.' },
-        { s: 'Older people are often [depend|dependent] on their families.', why: 'be dependent on (прилагательное) или depend on (глагол без be).' },
-        { s: 'Working from home has many [advantage|advantages].', why: 'many + множественное число.' },
-        { s: 'Advertising has a strong [affect|effect] on children.', why: 'effect — существительное, affect — глагол.' },
-        { s: 'Nowadays more and more people [is|are] moving to cities.', why: 'people — множественное число.' },
-        { s: 'It is difficult to find a good [work|job] without a degree.', why: 'a job — исчисляемое (работа-должность); work — неисчисляемое.' },
-        { s: 'Young people should be [encourage|encouraged] to vote.', why: 'Пассив: be + третья форма — be encouraged.' }
+        { s: 'Many people [thinks|think] that university education should be free.', why: 'people — множественное число: people think.', en: { why: 'people is plural: people think.' } },
+        { s: 'Governments should invest more money [to|in] public transport.', why: 'invest in something.', en: { why: 'invest in something.' } },
+        { s: 'This essay will discuss both [point|points] of view.', why: 'После both — множественное число.', en: { why: 'After both, use the plural.' } },
+        { s: 'The number of cars has increased [dramatical|dramatically] in recent years.', why: 'К глаголу — наречие: increased dramatically.', en: { why: 'A verb takes an adverb: increased dramatically.' } },
+        { s: 'Education plays an important role [on|in] society.', why: 'play a role in something.', en: { why: 'play a role in something.' } },
+        { s: 'People who live in cities [has|have] more opportunities.', why: 'people — множественное число: people who live… have.', en: { why: 'people is plural: people who live… have.' } },
+        { s: 'Despite [of|] the cost, many people buy organic food.', why: 'Despite без of (in spite of — с of).', en: { why: 'Despite takes no of (in spite of does).' } },
+        { s: 'There is a lot of useful [informations|information] online.', why: 'information — неисчисляемое, без -s.', en: { why: 'information is uncountable, no -s.' } },
+        { s: 'Parents should spend more time [for|with] their children.', why: 'spend time with somebody.', en: { why: 'spend time with somebody.' } },
+        { s: 'In conclusion, I strongly believe [what|that] exams are necessary.', why: 'believe that…, а не what (калька с «что»).', en: { why: 'believe that…, not what (a word-for-word translation of «что»).' } },
+        { s: 'The government should [rise|raise] taxes on cigarettes.', why: 'raise — поднимать что-то; rise — подниматься самому.', en: { why: 'raise means to lift something; rise means to go up by itself.' } },
+        { s: 'Many students suffer [of|from] stress before exams.', why: 'suffer from something.', en: { why: 'suffer from something.' } },
+        { s: 'Older people are often [depend|dependent] on their families.', why: 'be dependent on (прилагательное) или depend on (глагол без be).', en: { why: 'be dependent on (adjective) or depend on (verb, without be).' } },
+        { s: 'Working from home has many [advantage|advantages].', why: 'many + множественное число.', en: { why: 'many + plural.' } },
+        { s: 'Advertising has a strong [affect|effect] on children.', why: 'effect — существительное, affect — глагол.', en: { why: 'effect is a noun, affect is a verb.' } },
+        { s: 'Nowadays more and more people [is|are] moving to cities.', why: 'people — множественное число.', en: { why: 'people is plural.' } },
+        { s: 'It is difficult to find a good [work|job] without a degree.', why: 'a job — исчисляемое (работа-должность); work — неисчисляемое.', en: { why: 'a job is countable (a position); work is uncountable.' } },
+        { s: 'Young people should be [encourage|encouraged] to vote.', why: 'Пассив: be + третья форма — be encouraged.', en: { why: 'Passive: be + past participle, so be encouraged.' } }
     ],
 
     // ---------- Конструктор: переделай форму ----------
     transform: {
         title: 'Переделай форму',
+        en: {
+            title: 'Change the form',
+            desc: 'Verb ↔ noun: reduce crime → a reduction in crime. Changes like this make an essay more academic and help you avoid repetition.',
+            toB: 'Rewrite it with a noun or an adjective',
+            toA: 'Rewrite it with a verb'
+        },
         desc: 'Глагол ↔ существительное: reduce crime → a reduction in crime. Такие замены делают эссе академичнее и помогают не повторяться.',
         toB: 'Перепишите через существительное или прилагательное',
         toA: 'Перепишите через глагол',
@@ -682,7 +929,7 @@ window.IELTS_SKILLS.w2 = {
             { a: 'Technology has improved healthcare.', b: 'Technology has led to an improvement in healthcare.',
               wa: ['Technology has improvement healthcare.', 'Technology has improve healthcare.'], wb: ['Technology has led to an improve in healthcare.', 'Technology has led to an improving of healthcare.'] },
             { a: 'Tourism affects the environment.', b: 'Tourism has an effect on the environment.',
-              wa: ['Tourism effects the environment.', 'Tourism affects on the environment.'], wb: ['Tourism has an affect on the environment.', 'Tourism has an effect to the environment.'], n: 'affect — глагол (влиять), effect — существительное (влияние): have an effect on.' },
+              wa: ['Tourism effects the environment.', 'Tourism affects on the environment.'], wb: ['Tourism has an affect on the environment.', 'Tourism has an effect to the environment.'], n: 'affect — глагол (влиять), effect — существительное (влияние): have an effect on.', en: { n: 'affect is a verb («влиять»), effect is a noun («влияние»): have an effect on.' } },
             { a: 'Pollution harms people\'s health.', b: 'Pollution is harmful to people\'s health.',
               wa: ['Pollution harmful people\'s health.', 'Pollution harms to people\'s health.'], wb: ['Pollution is harm to people\'s health.', 'Pollution is harmed to people\'s health.'] },
             { a: 'Children benefit from sport.', b: 'Sport is beneficial to children.',
@@ -694,7 +941,7 @@ window.IELTS_SKILLS.w2 = {
             { a: 'People are increasingly concerned about privacy.', b: 'There is growing concern about privacy.',
               wa: ['People are increasingly concern about privacy.', 'People are increasing concerned about privacy.'], wb: ['There is growing concerned about privacy.', 'There is growing concerns about privacy.'] },
             { a: 'Prices have risen, so many families struggle.', b: 'Due to the rise in prices, many families struggle.',
-              wa: ['Prices have rose, so many families struggle.', 'Prices have raised, so many families struggle.'], wb: ['Due to prices have risen, many families struggle.', 'Due to the raise in prices, many families struggle.'], n: 'После due to — существительное, а не целое предложение: due to the rise in prices.' },
+              wa: ['Prices have rose, so many families struggle.', 'Prices have raised, so many families struggle.'], wb: ['Due to prices have risen, many families struggle.', 'Due to the raise in prices, many families struggle.'], n: 'После due to — существительное, а не целое предложение: due to the rise in prices.', en: { n: 'Due to is followed by a noun, not a whole clause: due to the rise in prices.' } },
             { a: 'Cities are growing rapidly, which causes traffic problems.', b: 'The rapid growth of cities causes traffic problems.',
               wa: ['Cities are growing rapid, which causes traffic problems.', 'Cities are grow rapidly, which causes traffic problems.'], wb: ['The rapidly growth of cities causes traffic problems.', 'The rapid grow of cities causes traffic problems.'] },
             { a: 'If people consume less, there will be less waste.', b: 'Lower consumption will result in less waste.',

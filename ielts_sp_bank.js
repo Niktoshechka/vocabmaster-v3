@@ -3,7 +3,7 @@
 // Формат: { id, icon, title, p1: [вопросы], cards: [{ title, points: [пункты карточки], p3: [вопросы обсуждения] }] }
 window.IELTS_SKILLS = window.IELTS_SKILLS || {};
 window.IELTS_SP_BANK = [
-    { id: 'hometown', icon: '🏘', title: 'Родной город', p1: [
+    { id: 'hometown', icon: '🏘', title: 'Родной город', en: { title: 'Hometown' }, p1: [
         'Where is your hometown?',
         'What do you like most about the place where you grew up?',
         'Is there anything you would like to change about your hometown?',
@@ -24,7 +24,7 @@ window.IELTS_SP_BANK = [
             'How can cities be made more pleasant to live in?'
         ] }
     ] },
-    { id: 'home', icon: '🏠', title: 'Дом и жильё', p1: [
+    { id: 'home', icon: '🏠', title: 'Дом и жильё', en: { title: 'Home and housing' }, p1: [
         'Do you live in a house or a flat?',
         'Which room in your home do you spend the most time in?',
         'What would you change about your home if you could?',
@@ -45,7 +45,7 @@ window.IELTS_SP_BANK = [
             'How does the place where people live affect their lifestyle?'
         ] }
     ] },
-    { id: 'workstudy', icon: '🎒', title: 'Работа и учёба', p1: [
+    { id: 'workstudy', icon: '🎒', title: 'Работа и учёба', en: { title: 'Work and studies' }, p1: [
         'Do you work or are you a student?',
         'Why did you choose this job or subject?',
         'What is the most interesting part of your work or studies?',
@@ -66,7 +66,7 @@ window.IELTS_SP_BANK = [
             'Do you think teachers will be replaced by technology one day?'
         ] }
     ] },
-    { id: 'hobbies', icon: '🎨', title: 'Хобби и свободное время', p1: [
+    { id: 'hobbies', icon: '🎨', title: 'Хобби и свободное время', en: { title: 'Hobbies and free time' }, p1: [
         'What do you usually do in your free time?',
         'Do you have more free time now than in the past?',
         'Is there a hobby you would like to take up?',
@@ -87,7 +87,7 @@ window.IELTS_SP_BANK = [
             'Is it better to relax alone or with other people?'
         ] }
     ] },
-    { id: 'food', icon: '🍝', title: 'Еда и кулинария', p1: [
+    { id: 'food', icon: '🍝', title: 'Еда и кулинария', en: { title: 'Food and cooking' }, p1: [
         'What kind of food do you like?',
         'Do you often cook at home?',
         'Is there any food you didn\'t like as a child but enjoy now?',
@@ -108,7 +108,7 @@ window.IELTS_SP_BANK = [
             'Will people eat very different food in the future?'
         ] }
     ] },
-    { id: 'travel', icon: '✈️', title: 'Путешествия', p1: [
+    { id: 'travel', icon: '✈️', title: 'Путешествия', en: { title: 'Travel' }, p1: [
         'Do you like travelling?',
         'Where did you go on your last holiday?',
         'Do you prefer travelling alone or with others?',
@@ -129,7 +129,7 @@ window.IELTS_SP_BANK = [
             'What can tourists learn from visiting other countries?'
         ] }
     ] },
-    { id: 'weather', icon: '☀️', title: 'Погода и природа', p1: [
+    { id: 'weather', icon: '☀️', title: 'Погода и природа', en: { title: 'Weather and nature' }, p1: [
         'What is the weather usually like where you live?',
         'What is your favourite season?',
         'Does the weather affect your mood?',
@@ -150,7 +150,7 @@ window.IELTS_SP_BANK = [
             'Should governments do more to protect the environment?'
         ] }
     ] },
-    { id: 'people', icon: '👪', title: 'Семья и друзья', p1: [
+    { id: 'people', icon: '👪', title: 'Семья и друзья', en: { title: 'Family and friends' }, p1: [
         'Do you have a large or a small family?',
         'How much time do you spend with your family?',
         'Who are you closest to in your family?',
@@ -171,7 +171,7 @@ window.IELTS_SP_BANK = [
             'Do parents spend enough time with their children nowadays?'
         ] }
     ] },
-    { id: 'tech', icon: '📱', title: 'Технологии и интернет', p1: [
+    { id: 'tech', icon: '📱', title: 'Технологии и интернет', en: { title: 'Technology and the internet' }, p1: [
         'How often do you use your phone?',
         'What do you mostly use the internet for?',
         'Could you live without your phone for a week?',
@@ -192,7 +192,7 @@ window.IELTS_SP_BANK = [
             'Should companies be allowed to collect data about their users?'
         ] }
     ] },
-    { id: 'shopping', icon: '🛍', title: 'Покупки и одежда', p1: [
+    { id: 'shopping', icon: '🛍', title: 'Покупки и одежда', en: { title: 'Shopping and clothes' }, p1: [
         'Do you enjoy shopping?',
         'Do you prefer shopping online or in shops?',
         'What kind of clothes do you usually wear?',
@@ -213,7 +213,7 @@ window.IELTS_SP_BANK = [
             'Do clothes say a lot about a person\'s personality?'
         ] }
     ] },
-    { id: 'sport', icon: '⚽', title: 'Спорт и здоровье', p1: [
+    { id: 'sport', icon: '⚽', title: 'Спорт и здоровье', en: { title: 'Sport and health' }, p1: [
         'Do you do any sport or exercise?',
         'What sports are popular in your country?',
         'Did you play any sports at school?',
@@ -234,7 +234,7 @@ window.IELTS_SP_BANK = [
             'Who is responsible for a person\'s health: the individual or the state?'
         ] }
     ] },
-    { id: 'music', icon: '🎵', title: 'Музыка', p1: [
+    { id: 'music', icon: '🎵', title: 'Музыка', en: { title: 'Music' }, p1: [
         'What kind of music do you like?',
         'When do you usually listen to music?',
         'Can you play a musical instrument?',
@@ -255,7 +255,7 @@ window.IELTS_SP_BANK = [
             'Are tickets for live events too expensive nowadays?'
         ] }
     ] },
-    { id: 'books', icon: '📚', title: 'Книги и чтение', p1: [
+    { id: 'books', icon: '📚', title: 'Книги и чтение', en: { title: 'Books and reading' }, p1: [
         'Do you like reading?',
         'What kind of books do you enjoy?',
         'Do you prefer paper books or e-books?',
@@ -276,7 +276,7 @@ window.IELTS_SP_BANK = [
             'Should schools teach students how to check facts?'
         ] }
     ] },
-    { id: 'films', icon: '🎬', title: 'Фильмы и ТВ', p1: [
+    { id: 'films', icon: '🎬', title: 'Фильмы и ТВ', en: { title: 'Films and TV' }, p1: [
         'Do you like watching films?',
         'What kind of films do you usually watch?',
         'Do you prefer watching films at home or at the cinema?',
@@ -297,7 +297,7 @@ window.IELTS_SP_BANK = [
             'Can television be a good way to educate people?'
         ] }
     ] },
-    { id: 'transport', icon: '🚌', title: 'Транспорт', p1: [
+    { id: 'transport', icon: '🚌', title: 'Транспорт', en: { title: 'Transport' }, p1: [
         'How do you usually get to work or school?',
         'Is public transport good where you live?',
         'Do you prefer travelling by car or by public transport?',
@@ -318,7 +318,7 @@ window.IELTS_SP_BANK = [
             'Should employers allow flexible working hours?'
         ] }
     ] },
-    { id: 'celebrations', icon: '🎉', title: 'Праздники и события', p1: [
+    { id: 'celebrations', icon: '🎉', title: 'Праздники и события', en: { title: 'Celebrations and events' }, p1: [
         'What is the most important holiday in your country?',
         'How do you usually celebrate your birthday?',
         'Do you like going to parties?',
@@ -339,7 +339,7 @@ window.IELTS_SP_BANK = [
             'How has gift-giving changed in your country?'
         ] }
     ] },
-    { id: 'childhood', icon: '🧸', title: 'Детство и воспоминания', p1: [
+    { id: 'childhood', icon: '🧸', title: 'Детство и воспоминания', en: { title: 'Childhood and memories' }, p1: [
         'Where did you grow up?',
         'What did you enjoy doing as a child?',
         'Did you have a favourite toy?',
@@ -360,7 +360,7 @@ window.IELTS_SP_BANK = [
             'Is it important to remember the past?'
         ] }
     ] },
-    { id: 'art', icon: '🖼', title: 'Искусство и творчество', p1: [
+    { id: 'art', icon: '🖼', title: 'Искусство и творчество', en: { title: 'Art and creativity' }, p1: [
         'Do you like art?',
         'Have you ever been to an art gallery?',
         'Did you enjoy drawing when you were a child?',
@@ -381,7 +381,7 @@ window.IELTS_SP_BANK = [
             'Why is creativity important in many jobs today?'
         ] }
     ] },
-    { id: 'animals', icon: '🐾', title: 'Животные', p1: [
+    { id: 'animals', icon: '🐾', title: 'Животные', en: { title: 'Animals' }, p1: [
         'Do you have a pet?',
         'What animals are popular as pets in your country?',
         'Did you have a pet when you were a child?',
@@ -402,7 +402,7 @@ window.IELTS_SP_BANK = [
             'Are children who grow up with pets more responsible?'
         ] }
     ] },
-    { id: 'learning', icon: '🗣', title: 'Языки и обучение', p1: [
+    { id: 'learning', icon: '🗣', title: 'Языки и обучение', en: { title: 'Languages and learning' }, p1: [
         'How long have you been learning English?',
         'What do you find most difficult about learning English?',
         'Would you like to learn another language?',
@@ -423,7 +423,7 @@ window.IELTS_SP_BANK = [
             'Do schools focus too much on getting the right answer?'
         ] }
     ] },
-    { id: 'routine', icon: '⏰', title: 'Распорядок дня', p1: [
+    { id: 'routine', icon: '⏰', title: 'Распорядок дня', en: { title: 'Daily routine' }, p1: [
         'What is your daily routine like?',
         'Are you a morning person or an evening person?',
         'What time do you usually go to bed?',
@@ -444,7 +444,7 @@ window.IELTS_SP_BANK = [
             'Should parents push their children to achieve more?'
         ] }
     ] },
-    { id: 'community', icon: '🤝', title: 'Соседи и общество', p1: [
+    { id: 'community', icon: '🤝', title: 'Соседи и общество', en: { title: 'Neighbours and community' }, p1: [
         'Do you know your neighbours well?',
         'Do neighbours in your country help each other?',
         'Have you ever done any volunteer work?',
