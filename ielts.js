@@ -1,5 +1,6 @@
 // ielts.js — вкладка «🎓 IELTS» (VocabMaster).
-// Контент блоков: window.IELTS_SKILLS.<id> (ielts_w2.js — Writing Task 2, ielts_sp.js — Speaking; остальные пока «скоро»).
+// Контент блоков: window.IELTS_SKILLS.<id> (ielts_w2.js — Writing Task 2, ielts_sp.js — Speaking, ielts_w1a/w1g.js — Task 1,
+//   ielts_rd.js — Reading со своими экранами через sk.render / sk.units / IeltsUI.api; Listening пока «скоро»).
 // Подписи экранов блока — DEFAULT_UI, блок переопределяет их полем ui. Части экзамена / типы эссе (types):
 //   задание — question (текст) или card (карточка Part 2), образец — sample (абзацы) или dialog ([{ q, a }]).
 // Экраны: главная (блоки навыков) → блок (подвкладки: о задании, типы эссе, фразы, band 7, ошибки, лексика) → тренажёр.
@@ -41,8 +42,9 @@
         { id: 'sp', icon: '🗣', title: 'Speaking', sub: 'Части 1–3: фразы для ответов, как выиграть время, идиомы для разговора' },
         { id: 'w1a', icon: '📈', title: 'Writing Task 1 · Academic', sub: 'Графики, таблицы, процессы и карты: тренды, сравнения, обзор' },
         { id: 'w1g', icon: '✉️', title: 'Writing Task 1 · General', sub: 'Письма: формальные, полуформальные и дружеские' },
-        { id: 'rl', icon: '🎧', title: 'Reading и Listening', sub: 'Перефразы, слова-сигналы для True / False / Not Given, ловушки на слух',
-            en: { title: 'Reading and Listening', sub: 'Paraphrases, signal words for True / False / Not Given, listening traps' } }
+        { id: 'rd' },
+        { id: 'ls', icon: '🎧', title: 'Listening', sub: 'Типы заданий, цифры и имена на слух, ловушки с поправками',
+            en: { sub: 'Question types, numbers and names by ear, self-correction traps' } }
     ];
     // подписи экранов блока; блок может переопределить любые из них в своём поле ui (английские — в uiEn); по умолчанию — для эссе
     const DEFAULT_UI = {};
@@ -177,7 +179,9 @@
             ...(sk.paraphrase ? [{ id: sk.id + '_para', kind: 'para', title: ui(sk).paraTitle }] : []),
             ...(sk.avoid ? [{ id: sk.id + '_avoid', kind: 'avoid', title: ui(sk).avoidTitle }] : []),
             ...(sk.topics || []).map(t => ({ id: sk.id + '_t_' + t.id, kind: 'topic', title: L('Лексика: ', 'Vocabulary: ') + tx(t, 'title'), topic: t })),
-            ...drillUnits(sk)
+            ...drillUnits(sk),
+            // свои наборы блока (Reading): { id, title, build: api => [вопросы] }
+            ...(sk.units ? sk.units(API) : [])
         ];
     }
     // ---------- конструктор: упражнения с проверкой по правилам (без ИИ) ----------
@@ -279,9 +283,10 @@
         return out;
     }
     function progress(sk, d) {
-        const u = units(sk);
-        if (!u.length) return 0;
-        return Math.round(u.reduce((s, x) => s + bestOf(d, x.id), 0) / u.length);
+        // блок может добавить свои результаты (Reading: пробные тексты) через progressIds
+        const ids = [...units(sk).map(x => x.id), ...(sk.progressIds ? sk.progressIds() : [])];
+        if (!ids.length) return 0;
+        return Math.round(ids.reduce((s, id) => s + bestOf(d, id), 0) / ids.length);
     }
     function unitById(sk, id) { return units(sk).find(u => u.id === id); }
 
@@ -525,6 +530,8 @@
         return k === 'gap' ? qGap(sk, set, it) : k === 'ruen' ? qRuEn(sk, set, it) : qEnRu(sk, set, it);
     }
     function buildQuestions(sk, unit) {
+        if (unit.build) return unit.build(API);
+        if (unit.kind === 'mix' && sk.mixBuild) return sk.mixBuild(API);
         if (unit.kind === 'phrases') return pick(unit.set.items, SESSION).map((it, i) => phraseQ(sk, unit.set, it, i));
         if (unit.kind === 'upgrade') return pick(sk.upgrades, SESSION).map(u => qUpgrade(sk, u));
         if (unit.kind === 'syn') return pick(synUses(sk), SESSION).map(x => qSyn(sk, x.g, x.use));
@@ -715,6 +722,11 @@
                     <span class="gr-topic-title">${h(tx(s, 'title'))}</span><span class="gr-topic-sub">${h(tx(s, 'sub'))}</span>
                     <span class="ie-soon">${L('скоро', 'soon')}</span></div>`;
             const pct = progress(s, d);
+            if (s.count) return `
+                <button class="gr-topic ie-skill" data-ie-skill="${s.id}"><span class="ie-skill-ico">${s.icon}</span>
+                    <span class="gr-topic-title">${h(tx(s, 'title'))}</span><span class="gr-topic-sub">${h(tx(s, 'sub'))}</span>
+                    <span class="gr-topic-meta">${h(tx(s, 'countLabel'))}: ${s.count()} · ${L('пройдено', 'done')} ${pct}%</span>
+                    <span class="gr-bar"><span class="gr-fill" style="width:${pct}%"></span></span></button>`;
             const n = (s.sets || []).reduce((a, x) => a + x.items.length, 0) + (s.upgrades || []).length + (s.avoid || []).length + (s.topics || []).reduce((a, t) => a + t.items.length, 0)
                 + (s.colloc || []).length + (s.transform ? s.transform.items.length : 0) + (s.synonyms || []).length;
             return `
@@ -743,7 +755,9 @@
         const subs = ui(sk).subs;
         const sub = subs.some(s => s[0] === view.sub) ? view.sub : 'guide';
         let body = '';
-        if (sub === 'guide') body = guideHtml(sk);
+        // свои экраны блока (Reading): sk.render[sub](API)
+        if (sk.render && sk.render[sub]) body = sk.render[sub](API);
+        else if (sub === 'guide') body = guideHtml(sk);
         else if (sub === 'types') body = typesHtml(sk);
         else if (sub === 'phrases') body = view.set ? setHtml(sk, view.set) : phrasesHtml(sk);
         else if (sub === 'upgrade') body = upgradeHtml(sk);
@@ -759,7 +773,7 @@
                 <button class="btn-secondary" data-ie-home>← IELTS</button>
                 <h2>${sk.icon} ${h(tx(sk, 'title'))}</h2>
                 ${langSwitch()}
-                <button class="btn-primary ie-mix-btn" data-ie-train="mix">${L('🎯 Смешанная тренировка', '🎯 Mixed practice')}</button>
+                ${sk.sets || sk.mixBuild ? `<button class="btn-primary ie-mix-btn" data-ie-train="mix">${L('🎯 Смешанная тренировка', '🎯 Mixed practice')}</button>` : ''}
             </div>
             <nav class="tips-toc ie-subs">${subs.map(([id, t]) => `<a href="#" class="${id === sub ? 'active' : ''}" data-ie-sub="${id}">${t}</a>`).join('')}</nav>
             <div class="ie-body">${body}</div>`;
@@ -1930,9 +1944,9 @@
         else if (ds.ieSet) { view.sub = 'phrases'; view.set = ds.ieSet; }
         else if (ds.ieSets !== undefined) { view.set = null; }
         else if (ds.ieType) { view.type = ds.ieType; }
-        else if (ds.ieTopic) { view.topic = ds.ieTopic; }
+        else if (ds.ieTopic !== undefined) { view.topic = ds.ieTopic || null; }   // пустое значение — назад к списку
         render();
-        if (!ds.ieType && !ds.ieTopic) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if ((!ds.ieType && !ds.ieTopic) || view.sub === 'practice') window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     // проверка текста: кнопки, ввод (счётчик + черновик), выбор задания
@@ -1990,5 +2004,26 @@
         render();
     });
 
-    window.IeltsUI = { renderTab, merge, KEY };
+    // для блоков со своими экранами (ielts_rd.js): помощники, перерисовка и запись результата
+    function recordScore(id, pct) {
+        const d = load();
+        const rec = d.s[id] || { best: 0, runs: 0, last: 0 };
+        rec.best = Math.max(Number(rec.best) || 0, pct);
+        rec.runs = (Number(rec.runs) || 0) + 1;
+        rec.last = Date.now();
+        d.s[id] = rec;
+        save(d);
+        if (window.Achv && Achv.schedule) Achv.schedule();
+        return rec.best;
+    }
+    const API = {
+        L, tx, h, isEn, cnt, quote, shuffle, pick, marked, speakBtn,
+        view: () => view,
+        render,
+        best: id => bestOf(load(), id),
+        recordScore,
+        rerender: () => { render(); }
+    };
+
+    window.IeltsUI = { renderTab, merge, KEY, api: API };
 })();

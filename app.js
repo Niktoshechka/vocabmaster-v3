@@ -512,8 +512,112 @@ function playRecorded(text, rateMul) {
 }
 loadRecordedManifest();
 
+// ---------- Озвучка текста в читалке: по предложениям, с паузой и скоростью ----------
+// Тексты читалки не записаны, их читает голос устройства. По предложениям — чтобы пауза продолжала с того же места,
+// скорость менялась на ходу, а Chrome не обрывал длинный текст через ~15 секунд.
+const ReaderTTS = (() => {
+    const RATES = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
+    let artId = null, parts = [], idx = 0, state = 'idle', token = 0;   // state: idle | playing | paused
+    const rate = () => {
+        const r = Number(localStorage.getItem('vm_reader_rate'));
+        return RATES.includes(r) ? r : 0.9;
+    };
+    const split = text => (text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [text]).map(s => s.trim()).filter(Boolean);
+    function paint() {
+        const box = document.querySelector('.reader-tts');
+        if (!box || box.dataset.art !== artId && state !== 'idle') return;
+        const btn = box.querySelector('[data-tts="toggle"]');
+        btn.textContent = state === 'playing' ? '⏸ Пауза' : state === 'paused' ? '▶ Продолжить' : '🔊 Озвучить текст';
+        btn.classList.toggle('btn-primary', state === 'playing');
+        box.querySelector('[data-tts="stop"]').hidden = state === 'idle';
+        const prog = box.querySelector('.reader-tts-prog');
+        prog.textContent = state === 'idle' ? '' : `${Math.min(idx + 1, parts.length)} / ${parts.length}`;
+        document.querySelectorAll('.article-text .tts-now').forEach(el => el.classList.remove('tts-now'));
+        if (state !== 'idle') document.querySelectorAll(`.article-text [data-s="${idx}"]`).forEach(el => el.classList.add('tts-now'));
+    }
+    function speakCurrent() {
+        if (!('speechSynthesis' in window)) return;
+        const my = ++token;
+        window.speechSynthesis.cancel();
+        if (idx >= parts.length) { state = 'idle'; idx = 0; paint(); return; }
+        const u = new SpeechSynthesisUtterance(parts[idx]);
+        u.lang = settings.accent;
+        u.rate = rate();
+        const voice = pickVoice();
+        if (voice) u.voice = voice;
+        u.onend = () => { if (my !== token || state !== 'playing') return; idx++; paint(); speakCurrent(); };
+        u.onerror = () => { if (my !== token || state !== 'playing') return; idx++; paint(); speakCurrent(); };
+        window.speechSynthesis.speak(u);
+        paint();
+    }
+    function start(art) {
+        if (artId !== art.id) { artId = art.id; parts = split(art.content); idx = 0; }
+        state = 'playing';
+        speakCurrent();
+    }
+    function pause() {
+        if (state !== 'playing') return;
+        state = 'paused'; token++;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        paint();
+    }
+    function stop() {
+        token++; state = 'idle'; idx = 0;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        paint();
+    }
+    function toggle(art) {
+        if (state === 'playing' && artId === art.id) pause();
+        else start(art);
+    }
+    function setRate(r) {
+        localStorage.setItem('vm_reader_rate', String(r));
+        if (state === 'playing') speakCurrent();   // текущее предложение заново, уже с новой скоростью
+    }
+    // разметка: кнопки и скорость; предложения нумеруются в openArticle через sentenceIndex
+    function controlsHtml(art) {
+        if (artId !== art.id) { stop(); artId = art.id; parts = split(art.content); idx = 0; }
+        const r = rate();
+        return `<div class="reader-tts" data-art="${esc(art.id)}">
+            <button class="btn-secondary" data-tts="toggle">🔊 Озвучить текст</button>
+            <button class="btn-secondary" data-tts="stop" hidden title="Остановить и начать сначала">⏹</button>
+            <label class="reader-tts-rate">Скорость
+                <select data-tts="rate">${RATES.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${x}×</option>`).join('')}</select>
+            </label>
+            <span class="reader-tts-prog"></span>
+        </div>`;
+    }
+    // для каждого слова текста — номер предложения, чтобы подсвечивать читаемое
+    function sentenceOfWords(text) {
+        const ps = split(text), map = [];
+        let s = 0, buf = '';
+        text.split(/(\s+)/).forEach(tok => {
+            if (!tok || /^\s+$/.test(tok)) return;
+            map.push(Math.min(s, ps.length - 1));
+            buf += (buf ? ' ' : '') + tok;
+            if (s < ps.length && buf.replace(/\s+/g, ' ').length >= ps[s].replace(/\s+/g, ' ').length) { s++; buf = ''; }
+        });
+        return map;
+    }
+    return { toggle, pause, stop, setRate, controlsHtml, sentenceOfWords, paint, isActive: () => state !== 'idle' };
+})();
+window.ReaderTTS = ReaderTTS;
+
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tts]');
+    if (!b || b.tagName === 'SELECT') return;
+    const art = articles.find(a => a.id === activeArticleId);
+    if (!art) return;
+    if (b.dataset.tts === 'toggle') ReaderTTS.toggle(art);
+    if (b.dataset.tts === 'stop') ReaderTTS.stop();
+});
+document.addEventListener('change', e => {
+    if (e.target.matches('[data-tts="rate"]')) ReaderTTS.setRate(Number(e.target.value));
+});
+
 function speakText(text) {
     if (!text) return;
+    if (ReaderTTS.isActive()) ReaderTTS.pause();   // нажали на слово во время чтения — ставим текст на паузу
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (playRecorded(text)) return;
     fallbackSpeak(text);
@@ -585,12 +689,6 @@ document.addEventListener('click', (e) => {
         speakText(speakEl.dataset.speak);
         return;
     }
-    const articleBtn = e.target.closest('[data-speak-article]');
-    if (articleBtn) {
-        const art = articles.find(a => a.id === articleBtn.dataset.speakArticle);
-        if (art) speakText(art.content);
-        return;
-    }
     const wordEl = e.target.closest('.clickable-word');
     if (wordEl) {
         openWordModal(wordEl.dataset.word);
@@ -613,6 +711,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 
         btn.classList.add('active');
         const targetTab = btn.dataset.tab;
+        if (targetTab !== 'reader') ReaderTTS.stop();
         document.getElementById(`tab-${targetTab}`).classList.add('active');
 
         if (targetTab === 'dictionary') renderDictionary(true);
@@ -2140,8 +2239,32 @@ function wordBaseForms(w) {
     return forms;
 }
 
+// Начальные формы слова ИЗ ТЕКСТА: snacks → snack, studies → study, stopped → stop, making → make.
+// 2026-12-10: раньше окончания отрезались и у слов словаря (heed → he), и в «Quiet Morning Routine» появлялось heed,
+// потому что в тексте есть he. Теперь формы строятся только от слова текста, основа короче 3 букв не считается
+// (seed ≠ see), а слова, которые лишь похожи на форму другого, не разбираются вовсе (evening ≠ even, news ≠ new).
+const NOT_INFLECTED = new Set(['evening', 'evenings', 'news', 'thing', 'things', 'shed', 'clothes', 'during', 'nothing', 'something', 'anything', 'everything', 'ceiling', 'species', 'series']);
+function textLemmas(token) {
+    const l = String(token).toLowerCase();
+    const out = new Set([l]);
+    if (NOT_INFLECTED.has(l)) return out;
+    const add = f => { if (f.length >= 3) out.add(f); };
+    const cons = s => s.length >= 2 && /[b-df-hj-np-tv-z]$|[^q]u$/.test(s);                   // + argu → argue
+    const undouble = s => { if (/([b-df-hj-np-tv-z])\1$/.test(s)) add(s.slice(0, -1)); };   // stopp → stop, runn → run
+    // короткая основа «согласная-гласная-согласная» без удвоения — это hate/tape, а не hat/tap
+    const shortCvc = s => /^[^aeiou]?[^aeiou][aeiou][^aeiouwxy]$/.test(s) && s.length <= 4;
+    const stem = s => { if (!shortCvc(s)) add(s); if (cons(s)) add(s + 'e'); undouble(s); }; // us → use, mak → make
+    if (l.endsWith('ies')) add(l.slice(0, -3) + 'y');
+    if (/(s|x|z|ch|sh|o)es$/.test(l)) add(l.slice(0, -2));                                   // boxes, wishes, tomatoes; hopes ≠ hop
+    if (l.endsWith('s') && !/(ss|us)$/.test(l) && !(l.endsWith('is') && l.length <= 4)) add(l.slice(0, -1));   // this ≠ thi, taxis → taxi
+    if (l.endsWith('ied')) { add(l.slice(0, -3) + 'y'); add(l.slice(0, -1)); }                                // tried → try, tied → tie
+    if (l.endsWith('ed') && !l.endsWith('eed')) stem(l.slice(0, -2));
+    if (l.endsWith('ing')) stem(l.slice(0, -3));
+    return out;
+}
+
 function isKnownWord(clean, knownSet) {
-    for (const f of wordBaseForms(clean)) {
+    for (const f of textLemmas(clean)) {
         if (knownSet.has(f)) return true;
     }
     return false;
@@ -2151,7 +2274,7 @@ function findExistingWord(raw) {
     const lower = raw.toLowerCase();
     const exact = words.find(w => w.word.toLowerCase() === lower);
     if (exact) return exact;
-    const forms = wordBaseForms(raw);
+    const forms = textLemmas(raw);
     return words.find(w => forms.has(w.word.toLowerCase())) || null;
 }
 
@@ -2180,18 +2303,15 @@ function renderArticlesList() {
 
 function getArticleVocab(art) {
     const tokens = (art.content.toLowerCase().match(/[a-z']+/g) || []).map(t => t.replace(/^'+|'+$/g, '')).filter(Boolean);
-    const tokenForms = tokens.map(t => wordBaseForms(t));
-    const tokenSet = new Set(tokens);
+    // слово словаря подходит, только если оно — одна из форм слова текста (см. textLemmas)
+    const tokenForms = tokens.map(t => textLemmas(t));
     const groups = { words: [], phrases: [], idioms: [] };
     const seen = new Set();
 
     const phraseMatches = (parts) => {
         outer: for (let i = 0; i + parts.length <= tokens.length; i++) {
             for (let j = 0; j < parts.length; j++) {
-                const pf = wordBaseForms(parts[j]);
-                let ok = false;
-                for (const f of tokenForms[i + j]) { if (pf.has(f)) { ok = true; break; } }
-                if (!ok) continue outer;
+                if (!tokenForms[i + j].has(parts[j])) continue outer;
             }
             return true;
         }
@@ -2206,8 +2326,7 @@ function getArticleVocab(art) {
         let found = false;
         if (parts.length === 1) {
             if (parts[0].length < 3) return;
-            for (const f of wordBaseForms(parts[0])) { if (tokenSet.has(f)) { found = true; break; } }
-            if (!found) found = tokenForms.some(forms => forms.has(parts[0]));
+            found = tokenForms.some(forms => forms.has(parts[0]));
         } else {
             found = phraseMatches(parts);
         }
@@ -2237,6 +2356,7 @@ function renderVocabGroup(title, icon, list, limit) {
 }
 
 function closeArticle() {
+    ReaderTTS.stop();
     activeArticleId = null;
     document.querySelector('.reader-layout').classList.remove('reading');
     document.querySelectorAll('#articles-list .article-item').forEach(el => el.classList.remove('active'));
@@ -2254,12 +2374,15 @@ function openArticle(art) {
     const viewer = document.getElementById('article-content-area');
     const knownSet = new Set(words.map(w => w.word.toLowerCase()));
 
+    const sentOf = ReaderTTS.sentenceOfWords(art.content);
+    let wi = 0;
     const htmlText = art.content.split(/(\s+)/).map(token => {
         if (!token || /^\s+$/.test(token)) return esc(token);
+        const s = sentOf[wi++];
         const clean = token.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
-        if (!clean) return esc(token);
+        if (!clean) return `<span data-s="${s}">${esc(token)}</span>`;
         const known = isKnownWord(clean, knownSet) ? ' known-word' : '';
-        return `<span class="clickable-word${known}" data-word="${esc(clean)}">${esc(token)}</span>`;
+        return `<span class="clickable-word${known}" data-s="${s}" data-word="${esc(clean)}">${esc(token)}</span>`;
     }).join('');
 
     const vocab = getArticleVocab(art);
@@ -2271,7 +2394,7 @@ function openArticle(art) {
         <button class="btn-secondary reader-back" onclick="closeArticle()">← К списку текстов</button>
         <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
             <span class="badge">${esc(art.level)} • ${esc(art.category || 'Text')}</span>
-            <button class="btn-secondary" data-speak-article="${esc(art.id)}">🔊 Озвучить текст</button>
+            ${ReaderTTS.controlsHtml(art)}
         </div>
         <h2 style="margin-top: 12px;">${esc(art.title)}</h2>
         <div class="article-text">${htmlText}</div>
@@ -2280,6 +2403,7 @@ function openArticle(art) {
             ${vocabHtml || '<p class="hint">В словаре пока нет слов или фраз из этого текста. Нажимайте на слова в тексте, чтобы добавлять их.</p>'}
         </div>
     `;
+    ReaderTTS.paint();
 }
 
 async function openWordModal(rawWord) {

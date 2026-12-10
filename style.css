@@ -2310,3 +2310,114 @@ mark.ie-m-ok { background: var(--good-soft-2); }
 .ie-timer.done .ie-timer-time { color: var(--bad-text); }
 .ie-timer.done .ie-timer-note { color: var(--bad-text); }
 .ie-timer.run, .ie-timer.low { position: sticky; top: 64px; z-index: 4; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+/* ---------- IELTS Reading (ielts_rd.js) ---------- */
+.rd-pass { display: grid; gap: 14px; margin-top: 8px; }
+.rd-text { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: .93rem; line-height: 1.6; }
+.rd-title { margin: 0 0 8px; font-size: 1.05rem; }
+.rd-para { margin: 0 0 10px; }
+.rd-para:last-child { margin-bottom: 0; }
+.rd-letter { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin-right: 6px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); font-size: .8rem; }
+.rd-ev { background: var(--warn-soft-2); color: inherit; border-radius: 4px; padding: 0 2px; }
+.rd-ev::before { content: attr(data-n); display: inline-block; margin-right: 3px; padding: 0 5px; border-radius: 8px; background: var(--warn-border); color: var(--warn-text); font-size: .7rem; font-weight: 700; vertical-align: 1px; }
+.rd-group { margin-bottom: 14px; }
+.rd-instr { font-size: .85rem; font-style: italic; color: var(--text-muted); margin: 0 0 8px; }
+.rd-box, .rd-diagram { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border: 1px dashed var(--primary-border); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: .88rem; }
+.rd-box b { display: inline-block; min-width: 26px; color: var(--primary-text); }
+.rd-box-title { margin: 0 0 2px; font-weight: 700; font-size: .82rem; }
+.rd-layer { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--surface); text-align: center; }
+.rd-layer-gap { border-style: dashed; border-color: var(--primary-border); }
+.rd-layer-gap b { color: var(--primary-text); margin-right: 4px; }
+.rd-layer small { display: block; color: var(--text-muted); font-size: .75rem; }
+.rd-qs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rd-q { display: flex; gap: 10px; align-items: flex-start; }
+.rd-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
+.rd-q-body { flex: 1; min-width: 0; }
+.rd-q-body > p { margin: 2px 0 6px; font-size: .92rem; }
+.rd-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rd-opts-col { flex-direction: column; }
+.rd-opt { border: 1px solid var(--border); background: var(--surface); color: var(--text-main); border-radius: 8px; padding: 6px 11px; font: inherit; font-size: .85rem; cursor: pointer; text-align: left; }
+.rd-opt:hover:not(:disabled) { border-color: var(--primary-border); background: var(--primary-soft); }
+.rd-opt.sel { border-color: var(--primary); background: var(--primary-soft-2); color: var(--primary-text); font-weight: 600; }
+.rd-opt.right { border-color: var(--good-border); background: var(--good-soft); color: var(--good-text); }
+.rd-opt.wrong { border-color: var(--bad-border); background: var(--bad-soft); color: var(--bad-text); }
+.rd-opt:disabled { cursor: default; }
+.rd-input { width: 100%; max-width: 280px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-main); font: inherit; }
+.rd-input:focus { outline: none; border-color: var(--primary); }
+.rd-input.right { border-color: var(--good-border); background: var(--good-soft); }
+.rd-input.wrong { border-color: var(--bad-border); background: var(--bad-soft); }
+.rd-fb { margin-top: 6px; padding: 7px 10px; border-radius: 8px; font-size: .85rem; border: 1px solid; }
+.rd-fb p { margin: 4px 0 0; }
+.rd-fb.ok { background: var(--good-soft); border-color: var(--good-border); }
+.rd-fb.bad { background: var(--bad-soft); border-color: var(--bad-border); }
+.rd-fb.ok b { color: var(--good-text); }
+.rd-fb.bad b { color: var(--bad-text); }
+.rd-limit { display: block; margin-top: 3px; color: var(--warn-text); }
+.rd-ev-line { color: var(--text-muted); font-style: italic; }
+.rd-score { padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); border: 1px solid var(--warn-border); margin-bottom: 10px; }
+.rd-score.ok { background: var(--good-soft); border-color: var(--good-border); }
+.rd-pass-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.rd-order { font-size: .82rem; font-weight: 600; color: var(--primary-text); margin: 4px 0 8px; }
+.rd-instr-list li { font-style: italic; }
+.rd-traps li::marker { content: '⚠️ '; }
+.rd-skills, .rd-tf3, .rd-train, .rd-cases { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 12px; }
+.rd-skills p, .rd-tf p, .rd-train p { margin: 4px 0 0; font-size: .87rem; }
+.rd-train .btn-primary { margin-top: 8px; }
+.rd-tf { border-left: 4px solid; }
+.rd-t { border-left-color: var(--good-border); }
+.rd-f { border-left-color: var(--bad-border); }
+.rd-ng { border-left-color: var(--warn-border); }
+.rd-case p { margin: 0 0 6px; font-size: .88rem; }
+.rd-case details summary { cursor: pointer; color: var(--primary-text); font-size: .85rem; }
+.rd-case-p { color: var(--text-muted); }
+.rd-case-s { font-weight: 600; }
+.rd-bands, .rd-signal { border-collapse: collapse; width: 100%; font-size: .87rem; margin-bottom: 4px; }
+.rd-bands th, .rd-bands td, .rd-signal th, .rd-signal td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
+.rd-bands thead th, .rd-signal thead th { background: var(--primary-soft); color: var(--primary-text); }
+.rd-bands tbody th { background: var(--surface-2); }
+.rd-signal td:last-child { font-weight: 700; white-space: nowrap; }
+@media (min-width: 960px) {
+    .rd-full { grid-template-columns: 1fr 1fr; align-items: start; }
+    .rd-full .rd-text { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow-y: auto; }
+}
+.rd-para-head { font-size: .95rem; color: var(--primary-text); }
+
+/* ---------- IELTS Listening (ielts_ls.js; остальное — стили rd-* из Reading) ---------- */
+.ls-q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ls-q-head p { margin: 0; font-size: .92rem; }
+.ls-play { flex: none; width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--primary); color: #fff; font-size: 1rem; cursor: pointer; box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 35%, transparent); }
+.ls-play:hover:not(:disabled) { filter: brightness(1.08); }
+.ls-play.playing { background: var(--bad-text); }
+.ls-play:disabled { background: var(--surface-3); color: var(--text-muted); box-shadow: none; cursor: default; }
+.ls-limit { color: var(--text-muted); font-size: .78rem; }
+.ls-script { margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: var(--surface); border: 1px dashed var(--border); }
+.ls-script p { margin: 2px 0; font-style: italic; }
+.ls-sp { margin-right: 5px; font-style: normal; }
+.ls-toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 10px; font-size: .87rem; }
+.ls-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ls-toggle input[type="checkbox"] { width: auto; height: auto; margin: 0; flex: none; }
+.ls-player { margin: 8px 0 14px; }
+.ls-player.live { position: sticky; top: 64px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.ls-player.live .ls-player-status { margin: 6px 0; }
+.ls-player-bar { height: 6px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.ls-player-bar span { display: block; height: 100%; background: var(--primary); transition: width .4s; }
+.ls-player-status { margin: 8px 0; font-size: .9rem; }
+.ls-count { font-size: 1.1rem; color: var(--primary-text); }
+.ls-player-btns { margin: 0; }
+.ls-form { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.ls-form-title { margin: 0 0 8px; font-weight: 700; text-align: center; }
+.ls-map { display: block; width: 100%; max-width: 560px; height: auto; margin: 4px auto 12px; }
+.ls-map-t { font-size: 18px; font-weight: 600; fill: var(--text-main); }
+.ls-map-s { font-size: 15px; fill: var(--warn-text); }
+.ls-transcript summary { cursor: pointer; font-weight: 700; }
+.ls-transcript p { margin: 6px 0; font-size: .9rem; line-height: 1.55; }
+.ls-narr { color: var(--text-muted); font-style: italic; }
+.ls-who { color: var(--primary-text); }
+
+/* читалка: озвучка текста с паузой и скоростью */
+.reader-tts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reader-tts [data-tts="stop"] { padding-left: 12px; padding-right: 12px; }
+.reader-tts-rate { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--text-muted); }
+.reader-tts-rate select { width: auto !important; min-width: 0; padding: 6px 8px; margin: 0; }
+.reader-tts-prog { font-size: 0.85rem; color: var(--text-muted); min-width: 3em; }
+.article-text .tts-now { background: var(--primary-soft) !important; color: var(--primary); border-radius: 3px; box-shadow: 0 0 0 2px var(--primary-soft); text-decoration: underline; text-decoration-color: var(--primary); text-underline-offset: 3px; }
