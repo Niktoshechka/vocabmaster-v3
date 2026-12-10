@@ -226,7 +226,7 @@
             <p class="trainer-hint">Критерий: ${q.criterion === 'category' ? 'категория слова' : 'часть речи'}</p>
             <h3 style="margin: 8px 0;">Какое слово лишнее?</h3>
             <div class="quiz-options">
-                ${q.options.map(o => `<button class="quiz-opt-btn" data-id="${esc(o.id)}">${esc(o.word)}<br><small style="color:#64748b;">${esc(o.transcription)}</small></button>`).join('')}
+                ${q.options.map(o => `<button class="quiz-opt-btn" data-id="${esc(o.id)}">${esc(o.word)}<br><small style="color: var(--text-muted);">${esc(o.transcription)}</small></button>`).join('')}
             </div>
             <div id="trainer-feedback" style="margin-top:12px; font-weight:600;"></div>`;
         arena.querySelectorAll('.quiz-opt-btn').forEach(btn => {
@@ -471,7 +471,7 @@
             ${badgeHtml(w)}
             <p class="trainer-hint" style="margin-top:10px;">Вспомните английское слово по переводу и контексту</p>
             <h3 style="margin:10px 0;">${esc(w.translation)}</h3>
-            <p style="color:#475569;font-style:italic;margin-bottom:12px;">«${esc(ex.ru || '')}»</p>
+            <p style="color: var(--text-muted);font-style:italic;margin-bottom:12px;">«${esc(ex.ru || '')}»</p>
             <input type="text" id="rc-input" placeholder="Напишите английское слово..." style="text-align:center;" ${NO_AUTOCORRECT}>
             <div id="rc-fb" style="margin-top:12px;font-weight:600;"></div>
             <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">

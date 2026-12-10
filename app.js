@@ -678,7 +678,7 @@ function buildWordCardHtml(item, opts) {
                 <strong>${idx + 1}.</strong> "${esc(ex.en)}"
                 <span class="speak-inline" data-speak="${esc(ex.en)}">🔊</span>
             </div>
-            ${ex.ru ? `<div style="color: #475569; font-style: normal; font-size: 0.82rem; margin-top: 2px;">${esc(ex.ru)}</div>` : ''}
+            ${ex.ru ? `<div style="color: var(--text-muted); font-style: normal; font-size: 0.82rem; margin-top: 2px;">${esc(ex.ru)}</div>` : ''}
         </div>
     `).join('');
 
@@ -687,8 +687,8 @@ function buildWordCardHtml(item, opts) {
             <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">🌱 Word Family (Однокоренные):</div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                 ${item.family.map(f => `
-                    <span data-speak="${esc(f.word)}" title="${esc(f.translation)} (нажми для озвучки)" style="cursor: pointer; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 0.8rem;">
-                        <b>${esc(f.word)}</b> <span style="color: var(--primary); font-size: 0.72rem;">(${esc(f.pos)})</span> — <span style="color: #475569;">${esc(f.translation)}</span>
+                    <span data-speak="${esc(f.word)}" title="${esc(f.translation)} (нажми для озвучки)" style="cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 0.8rem;">
+                        <b>${esc(f.word)}</b> <span style="color: var(--primary); font-size: 0.72rem;">(${esc(f.pos)})</span> — <span style="color: var(--text-muted);">${esc(f.translation)}</span>
                     </span>
                 `).join('')}
             </div>
@@ -1320,9 +1320,9 @@ function renderBigTriageCard() {
         <h2 style="font-size: 2rem; margin: 12px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
         <p class="transcription">${esc(currentWord.transcription)}</p>
         <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
-        <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+        <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: var(--surface); border-radius: 8px; text-align: left;">
             <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
-            ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+            ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color: var(--text-muted); font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
         </div>
         </div>
         <div style="display: flex; gap: 10px; margin-top: 25px;">
@@ -1372,8 +1372,8 @@ function renderBigIntroCard() {
         <p class="transcription">${esc(w.transcription)}</p>
         <button class="speak-btn speak-pill" data-speak="${wordSafe}"><span aria-hidden="true">🔊</span> Послушать слово</button>
         <p style="font-size: 1.35rem; font-weight: 700; color: var(--primary); margin: 14px 0;">${esc(w.translation)}</p>
-        <div style="padding: 4px 12px 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
-            ${getExamplesList(w).map(ex => `<p class="word-example" style="margin-top:8px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('') || '<p class="word-example" style="margin-top:8px;">Примера для этого слова пока нет.</p>'}
+        <div style="padding: 4px 12px 12px; background: var(--surface); border-radius: 8px; text-align: left;">
+            ${getExamplesList(w).map(ex => `<p class="word-example" style="margin-top:8px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color: var(--text-muted); font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('') || '<p class="word-example" style="margin-top:8px;">Примера для этого слова пока нет.</p>'}
         </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             ${idx > 0 ? '<button class="btn-secondary" style="flex:1;" onclick="stepBigIntro(-1)">← Назад</button>' : ''}
@@ -1643,9 +1643,9 @@ function renderPracticeCard() {
                 <h2 style="font-size: 2rem; margin: 15px 0 5px; cursor: pointer;" onclick="document.getElementById('quick-peek').classList.toggle('hidden')" title="Нажми, чтобы подсмотреть перевод">${wordSafe}</h2>
                 <p class="transcription">${esc(currentWord.transcription)}</p>
                 <button class="speak-btn" style="margin: 10px auto;" data-speak="${wordSafe}">🔊</button>
-                <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 8px; text-align: left;">
+                <div id="quick-peek" class="hidden" style="margin-top: 10px; padding: 12px; background: var(--surface); border-radius: 8px; text-align: left;">
                     <p style="font-size: 1.2rem; font-weight: 700; color: var(--primary); text-align: center;">${esc(currentWord.translation)}</p>
-                    ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color:#475569; font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
+                    ${examples.map(ex => `<p class="word-example" style="margin-top:6px;">"${esc(ex.en)}" ${ex.ru ? `<br><span style="color: var(--text-muted); font-style:normal;">${esc(ex.ru)}</span>` : ''}</p>`).join('')}
                 </div>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 25px;">
@@ -1730,14 +1730,68 @@ let fcBusy = false;
 function flashcardAnswer(isCorrect, fromDrag) {
     if (fcBusy) return;
     const card = document.getElementById('fc-card');
-    const handle = card && card.dataset.triage ? handleBigTriage : handleFlashcard;
-    if (!card || reducedMotion()) { handle(isCorrect); return; }
+    const triage = Boolean(card && card.dataset.triage);
+    const handle = triage ? handleBigTriage : handleFlashcard;
+    // «Знаю» — сначала короткая проверка: выбрать перевод из 4 вариантов
+    const word = triage ? bigSession.candidates[bigSession.candidateIdx]
+        : (practiceQueue[currentPracticeIndex] || {}).wordObj;
+    const go = () => (isCorrect && word ? renderKnowCheck(word, handle) : handle(isCorrect));
+    if (!card || reducedMotion()) { go(); return; }
     fcBusy = true;
     card.classList.remove('fc-dragging');
     card.style.transform = '';
     card.classList.add(isCorrect ? 'fc-out-right' : 'fc-out-left');
     if (fromDrag) card.classList.add('fc-from-drag');
-    setTimeout(() => { fcBusy = false; if (card.isConnected) handle(isCorrect); }, 300);
+    setTimeout(() => { fcBusy = false; if (card.isConnected) go(); }, 300);
+}
+
+// Проверка после «Знаю»: человек может думать, что знает слово, а путать его с похожим.
+// Верно — засчитывается «знаю»; ошибка — слово идёт как «не знаю» (в отборе — в тренировку).
+function renderKnowCheck(word, handle) {
+    const options = pickDistractors(word, 3);
+    if (options.length < 2) { handle(true); return; }
+    const all = shuffle([word, ...options]);
+    const arena = document.getElementById('arena-content');
+    const wordSafe = esc(word.word);
+    arena.innerHTML = `
+        <span class="badge">Проверка</span>
+        <p style="color: var(--text-muted); margin-top: 10px;">Вы сказали «знаю». Выберите перевод:</p>
+        <h2 style="font-size: 1.8rem; margin: 12px 0 5px;">${wordSafe}</h2>
+        <button class="speak-btn" data-speak="${wordSafe}">🔊</button>
+        <div class="quiz-options" id="know-check">
+            ${all.map(o => `<button class="quiz-opt-btn" data-ok="${o.id === word.id}">${esc(o.translation)}</button>`).join('')}
+        </div>
+        <div id="know-check-msg" style="margin-top: 12px; font-weight: 600;"></div>
+    `;
+    const box = document.getElementById('know-check');
+    box.addEventListener('click', e => {
+        const btn = e.target.closest('.quiz-opt-btn');
+        if (!btn || btn.disabled) return;
+        const ok = btn.dataset.ok === 'true';
+        box.querySelectorAll('.quiz-opt-btn').forEach(b => {
+            b.disabled = true;
+            if (b.dataset.ok === 'true') b.classList.add('correct');
+        });
+        const msg = document.getElementById('know-check-msg');
+        if (ok) {
+            msg.innerHTML = '<span style="color: var(--status-3);">✅ Верно, вы и правда знаете это слово</span>';
+            setTimeout(() => { if (box.isConnected) handle(true); }, 900);
+            return;
+        }
+        btn.classList.add('wrong');
+        if (window.Sound) Sound.feedback('wrong');
+        const chosen = all.find(o => normText(o.translation) === normText(btn.textContent));
+        msg.innerHTML = `<span style="color: var(--status-0);">Не совсем: <b>${wordSafe}</b> — это «${esc(word.translation)}»</span>`
+            + (chosen && chosen.id !== word.id ? `<br><span style="color: var(--text-muted); font-weight: 400;">«${esc(chosen.translation)}» по-английски — <b>${esc(chosen.word)}</b></span>` : '')
+            + `<p style="color: var(--text-muted); font-weight: 400; margin-top: 6px;">${handle === handleBigTriage ? 'Слово добавлено в тренировку.' : 'Слово вернётся на повторение.'}</p>`;
+        const next = document.createElement('button');
+        next.className = 'btn-primary';
+        next.style.marginTop = '12px';
+        next.textContent = 'Понятно, дальше →';
+        next.onclick = () => handle(false);
+        msg.after(next);
+        next.focus({ preventScroll: true });
+    });
 }
 
 function bindFlashcardSwipe() {
@@ -1936,7 +1990,7 @@ function renderVerbsList() {
                     <div>
                         <span class="badge">${esc(FREQ_LABELS[v.freq])}</span>
                         <div style="font-size: 1.15rem; font-weight: 800; margin-top: 8px; color: var(--text-main);">
-                            ${esc(v.v1)} — <span style="color: var(--primary);">${esc(v.v2)}</span> — <span style="color: #0f766e;">${esc(v.v3)}</span>
+                            ${esc(v.v1)} — <span style="color: var(--primary);">${esc(v.v2)}</span> — <span style="color: var(--good-text);">${esc(v.v3)}</span>
                         </div>
                     </div>
                     <button class="speak-btn" data-speak="${esc(speakPhrase)}" title="Озвучить все 3 формы">🔊</button>

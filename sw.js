@@ -66,6 +66,7 @@ const APP_SHELL = [
     './privacy.html',
     './progress.js',
     './guide.js',
+    './theme.js',
     './data.js',
     './verbs.js',
     './manifest.json',
