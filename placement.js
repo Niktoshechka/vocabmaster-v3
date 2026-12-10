@@ -40,22 +40,31 @@
     const TEST_CATS = new Set(['noun', 'verb', 'adj', 'adv']);
 
     // ---------- хранение ----------
+    // zero: true — пользователь начинает совсем с нуля (ниже A1 уровня нет, поэтому это A1 с пометкой)
     function getUserLevel() {
         const v = readStored(KEY);
         if (v && typeof v === 'object' && NAMES[v.level]) {
-            return { level: v.level, plus: Boolean(v.plus), confirmed: Boolean(v.confirmed) };
+            return { level: v.level, plus: Boolean(v.plus), confirmed: Boolean(v.confirmed), zero: Boolean(v.zero) };
         }
         return null;
     }
 
-    function saveUserLevel(level, plus, confirmed, historyType) {
+    function saveUserLevel(level, plus, confirmed, historyType, zero) {
         if (historyType) {
             const prev = getUserLevel();
             addHistory({ type: historyType, from: prev ? prev.level : null, to: level, plus: Boolean(plus) });
         }
         try {
-            localStorage.setItem(KEY, JSON.stringify({ level, plus: Boolean(plus), confirmed: Boolean(confirmed), at: Date.now() }));
+            const v = { level, plus: Boolean(plus), confirmed: Boolean(confirmed), at: Date.now() };
+            if (zero && level === 'A1') v.zero = true;
+            localStorage.setItem(KEY, JSON.stringify(v));
         } catch (e) { /* ignore */ }
+    }
+    // начало с нуля: A1 без теста (сдавать нечего — тест A1 человек с нулевым уровнем не пройдёт)
+    function startFromZero() {
+        saveUserLevel('A1', false, false, 'placement', true);
+        activeMode = ''; T = null; A = null;
+        finishFlow('Начинаем с самых простых слов (A1). Уровень можно поменять в настройках ⚙️.');
     }
 
     function readHistory() {
@@ -201,14 +210,21 @@
         hideOverlay();
         refreshLevelSettings();
         if (typeof updateDeckBadges === 'function') updateDeckBadges();
-        maybeAskTime();
+        if (!maybeAskTime()) afterFlow();
     }
 
     function finishFlow(message) {
         hideOverlay();
         applyUserLevel();
         if (message) showToast(message, 'success');
-        maybeAskTime();
+        if (!maybeAskTime()) afterFlow();
+    }
+
+    // первый запуск: уровень ещё не выбран и выбор не пропускали. После него — гайд (guide.js):
+    // «с нуля» — сразу, остальным новичкам — предложение. Давних пользователей предложением не трогаем.
+    const firstRun = !getUserLevel() && localStorage.getItem('vm_level_skipped') !== '1';
+    function afterFlow() {
+        if (window.Guide) Guide.maybeStart(firstRun);
     }
 
     // ---------- сколько минут в день: спрашиваем один раз ----------
@@ -239,6 +255,7 @@
         activeMode = '';
         hideOverlay();
         showToast(`Цель дня: ${Daily.PLANS[min].goal} новых слов (${min} минут в день)`, 'success');
+        afterFlow();
     }
 
     // ---------- экран выбора уровня ----------
@@ -247,6 +264,9 @@
         show(`
             <h2>Выберите ваш уровень английского</h2>
             <p class="placement-muted">Слова и тренировки будут подстроены под него. Уровень можно поменять в настройках ⚙️.</p>
+            <button class="placement-level-btn placement-zero" data-act="zero">
+                <b>🌱 Совсем с нуля</b><span>Почти не знаю английский. Без теста, начнём с самых простых слов</span>
+            </button>
             <div class="placement-levels">
                 ${PLACEMENT_LEVELS.map(l => `
                     <button class="placement-level-btn" data-act="pick" data-level="${l.code}">
@@ -341,6 +361,16 @@
             `);
             return;
         }
+        // A1 — самый первый уровень: не пройти его тест значит «начинаем с начала», а не «выберите другой уровень»
+        if (T.level === 'A1') {
+            show(`
+                <h2>Результат: ${T.correct} из ${total}</h2>
+                <p>Ничего страшного: A1 — это и есть начало. Приложение подберёт самые простые слова, и вы будете учить их по шагам.</p>
+                <button class="btn-primary placement-wide" data-act="zero">🌱 Начать с самого начала</button>
+                <button class="btn-secondary placement-wide" data-act="pick" data-level="A1">🔁 Пройти тест A1 ещё раз</button>
+            `);
+            return;
+        }
         show(`
             <h2>Результат: ${T.correct} из ${total}</h2>
             <p>Этого недостаточно, чтобы подтвердить уровень <b>${esc(T.level)}</b> (нужно ${need} из ${total}, то есть 80%). Попробуйте другой уровень или пройдите тест «Не знаю свой уровень».</p>
@@ -414,6 +444,17 @@
     }
 
     function finishAdaptive(res) {
+        // не прошёл даже первую ступень (A1): это старт с нуля, тест-подтверждение такой человек не пройдёт — не предлагаем его
+        if (A.li === 0) {
+            saveUserLevel('A1', false, false, 'placement', true);
+            show(`
+                <h2>Начнём с самого начала 🌱</h2>
+                <p class="placement-muted">Верных ответов: ${A.totalCorrect} из ${A.total}.</p>
+                <p>Это нормально. Приложение подберёт самые простые слова уровня A1, и вы будете учить их по шагам.</p>
+                <button class="btn-primary placement-wide" data-act="done">Начать учиться</button>
+            `);
+            return;
+        }
         saveUserLevel(res.level, res.plus, false, 'placement');
         A.result = res;
         const idx = PLACEMENT_LEVELS.findIndex(l => l.code === res.level);
@@ -458,6 +499,7 @@
         if (act === 'know') { T.items[T.i].confirmedKnow = true; renderKnownQuestion(); return; }
         if (act === 'dontknow') { answerKnown(false); return; }
         if (act === 'pick') { activeMode = 'known'; A = null; startKnownTest(btn.dataset.level, 'select'); return; }
+        if (act === 'zero') { startFromZero(); return; }
         if (act === 'unknown') { activeMode = 'adaptive'; T = null; startAdaptive(); return; }
         if (act === 'abort' && T && T.exam) { activeMode = ''; T = null; hideOverlay(); return; }
         if (act === 'examgo') { startExam(); return; }
