@@ -564,7 +564,7 @@
     let resultOpen = false;
     function renderTab() {
         const el = root();
-        if (el && (run || resultOpen) && el.firstElementChild) return;
+        if (el && (run || resultOpen || sp) && el.firstElementChild) return;
         render();
     }
     function render() {
@@ -573,6 +573,7 @@
         resultOpen = false;
         if (run) { renderQuestion(); return; }
         el.innerHTML = view.skill && data(view.skill) ? skillHtml(data(view.skill)) : homeHtml();
+        if (sp && (sp.phase === 'prep' || sp.phase === 'talk')) spRunTick();
     }
 
     function homeHtml() {
@@ -621,6 +622,8 @@
         else if (sub === 'topics') body = topicsHtml(sk);
         else if (sub === 'drill') body = drillHtml(sk);
         else if (sub === 'check') body = sk.check ? checkHtml(sk) : guideHtml(sk);
+        else if (sub === 'bank') body = bankHtml();
+        else if (sub === 'speak') body = speakHtml(sk);
         return `
             <div class="ie-top">
                 <button class="btn-secondary" data-ie-home>← IELTS</button>
@@ -893,6 +896,285 @@
             }).join('')}</div>
             ${trainBar(id, `${t.icon} ${t.title}: ${t.items.length} сочетаний`)}
             <div class="ie-vocab">${t.items.map(([en, ru]) => `<div class="ie-voc">${speakBtn(en)}<b>${h(en)}</b><span>${h(ru)}</span></div>`).join('')}</div>`;
+    }
+
+    // ---------- Speaking: банк вопросов по темам ----------
+    const spBank = () => window.IELTS_SP_BANK || [];
+    const spTheme = id => spBank().find(t => t.id === id);
+    function bankHtml() {
+        const all = spBank();
+        const th = spTheme(view.theme);
+        if (!th) {
+            const n1 = all.reduce((s, t) => s + t.p1.length, 0), n2 = all.reduce((s, t) => s + t.cards.length, 0);
+            const n3 = all.reduce((s, t) => s + t.cards.reduce((a, c) => a + c.p3.length, 0), 0);
+            return `
+                <p class="ie-lead">Вопросы в стиле экзамена по ${all.length} темам: ${n1} ${plural(n1, 'вопрос', 'вопроса', 'вопросов')} Part 1, ${n2} ${plural(n2, 'карточка', 'карточки', 'карточек')} Part 2 и ${n3} ${plural(n3, 'вопрос', 'вопроса', 'вопросов')} Part 3 к ним. Выберите тему, прочитайте вопросы вслух и ответьте сами себе, или запустите тренажёр — он задаст случайные вопросы с таймером.</p>
+                <div class="ie-trainbar"><span>⏱ Случайные вопросы по всем темам</span><button class="btn-primary" data-ie-sub="speak">Открыть тренажёр</button></div>
+                <div class="gr-topics sp-themes">${all.map(t => `
+                    <button class="gr-topic sp-theme" data-ie-theme="${t.id}">
+                        <span class="gr-topic-title">${t.icon} ${h(t.title)}</span>
+                        <span class="gr-topic-meta">Part 1: ${t.p1.length} · Part 2: ${t.cards.length} ${plural(t.cards.length, 'карточка', 'карточки', 'карточек')} · Part 3: ${t.cards.reduce((a, c) => a + c.p3.length, 0)}</span>
+                    </button>`).join('')}</div>`;
+        }
+        const q = s => `<li>${speakBtn(s)} ${h(s)}</li>`;
+        return `
+            <div class="ie-set-head">
+                <button class="btn-secondary" data-ie-theme="">← Все темы</button>
+                <h3>${th.icon} ${h(th.title)}</h3>
+                <button class="btn-primary" data-sp="setup" data-sp-theme="${th.id}">⏱ Тренироваться</button>
+            </div>
+            <div class="tips-card sp-part">
+                <h3>👋 Part 1 <small>ответ 2–4 предложения, 15–25 секунд</small></h3>
+                <ul class="sp-qs">${th.p1.map(q).join('')}</ul>
+            </div>
+            ${th.cards.map((c, i) => `
+            <div class="tips-card sp-part">
+                <h3>🗂 Part 2 · карточка ${i + 1} <small>1 минута на подготовку, говорить до 2 минут</small></h3>
+                <div class="ie-cuecard"><b>${h(c.title)}</b> ${speakBtn(c.title)}<p>You should say:</p><ul>${c.points.map(p => `<li>${h(p)}</li>`).join('')}</ul></div>
+                <h3 class="sp-p3-h">💬 Part 3 к этой карточке <small>4–6 предложений, 30–60 секунд</small></h3>
+                <ul class="sp-qs">${c.p3.map(q).join('')}</ul>
+            </div>`).join('')}`;
+    }
+
+    // ---------- Speaking: тренажёр ответов (вопрос → таймер → самопроверка) ----------
+    const SP_KEY = 'vm_ielts_sp';
+    const SP_MODES = [
+        ['exam', '🎓 Весь экзамен', 'Part 1 → карточка Part 2 → Part 3 по теме карточки, как на экзамене (~13 вопросов)'],
+        ['p1', '👋 Part 1', '8 коротких вопросов о вас'],
+        ['p2', '🗂 Part 2', '3 карточки: минута на подготовку и 2 минуты речи'],
+        ['p3', '💬 Part 3', '6 вопросов для рассуждения']
+    ];
+    // цель по времени и подсказка по длине ответа
+    const SP_PART = {
+        p1: { name: 'Part 1', min: 10, ok: 15, max: 35, hint: 'Ответьте в 2–4 предложения: ответ, причина, пример (15–25 секунд).',
+            check: ['Ответил прямо на вопрос в первом предложении', 'Объяснил причину (because…, mainly because…)', 'Добавил пример или деталь', 'Использовал нужное время (прошлое, настоящее)'] },
+        p2: { name: 'Part 2', min: 60, ok: 100, max: 999, prep: 60, talk: 120, hint: 'Минута на подготовку: запишите ключевые слова по каждому пункту. Потом говорите до 2 минут.',
+            check: ['Рассказал по всем пунктам карточки', 'Говорил почти все 2 минуты', 'Добавлял детали: где, когда, кто, что чувствовал', 'Подробно объяснил «почему» в последнем пункте', 'Почти не было долгих пауз'] },
+        p3: { name: 'Part 3', min: 20, ok: 30, max: 75, hint: 'Мнение → объяснение → пример → оговорка (30–60 секунд).',
+            check: ['Чётко высказал мнение', 'Объяснил причины или последствия', 'Привёл пример из жизни или своей страны', 'Обобщал, а не говорил только о себе', 'Признал другую точку зрения или сделал оговорку'] }
+    };
+    const spOptLoad = () => { try { return Object.assign({ mode: 'exam', theme: 'all', voice: true, rec: false }, JSON.parse(localStorage.getItem(SP_KEY) || '{}')); } catch (e) { return { mode: 'exam', theme: 'all', voice: true, rec: false }; } };
+    const spOptSave = o => { try { localStorage.setItem(SP_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } };
+    let spOpt = spOptLoad();
+    let sp = null;       // { items: [{ part, q | card, theme }], pos, phase: 'prep'|'talk'|'review', startAt, endAt, spent, notes, audio, results }
+    let spTick = 0, spRec = null;
+
+    function spBuild() {
+        const themes = spOpt.theme === 'all' ? spBank() : [spTheme(spOpt.theme)].filter(Boolean);
+        const p1 = th => th.p1.map(q => ({ part: 'p1', q, theme: th }));
+        const cards = th => th.cards.map(c => ({ part: 'p2', card: c, theme: th }));
+        const p3 = th => th.cards.flatMap(c => c.p3.map(q => ({ part: 'p3', q, theme: th })));
+        if (spOpt.mode === 'p1') return pick(themes.flatMap(p1), 8);
+        if (spOpt.mode === 'p2') return pick(themes.flatMap(cards), 3);
+        if (spOpt.mode === 'p3') return pick(themes.flatMap(p3), 6);
+        // весь экзамен: 2 темы Part 1 по 4 вопроса (первая — о себе), карточка и её вопросы Part 3
+        const intro = spBank().filter(t => ['workstudy', 'home', 'hometown'].includes(t.id));
+        const t1 = spOpt.theme === 'all' ? pick(intro, 1)[0] : themes[0];
+        const t2 = spOpt.theme === 'all' ? pick(spBank().filter(t => t !== t1), 1)[0] : null;
+        const items = t2 ? [...pick(p1(t1), 4), ...pick(p1(t2), 4)] : pick(p1(t1), 6);
+        const cardTheme = spOpt.theme === 'all' ? pick(spBank().filter(t => t !== t1), 1)[0] : themes[0];
+        const card = pick(cards(cardTheme), 1)[0];
+        return [...items, card, ...card.card.p3.map(q => ({ part: 'p3', q, theme: cardTheme }))];
+    }
+    const spItem = () => sp && sp.items[sp.pos];
+    function spSay(it) { if (spOpt.voice && typeof window.speakText === 'function') window.speakText(it.card ? it.card.title : it.q); }
+
+    function spStart() {
+        const items = spBuild();
+        if (!items.length) return;
+        sp = { items, pos: 0, results: [] };
+        spBegin();
+    }
+    // начало вопроса: Part 2 — подготовка, остальные — сразу ответ
+    function spBegin() {
+        const it = spItem();
+        spRecStop(false);
+        sp.notes = ''; sp.audio = null; sp.spent = 0; sp.checks = [];
+        if (it.part === 'p2') { sp.phase = 'prep'; sp.endAt = Date.now() + SP_PART.p2.prep * 1000; }
+        else { sp.phase = 'talk'; sp.startAt = Date.now(); spRecStart(); }
+        render();
+        spSay(it);
+        spRunTick();
+    }
+    function spTalk() {   // Part 2: из подготовки — к речи
+        sp.phase = 'talk'; sp.startAt = Date.now(); sp.endAt = Date.now() + SP_PART.p2.talk * 1000;
+        spRecStart();
+        render(); spRunTick();
+    }
+    function spDone() {
+        if (!sp || sp.phase !== 'talk') return;
+        sp.spent = Math.round((Date.now() - sp.startAt) / 1000);
+        sp.phase = 'review';
+        clearInterval(spTick);
+        spRecStop(true);
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        render();
+    }
+    function spNext() {
+        const it = spItem();
+        sp.results.push({ part: it.part, text: it.card ? it.card.title : it.q, spent: sp.spent, checks: sp.checks.length, of: SP_PART[it.part].check.length, skipped: !!sp.skipped });
+        sp.skipped = false;
+        sp.pos++;
+        if (sp.audio) { URL.revokeObjectURL(sp.audio); sp.audio = null; }
+        if (sp.pos < sp.items.length) spBegin(); else { sp.phase = 'end'; clearInterval(spTick); render(); }
+    }
+    function spSkip() {
+        clearInterval(spTick); spRecStop(false);
+        sp.spent = 0; sp.checks = []; sp.skipped = true;
+        spNext();
+    }
+    function spQuit() {
+        clearInterval(spTick); spRecStop(false);
+        if (sp && sp.audio) URL.revokeObjectURL(sp.audio);
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        sp = null;
+    }
+    function spRunTick() { clearInterval(spTick); spTick = setInterval(spPaintTime, 250); spPaintTime(); }
+    function spPaintTime() {
+        const el = document.getElementById('sp-time');
+        if (!sp || !el) { clearInterval(spTick); return; }   // ушли со страницы тренажёра
+        const it = spItem(), P = SP_PART[it.part];
+        if (sp.phase === 'prep' || (sp.phase === 'talk' && it.part === 'p2')) {
+            const left = sp.endAt - Date.now();
+            el.textContent = mmss(left);
+            if (left <= 0) { if (sp.phase === 'prep') spTalk(); else spDone(); }
+            return;
+        }
+        const s = Math.floor((Date.now() - sp.startAt) / 1000);
+        el.textContent = mmss(s * 1000);
+        el.className = 'sp-time' + (s < P.min ? '' : s <= P.max ? ' ok' : ' long');
+    }
+    // запись ответа: только в памяти браузера, чтобы послушать себя
+    async function spRecStart() {
+        if (!spOpt.rec || !navigator.mediaDevices || !window.MediaRecorder) return;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (!sp || sp.phase !== 'talk') { stream.getTracks().forEach(t => t.stop()); return; }
+            const chunks = [], mr = new MediaRecorder(stream);
+            mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+            spRec = { mr, stream, chunks, keep: false };
+            mr.onstop = () => {
+                stream.getTracks().forEach(t => t.stop());
+                if (spRec && spRec.mr === mr && spRec.keep && sp && chunks.length) {
+                    sp.audio = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }));
+                    const box = document.getElementById('sp-audio');
+                    if (box) box.innerHTML = `<audio controls src="${sp.audio}"></audio>`;
+                }
+                if (spRec && spRec.mr === mr) spRec = null;
+            };
+            mr.start();
+            const st = document.getElementById('sp-recstate');
+            if (st) st.textContent = '🔴 идёт запись';
+        } catch (e) {
+            const st = document.getElementById('sp-recstate');
+            if (st) st.textContent = 'микрофон недоступен';
+        }
+    }
+    function spRecStop(keep) {
+        if (!spRec) return;
+        spRec.keep = keep;
+        try { if (spRec.mr.state !== 'inactive') spRec.mr.stop(); else spRec.stream.getTracks().forEach(t => t.stop()); } catch (e) { /* ignore */ }
+    }
+
+    function speakHtml(sk) {
+        if (!sp) return spSetupHtml();
+        if (sp.phase === 'end') return spEndHtml();
+        const it = spItem(), P = SP_PART[it.part];
+        const head = `
+            <div class="arena-header">
+                <button class="btn-secondary" data-sp="quit">← Выйти</button>
+                <span class="badge">${P.name}${it.theme ? ' · ' + it.theme.icon + ' ' + h(it.theme.title) : ''}</span>
+                <span>${sp.pos + 1} / ${sp.items.length}</span>
+            </div>`;
+        const ask = it.card
+            ? `<div class="ie-cuecard sp-cue"><b>${h(it.card.title)}</b><p>You should say:</p><ul>${it.card.points.map(p => `<li>${h(p)}</li>`).join('')}</ul></div>`
+            : `<p class="sp-q">🧑‍🏫 ${h(it.q)}</p>`;
+        const tpl = sk.types.find(t => t.id === (it.part === 'p1' ? 'part1' : it.part === 'p2' ? 'part2' : 'part3'));
+        const formula = tpl ? `<details class="sp-hint"><summary>💡 Подсказка: формула ответа</summary>${tpl.template.map(p => `<p>${h(p).replace(/\[([^\]]+)\]/g, '<span class="ie-ph">$1</span>')}</p>`).join('')}</details>` : '';
+        let body;
+        if (sp.phase === 'prep') body = `
+            <p class="sp-phase">📝 Подготовка</p>
+            <div class="sp-time" id="sp-time">${mmss(sp.endAt - Date.now())}</div>
+            <p class="ie-note">${h(P.hint)}</p>
+            <textarea class="sp-notes" id="sp-notes" rows="4" placeholder="Ключевые слова по пунктам карточки…">${h(sp.notes || '')}</textarea>
+            ${formula}
+            <div class="gr-row"><button class="btn-primary" data-sp="talk">🎙 Начать говорить</button></div>`;
+        else if (sp.phase === 'talk') body = `
+            <p class="sp-phase">🎙 Отвечайте вслух${it.part === 'p2' ? ' — осталось' : ''}</p>
+            <div class="sp-time" id="sp-time">${it.part === 'p2' ? mmss(sp.endAt - Date.now()) : mmss(Date.now() - sp.startAt)}</div>
+            <p class="ie-note">${h(P.hint)} ${spOpt.rec ? '<span id="sp-recstate" class="sp-rec">🎙 запись…</span>' : ''}</p>
+            ${it.part === 'p2' && sp.notes ? `<div class="sp-notes-view">📝 ${h(sp.notes)}</div>` : ''}
+            ${formula}
+            <div class="gr-row gr-row-wrap">
+                <button class="btn-primary" data-sp="done">✅ Я ответил</button>
+                <button class="btn-secondary" data-sp="say">🔊 Повторить вопрос</button>
+                <button class="btn-secondary" data-sp="skip">↷ Пропустить</button>
+            </div>`;
+        else {
+            const s = sp.spent;
+            const verdict = s < P.min ? ['bad', it.part === 'p2' ? 'Меньше минуты — старайтесь говорить почти все 2 минуты: добавляйте детали и чувства.' : 'Коротковато — добавьте причину и пример.']
+                : s < P.ok ? ['warn', it.part === 'p2' ? 'Неплохо, но можно дольше: цель — почти 2 минуты.' : 'Нормально, но можно чуть развёрнутее.']
+                : s <= P.max ? ['ok', 'Хорошая длина ответа.'] : ['warn', 'Длинновато: в Part 1 хватит 15–25 секунд, экзаменатору нужно успеть задать все вопросы.'];
+            body = `
+            <div class="gr-fb ${verdict[0] === 'ok' ? 'ok' : 'bad'} sp-review">
+                <p class="gr-fb-title">⏱ ${mmss(s * 1000)} — ${verdict[1]}</p>
+                <div id="sp-audio">${sp.audio ? `<audio controls src="${sp.audio}"></audio>` : spOpt.rec ? '<span class="ie-note">готовим запись…</span>' : ''}</div>
+                <p class="ie-label">Проверьте себя честно:</p>
+                <div class="sp-checks">${P.check.map((c, i) => `<label><input type="checkbox" data-sp-check="${i}"${sp.checks.includes(i) ? ' checked' : ''}> ${h(c)}</label>`).join('')}</div>
+            </div>
+            ${formula}
+            <div class="gr-row"><button class="btn-primary" data-sp="next" id="sp-next">${sp.pos + 1 < sp.items.length ? 'Следующий вопрос →' : 'Результат'}</button></div>`;
+        }
+        return `${head}<div class="arena-card gr-card ie-card sp-card">${ask}${body}</div>`;
+    }
+    function spSetupHtml() {
+        const opts = spBank().map(t => `<option value="${t.id}"${spOpt.theme === t.id ? ' selected' : ''}>${t.icon} ${h(t.title)}</option>`).join('');
+        return `
+            <p class="ie-lead">Тренажёр задаёт случайные вопросы, как экзаменатор: вопрос звучит вслух, вы отвечаете сами себе, а таймер показывает, хватает ли длины ответа. После каждого ответа — короткая самопроверка. Можно включить запись, чтобы послушать себя со стороны (запись остаётся только в браузере).</p>
+            <div class="tips-card sp-setup">
+                <p class="ie-label">Что тренируем</p>
+                <div class="ie-chips sp-modes">${SP_MODES.map(([id, t, d]) => `<button class="tips-chip ie-chip${spOpt.mode === id ? ' active' : ''}" data-sp="mode" data-sp-mode="${id}">${t}<small>${h(d)}</small></button>`).join('')}</div>
+                <p class="ie-label">Тема</p>
+                <select id="sp-theme" class="sp-select"><option value="all">🎲 Все темы вперемешку</option>${opts}</select>
+                <label class="sp-opt"><input type="checkbox" id="sp-voice"${spOpt.voice ? ' checked' : ''}> 🔊 Озвучивать вопросы</label>
+                <label class="sp-opt"><input type="checkbox" id="sp-rec"${spOpt.rec ? ' checked' : ''}> 🎙 Записывать мои ответы, чтобы послушать</label>
+                <div class="gr-row"><button class="btn-primary" data-sp="start">▶ Начать</button></div>
+            </div>
+            <p class="ie-note">Отвечайте вслух, даже если вы одни: в Speaking важна беглость, а её тренирует только речь. Вопросы по темам целиком — во вкладке «🎤 Вопросы по темам».</p>`;
+    }
+    function spEndHtml() {
+        const r = sp.results, done = r.filter(x => !x.skipped);
+        const total = done.reduce((s, x) => s + x.spent, 0);
+        const chk = done.reduce((s, x) => s + x.checks, 0), of = done.reduce((s, x) => s + x.of, 0);
+        const pct = of ? Math.round(chk / of * 100) : 0;
+        return `
+            <div class="arena-card gr-card">
+                <h2>${pct >= 80 ? '🎉 Отличная практика!' : pct >= 50 ? '👍 Хорошая работа' : '🗣 Главное — говорить регулярно'}</h2>
+                <p class="gr-score">${done.length} / ${r.length} <small>ответов</small></p>
+                <p class="hint">Вы говорили ${mmss(total * 1000)} · самопроверка: ${pct}% пунктов выполнено</p>
+                <ul class="sp-results">${r.map(x => `<li><span class="badge">${SP_PART[x.part].name}</span> ${h(x.text)} <small>${x.skipped ? 'пропущен' : mmss(x.spent * 1000) + ' · ' + x.checks + '/' + x.of}</small></li>`).join('')}</ul>
+                <div class="gr-row gr-row-wrap">
+                    <button class="btn-primary" data-sp="start">🔁 Ещё раз</button>
+                    <button class="btn-secondary" data-sp="setup">⚙ Другие настройки</button>
+                </div>
+            </div>`;
+    }
+    function spAction(t) {
+        const a = t.dataset.sp;
+        if (a === 'mode') { spOpt.mode = t.dataset.spMode; spOptSave(spOpt); render(); return; }
+        if (a === 'setup') {
+            spQuit();
+            if (t.dataset.spTheme) { spOpt.theme = t.dataset.spTheme; spOptSave(spOpt); }
+            view.sub = 'speak'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+        }
+        if (a === 'start') { spQuit(); spStart(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        if (a === 'quit') { spQuit(); render(); return; }
+        if (!sp) return;
+        if (a === 'talk' && sp.phase === 'prep') spTalk();
+        else if (a === 'done') spDone();
+        else if (a === 'say') spSay(spItem());
+        else if (a === 'skip') spSkip();
+        else if (a === 'next' && sp.phase === 'review') spNext();
     }
 
     const DRILL_INFO = {
@@ -1418,6 +1700,10 @@
         if (mk && tip) { tip.hidden = false; tip.innerHTML = `<b>${h(mk.textContent)}</b> — ${h(mk.title)}`; tip.className = 'ie-tip ' + mk.className; return; }
         const tb = ev.target.closest('[data-ie-timer]');
         if (tb) { timerAction(tb.dataset.ieTimer); return; }
+        const sb = ev.target.closest('[data-sp]');
+        if (sb) { spAction(sb); return; }
+        const thb = ev.target.closest('[data-ie-theme]');
+        if (thb) { view.theme = thb.dataset.ieTheme || null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
         const cb = ev.target.closest('[data-ie-runcheck],[data-ie-sample],[data-ie-clear]');
         if (cb) { checkAction(cb.dataset); return; }
         const t = ev.target.closest('[data-ie-tile],[data-ie-placed],[data-ie-check],[data-ie-opt],[data-ie-next],[data-ie-quit],[data-ie-train],[data-ie-skill],[data-ie-home],[data-ie-sub],[data-ie-set],[data-ie-sets],[data-ie-type],[data-ie-topic],[data-ie-back],[data-ie-vocab]');
@@ -1431,7 +1717,8 @@
         if (ds.ieQuit !== undefined) { run = null; render(); return; }
         if (ds.ieTrain) { startRun(ds.ieTrain); return; }
         if (ds.ieVocab !== undefined) { goVocab(); return; }
-        if (ds.ieSkill) { view = { skill: ds.ieSkill, sub: 'guide', set: null, type: null, topic: null }; }
+        if (sp && (ds.ieSkill || ds.ieHome !== undefined || ds.ieSub)) spQuit();   // ушли из тренажёра Speaking
+        if (ds.ieSkill) { view = { skill: ds.ieSkill, sub: 'guide', set: null, type: null, topic: null, theme: null }; }
         else if (ds.ieHome !== undefined) { view.skill = null; }
         else if (ds.ieSub) { view.sub = ds.ieSub; view.set = null; }
         else if (ds.ieSet) { view.sub = 'phrases'; view.set = ds.ieSet; }
@@ -1472,6 +1759,7 @@
         if (el) el.innerHTML = countLine(sk.check, countWords(text), paraList(text).length);
     }
     document.addEventListener('input', ev => {
+        if (ev.target && ev.target.id === 'sp-notes' && sp) { sp.notes = ev.target.value; return; }
         if (!ev.target || ev.target.id !== 'ie-text') return;
         const sk = data(view.skill);
         if (!sk || !sk.check) return;
@@ -1479,6 +1767,15 @@
         updateCount(sk, ev.target.value);
     });
     document.addEventListener('change', ev => {
+        const tg = ev.target;
+        if (tg && tg.dataset && tg.dataset.spCheck !== undefined && sp) {
+            const i = Number(tg.dataset.spCheck);
+            sp.checks = tg.checked ? [...new Set([...sp.checks, i])] : sp.checks.filter(x => x !== i);
+            return;
+        }
+        if (tg && tg.id === 'sp-theme') { spOpt.theme = tg.value; spOptSave(spOpt); return; }
+        if (tg && tg.id === 'sp-voice') { spOpt.voice = tg.checked; spOptSave(spOpt); return; }
+        if (tg && tg.id === 'sp-rec') { spOpt.rec = tg.checked; spOptSave(spOpt); return; }
         if (!ev.target || ev.target.id !== 'ie-task') return;
         const sk = data(view.skill);
         if (!sk) return;
