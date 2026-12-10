@@ -636,14 +636,14 @@
         const u = ui(sk);
         return `
             <div class="ie-facts">${g.facts.map(([i, t, x]) => `<div class="tips-card ie-fact"><span class="ie-fact-ico">${i}</span><b>${h(t)}</b><p>${h(x)}</p></div>`).join('')}</div>
-            <h3 class="ie-h">📊 Критерии оценки: чем band 6 отличается от band 7</h3>
+            <h3 class="ie-h">📊 Критерии оценки: что нужно на каждый балл (4–9)</h3>
+            <p class="ie-crit-lead">Оценка ставится по ${g.criteria.length} критериям отдельно, итог — их среднее, округлённое до 0,5. Чтобы получить балл по критерию, нужно соответствовать его описанию; чтобы подняться выше — смотрите строку над ним.</p>
             <div class="ie-criteria">${g.criteria.map(c => `
                 <div class="tips-card ie-crit">
                     <div class="ie-crit-head"><span class="ie-code">${c.code}</span><b>${h(c.title)}</b><small>${h(c.ru)}</small></div>
-                    <p><span class="ie-band b6">6</span>${h(c.b6)}</p>
-                    <p><span class="ie-band b7">7</span>${h(c.b7)}</p>
+                    ${[4, 5, 6, 7, 8, 9].filter(b => c['b' + b]).map(b => `<p><span class="ie-band b${b}">${b}</span>${h(c['b' + b])}</p>`).join('')}
                 </div>`).join('')}</div>
-            <p class="ie-note">Описания пересказаны своими словами по открытым критериям экзамена, для ориентира.</p>
+            <p class="ie-note">Описания пересказаны своими словами по открытым критериям экзамена, для ориентира. Баллы ниже 4 означают, что текст или речь почти не выполняют задание.</p>
             <h3 class="ie-h">${h(u.timeTitle)}</h3>
             <ol class="tips-routine">${g.timePlan.map(([m, t]) => `<li><span class="tips-min">${h(m)}</span><span class="tips-step">${h(t)}</span></li>`).join('')}</ol>
             <h3 class="ie-h">${h(u.checkTitle)}</h3>
