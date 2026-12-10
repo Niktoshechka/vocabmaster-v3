@@ -1272,6 +1272,7 @@
                 ${sk.types.map(x => `<option value="${x.id}"${x.id === d.type ? ' selected' : ''}>${x.icon} ${h(x.title)} · ${h(x.ru)}</option>`).join('')}
             </select>
             ${task}
+            <div class="ie-timer${timerCls(sk)}" id="ie-timer">${timerInner(sk)}</div>
             <textarea id="ie-text" class="ie-textarea" rows="14" spellcheck="false" placeholder="${c.kind === 'letter' ? 'Dear …,' : 'The …'} Пишите абзацы, разделяя их Enter.">${h(d.text)}</textarea>
             <p class="ie-count" id="ie-count">${countLine(c, n, p)}</p>
             <div class="gr-row gr-row-wrap">
@@ -1282,6 +1283,73 @@
             <div id="ie-check-res" class="ie-check-res"></div>`;
     }
     const countLine = (c, n, p) => `Слов: <b class="${n >= c.min ? 'ok' : ''}">${n}</b> из ${c.min}+ · абзацев: ${p}`;
+
+    // ---------- таймер как на экзамене: Task 1 — 20 минут, Task 2 — 40 ----------
+    // Один таймер на всё приложение (в памяти, не сохраняется): идёт и при переходе на другие экраны.
+    let timer = null;   // { skill, total, left, endAt, running, done, words }
+    let timerTick = 0;
+    const timerMin = sk => (sk.check.kind === 'essay' ? 40 : 20);
+    const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    function timerLeft() { return timer.running ? timer.endAt - Date.now() : timer.left; }
+
+    function timerInner(sk) {
+        const min = timerMin(sk);
+        if (!timer || timer.skill !== sk.id) {
+            return `<span class="ie-timer-time">${min}:00</span>
+                <span class="ie-timer-note">на экзамене на ${sk.check.kind === 'essay' ? 'Task 2' : 'Task 1'} — ${min} минут</span>
+                <button class="btn-secondary" data-ie-timer="start">⏱ Засечь время</button>`;
+        }
+        if (timer.done) {
+            return `<span class="ie-timer-time">0:00</span>
+                <span class="ie-timer-note"><b>⏰ Время вышло.</b> За ${min} минут — ${timer.words} ${plural(timer.words, 'слово', 'слова', 'слов')} (нужно ${sk.check.min}+). Можно дописать и проверить.</span>
+                <button class="btn-secondary" data-ie-timer="reset">↺ Заново</button>`;
+        }
+        const left = timerLeft();
+        return `<span class="ie-timer-time">${mmss(left)}</span>
+            <span class="ie-timer-note">${timer.running ? (left < 5 * 60000 ? 'осталось меньше 5 минут — пора заканчивать и перечитать' : 'время идёт') : 'пауза'}</span>
+            <button class="btn-secondary" data-ie-timer="${timer.running ? 'pause' : 'go'}">${timer.running ? '⏸ Пауза' : '▶ Дальше'}</button>
+            <button class="btn-secondary" data-ie-timer="reset">↺ Сброс</button>`;
+    }
+    function timerCls(sk) {
+        if (!timer || timer.skill !== sk.id) return '';
+        return timer.done ? ' done' : timer.running ? (timerLeft() < 5 * 60000 ? ' run low' : ' run') : '';
+    }
+    function timerPaint() {
+        const el = document.getElementById('ie-timer');
+        const sk = data(view.skill);
+        if (!el || !sk || !sk.check) return;
+        el.innerHTML = timerInner(sk);
+        el.className = 'ie-timer' + timerCls(sk);
+    }
+    function timerStep() {
+        if (!timer || !timer.running) return;
+        if (timer.endAt - Date.now() <= 0) {
+            timer.running = false; timer.done = true; timer.left = 0;
+            clearInterval(timerTick);
+            const ta = document.getElementById('ie-text');
+            const d = drafts()[timer.skill] || {};
+            timer.words = countWords(ta && data(view.skill) && data(view.skill).id === timer.skill ? ta.value : (d.text || ''));
+            if (window.Sound) Sound.play('done');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+        timerPaint();
+    }
+    function timerAction(act) {
+        const sk = data(view.skill);
+        if (!sk || !sk.check) return;
+        clearInterval(timerTick);
+        if (act === 'start' || act === 'reset') {
+            if (act === 'reset' && timer && timer.running && !confirm('Сбросить таймер?')) { timerTick = setInterval(timerStep, 1000); return; }
+            timer = act === 'start' ? { skill: sk.id, total: timerMin(sk) * 60000, endAt: Date.now() + timerMin(sk) * 60000, running: true, done: false } : null;
+            if (act === 'start') document.getElementById('ie-text')?.focus();
+        } else if (act === 'pause' && timer) {
+            timer.left = timer.endAt - Date.now(); timer.running = false;
+        } else if (act === 'go' && timer) {
+            timer.endAt = Date.now() + timer.left; timer.running = true;
+        }
+        if (timer && timer.running) timerTick = setInterval(timerStep, 1000);
+        timerPaint();
+    }
 
     function goVocab() {
         const nav = document.querySelector('.nav-btn[data-tab="dictionary"]');
@@ -1298,6 +1366,8 @@
         const mk = ev.target.closest('.ie-marked mark');
         const tip = document.getElementById('ie-tip');
         if (mk && tip) { tip.hidden = false; tip.innerHTML = `<b>${h(mk.textContent)}</b> — ${h(mk.title)}`; tip.className = 'ie-tip ' + mk.className; return; }
+        const tb = ev.target.closest('[data-ie-timer]');
+        if (tb) { timerAction(tb.dataset.ieTimer); return; }
         const cb = ev.target.closest('[data-ie-runcheck],[data-ie-sample],[data-ie-clear]');
         if (cb) { checkAction(cb.dataset); return; }
         const t = ev.target.closest('[data-ie-tile],[data-ie-placed],[data-ie-check],[data-ie-opt],[data-ie-next],[data-ie-quit],[data-ie-train],[data-ie-skill],[data-ie-home],[data-ie-sub],[data-ie-set],[data-ie-sets],[data-ie-type],[data-ie-topic],[data-ie-back],[data-ie-vocab]');
