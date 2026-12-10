@@ -515,12 +515,22 @@
                 </div>
             </div>`;
         run = null;
+        resultOpen = true;
     }
 
     // ---------- экраны ----------
+    // внешняя перерисовка (синхронизация с облаком, переключение вкладок) не должна сбрасывать
+    // идущую тренировку и экран результатов: иначе пропадают разбор ответа и кнопка «Дальше»
+    let resultOpen = false;
+    function renderTab() {
+        const el = root();
+        if (el && (run || resultOpen) && el.firstElementChild) return;
+        render();
+    }
     function render() {
         const el = root();
         if (!el) return;
+        resultOpen = false;
         if (run) { renderQuestion(); return; }
         el.innerHTML = view.skill && data(view.skill) ? skillHtml(data(view.skill)) : homeHtml();
     }
@@ -1437,5 +1447,5 @@
         render();
     });
 
-    window.IeltsUI = { renderTab: render, merge, KEY };
+    window.IeltsUI = { renderTab, merge, KEY };
 })();
