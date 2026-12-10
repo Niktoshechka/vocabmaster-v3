@@ -541,10 +541,10 @@ window.IELTS_SKILLS.w1a = {
     // ---------- Конструктор: сочетания слов ----------
     // ok — все подходящие слова, bad — точно неверные (в вопросе «лишнее» нужно ≥3 ok)
     colloc: [
-        { ex: 'There was a ___ rise in sales.', ok: ['sharp', 'steady', 'slight', 'dramatic', 'gradual'], bad: ['strong', 'tall', 'heavy', 'wide'] },
-        { ex: 'There was a ___ fall in profits.', ok: ['sharp', 'slight', 'dramatic', 'steady'], bad: ['tall', 'heavy', 'strong', 'wide'] },
-        { ex: 'Sales rose ___ between 2010 and 2015.', ok: ['sharply', 'steadily', 'slightly', 'dramatically', 'gradually'], bad: ['highly', 'strongly', 'heavily', 'largely'] },
-        { ex: 'The number of visitors fell ___ after 2018.', ok: ['sharply', 'slightly', 'dramatically', 'steadily'], bad: ['highly', 'heavily', 'deeply', 'lowly'] },
+        { ex: 'There was a ___ rise in sales.', ok: ['sharp', 'steady', 'slight', 'dramatic', 'gradual'], bad: ['loud', 'tall', 'heavy', 'wide'] },
+        { ex: 'There was a ___ fall in profits.', ok: ['sharp', 'slight', 'dramatic', 'steady'], bad: ['tall', 'heavy', 'loud', 'wide'] },
+        { ex: 'Sales rose ___ between 2010 and 2015.', ok: ['sharply', 'steadily', 'slightly', 'dramatically', 'gradually'], bad: ['highly', 'loudly', 'heavily', 'largely'] },
+        { ex: 'The number of visitors fell ___ after 2018.', ok: ['sharply', 'slightly', 'dramatically', 'steadily'], bad: ['highly', 'loudly', 'deeply', 'lowly'] },
         { ex: 'Visitor numbers reached a ___ of 2 million in 2019.', ok: ['peak', 'high', 'maximum'], bad: ['top', 'roof', 'summit'] },
         { ex: 'Prices hit a ___ of $2 in March.', ok: ['low', 'high', 'peak'], bad: ['bottom', 'base', 'deep'] },
         { ex: 'The price remained ___ at £3.', ok: ['stable', 'constant', 'steady', 'unchanged'], bad: ['calm', 'quiet', 'silent', 'still'] },

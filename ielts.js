@@ -14,6 +14,7 @@
     const KEY = 'vm_ielts';
     const SESSION = 10;
     const MIX_SESSION = 15;
+    const PARAS_SESSION = 15;
     // блоки навыков в порядке показа; контент подключается из отдельных файлов
     const SKILLS = [
         { id: 'w2' },
@@ -293,6 +294,34 @@
             mist: plain(x.it.ex), right: plain(x.it.ex)
         };
     }
+    // предложения абзаца для «расставь по порядку»: 3–6 предложений, каждое не длиннее 40 слов
+    const sentencesOf = p => plain(p).trim().split(/(?<=[.!?])\s+(?=[A-Z"«(])/).filter(Boolean);
+    const sentPool = sk => {
+        const out = [];
+        parasPool(sk).forEach(t => t.sample.forEach((p, i) => {
+            const s = sentencesOf(p);
+            if (s.length >= 3 && s.length <= 6 && s.every(x => words(x) <= 40) && new Set(s).size === s.length) out.push({ t, i, s });
+        }));
+        return out;
+    };
+    function qSents(x) {
+        const tiles = x.s;
+        let pool = shuffle(tiles.map((_, i) => i));
+        for (let k = 0; k < 5 && pool.every((v, i) => v === i); k++) pool = shuffle(pool);
+        return {
+            kind: 'order', paras: true, sents: true, label: `${x.t.icon} ${x.t.title} · абзац ${x.i + 1}`,
+            task: 'Расставьте предложения по порядку', tiles, pool, sel: [],
+            fb: `<ol class="ie-paras-fb">${tiles.map(s => `<li>${h(s)}</li>`).join('')}</ol>`,
+            mist: `${x.t.title}, абзац ${x.i + 1}: порядок предложений`,
+            right: tiles.map((s, i) => `${i + 1}) ${s.split(' ').slice(0, 5).join(' ')}…`).join(' ')
+        };
+    }
+    // «Собери эссе»: целые тексты (порядок абзацев) + порядок предложений внутри абзацев
+    function parasQuestions(sk) {
+        const whole = pick(parasPool(sk), 5).map(t => qParas(sk, t));
+        const sents = pick(sentPool(sk), PARAS_SESSION - whole.length).map(qSents);
+        return shuffle([...whole, ...sents]);
+    }
     function qParas(sk, t) {
         const tiles = t.sample.map(plain);
         let pool = shuffle(tiles.map((_, i) => i));
@@ -334,7 +363,8 @@
         const opts = shuffle(odd ? [right, ...pick(c.ok, 3)] : [right, ...pick(c.bad, 3)]);
         const full = c.ex.replace('___', '*' + c.ok[0] + '*');
         return {
-            label: 'Сочетания слов', task: odd ? 'Какое слово НЕ подходит?' : 'Какое слово подходит?', q: gapLine(c.ex), opts, ans: opts.indexOf(right),
+            label: 'Сочетания слов', task: odd ? 'Какое слово НЕ подходит?' : 'Какое слово подходит?', odd, ans: opts.indexOf(right), opts,
+            q: (odd ? '<p class="ie-odd-ask">🚫 Три слова подходят, одно — нет. Найдите <b>лишнее</b>:</p>' : '') + gapLine(c.ex),
             fb: `<p>${marked(full)} ${speakBtn(full)}</p><p class="ie-fb-ru">✅ Сочетаются: <b>${h(c.ok.join(', '))}</b></p><p class="ie-fb-note">❌ Не сочетаются: ${h(c.bad.join(', '))}</p>`,
             mist: c.ex, right: odd ? 'лишнее — ' + right : right
         };
@@ -383,7 +413,7 @@
         if (unit.kind === 'colloc') return pick(sk.colloc, SESSION).map(qColloc);
         if (unit.kind === 'transform') return pick(sk.transform.items, SESSION).map((it, i) => qTransform(sk.transform, it, i));
         if (unit.kind === 'chart') return chartQuestions(sk);
-        if (unit.kind === 'paras') return pick(parasPool(sk), SESSION).map(t => qParas(sk, t));
+        if (unit.kind === 'paras') return parasQuestions(sk);
         if (unit.kind === 'linkers') return pick(sk.linkers.items, SESSION).map(it => qLinker(sk.linkers, it));
         if (unit.kind === 'errors') return pick(sk.errors, SESSION).map(qError);
         // смешанная: фразы из разных наборов + band 7 + ошибки + лексика
@@ -424,6 +454,26 @@
                     : `<div class="quiz-options${q.wide ? ' ie-wide' : ''}">${q.opts.map((o, i) => `<button class="quiz-opt-btn" data-ie-opt="${i}">${h(o)}</button>`).join('')}</div>`}
                 <div id="ie-feedback"></div>
             </div>`;
+        if (run.answered) paintAnswer(q);
+    }
+    // отметки на вариантах и разбор: рисуются заново при любой перерисовке карточки
+    function paintAnswer(q) {
+        root().querySelectorAll('[data-ie-opt]').forEach(b => {
+            const k = Number(b.dataset.ieOpt); b.disabled = true;
+            // «найди лишнее»: подходящие слова — зелёные, лишнее — зачёркнутое красное, выбор ученика обведён
+            if (q.odd) { b.classList.add(k === q.ans ? 'ie-odd-x' : 'correct'); if (k === run.choice) b.classList.add('ie-picked'); }
+            else if (k === q.ans) b.classList.add('correct'); else if (k === run.choice) b.classList.add('wrong');
+        });
+        const title = q.ok ? '✅ Верно!' : q.odd && run.choice != null
+            ? `❌ «${h(q.opts[run.choice])}» как раз подходит. Лишнее — «${h(q.opts[q.ans])}»`
+            : '❌ Не совсем';
+        const fb = document.getElementById('ie-feedback');
+        if (fb) fb.innerHTML = `
+            <div class="gr-fb ${q.ok ? 'ok' : 'bad'}">
+                <p class="gr-fb-title">${title}</p>
+                ${q.fb}
+            </div>
+            <div class="gr-row"><button class="btn-primary" data-ie-next id="ie-next">${run.pos + 1 < run.qs.length ? 'Дальше →' : 'Результат'}</button></div>`;
     }
     // «Собери предложение»: сверху собранное, снизу оставшиеся плитки; нажатие переносит плитку туда и обратно
     function orderHtml(q) {
@@ -431,7 +481,7 @@
         const label = ti => h(q.show ? q.show[ti] : q.tiles[ti]);
         const placed = q.sel.length
             ? q.sel.map((ti, k) => `<button class="ie-tile" data-ie-placed="${k}"${done ? ' disabled' : ''}>${q.paras ? `<b>${k + 1}.</b> ` : ''}${label(ti)}</button>`).join('')
-            : `<span class="ie-order-hint">${q.paras ? 'Нажимайте на абзацы по порядку' : 'Нажимайте на слова по порядку'}</span>`;
+            : `<span class="ie-order-hint">${q.sents ? 'Нажимайте на предложения по порядку' : q.paras ? 'Нажимайте на абзацы по порядку' : 'Нажимайте на слова по порядку'}</span>`;
         const pool = q.pool.filter(ti => !q.paras || !q.sel.includes(ti)).map(ti => (q.sel.includes(ti)
             ? `<span class="ie-tile ie-tile-ghost">${label(ti)}</span>`
             : `<button class="ie-tile" data-ie-tile="${ti}"${done ? ' disabled' : ''}>${label(ti)}</button>`)).join('');
@@ -451,39 +501,29 @@
         const q = run && run.qs[run.pos];
         if (!q || q.kind !== 'order' || run.answered || q.sel.length !== q.tiles.length) return;
         // сравниваем текст, а не номера плиток: одинаковые слова («the», «the») взаимозаменяемы
-        q.ok = q.sel.map(i => q.tiles[i]).join(' ') === q.tiles.join(' ');
-        run.answered = true;
-        renderQuestion();
-        settle(q.ok, q);
+        settle(q.sel.map(i => q.tiles[i]).join(' ') === q.tiles.join(' '), q);
     }
     function answer(i) {
         if (!run || run.answered) return;
         const q = run.qs[run.pos];
-        const ok = i === q.ans;
-        run.answered = true;
-        root().querySelectorAll('[data-ie-opt]').forEach(b => {
-            const k = Number(b.dataset.ieOpt); b.disabled = true;
-            if (k === q.ans) b.classList.add('correct'); else if (k === i) b.classList.add('wrong');
-        });
-        settle(ok, q);
+        run.choice = i;
+        settle(i === q.ans, q);
     }
     function settle(ok, q) {
+        q.ok = ok;
+        run.answered = true;
         if (ok) run.right++; else run.mistakes.push(q);
+        renderQuestion();
         if (window.Sound) Sound.feedback(ok ? 'correct' : 'wrong', document.getElementById('ie-card'));
         if (window.Achv && Achv.answer) Achv.answer(ok ? 'correct' : 'wrong');
         if (ok && window.Daily) Daily.add();
-        document.getElementById('ie-feedback').innerHTML = `
-            <div class="gr-fb ${ok ? 'ok' : 'bad'}">
-                <p class="gr-fb-title">${ok ? '✅ Верно!' : '❌ Не совсем'}</p>
-                ${q.fb}
-            </div>
-            <div class="gr-row"><button class="btn-primary" data-ie-next id="ie-next">${run.pos + 1 < run.qs.length ? 'Дальше →' : 'Результат'}</button></div>`;
         setTimeout(() => { const n = document.getElementById('ie-next'); if (n) n.focus(); }, 30);
     }
     function next() {
         if (!run) return;
         run.pos++;
         run.answered = false;
+        run.choice = null;
         if (run.pos < run.qs.length) renderQuestion(); else finishRun();
     }
     function finishRun() {
@@ -859,7 +899,7 @@
         order: ['🧱', 'Слова перемешаны: соберите предложение по порядку. Выделенная фраза из раздела «Фразы» идёт одним блоком.'],
         colloc: ['🔗', 'Какое слово сочетается, а какое лишнее: прилагательное + существительное, глагол + наречие, глагол + существительное, предлоги.'],
         transform: ['🔄', ''],
-        paras: ['📑', 'Абзацы образца перемешаны: восстановите порядок — вступление, обзор или основная часть, заключение. Видно начало каждого абзаца.'],
+        paras: ['📑', 'Абзацы образца перемешаны: восстановите порядок — вступление, обзор или основная часть, заключение. Видно начало каждого абзаца. А ещё — предложения внутри абзаца: расставьте их так, чтобы мысль шла логично.'],
         linkers: ['🔀', 'Прочитайте два предложения и выберите связку для начала второго: противопоставление, добавление, следствие, пример…'],
         errors: ['🔍', 'В каждом предложении одна ошибка, типичная для русскоязычных: нажмите на неверное слово.'],
         chart: ['📊', 'Программа сама составляет утверждения по цифрам графиков из «Типов графиков». Решите, верно или нет: каждый раз новые.']
@@ -873,7 +913,7 @@
             const n = u.kind === 'order' ? count(orderPool(sk).length, 'предложение', 'предложения', 'предложений')
                 : u.kind === 'colloc' ? count(sk.colloc.length, 'сочетание', 'сочетания', 'сочетаний')
                 : u.kind === 'transform' ? count(sk.transform.items.length, 'пара', 'пары', 'пар')
-                : u.kind === 'paras' ? count(parasPool(sk).length, 'образец', 'образца', 'образцов')
+                : u.kind === 'paras' ? count(parasPool(sk).length + sentPool(sk).length, 'задание', 'задания', 'заданий')
                 : u.kind === 'linkers' ? count(sk.linkers.items.length, 'задание', 'задания', 'заданий')
                 : u.kind === 'errors' ? count(sk.errors.length, 'предложение', 'предложения', 'предложений')
                 : count(chartsOf(sk).length, 'график', 'графика', 'графиков');

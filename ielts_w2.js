@@ -572,7 +572,7 @@ window.IELTS_SKILLS.w2 = {
     // ---------- Конструктор: сочетания слов ----------
     // ok — все подходящие слова, bad — точно неверные (в вопросе «лишнее» нужно ≥3 ok)
     colloc: [
-        { ex: 'Social media has a ___ impact on young people.', ok: ['significant', 'positive', 'negative', 'major', 'profound'], bad: ['tall', 'wide', 'thick', 'heavy'] },
+        { ex: 'Social media has a ___ impact on young people.', ok: ['significant', 'positive', 'negative', 'major', 'profound'], bad: ['tall', 'wide', 'thick', 'loud'] },
         { ex: 'Parents ___ an important role in education.', ok: ['play'], bad: ['make', 'do', 'give'] },
         { ex: 'Campaigns can ___ awareness of the problem.', ok: ['raise', 'increase'], bad: ['rise', 'arise', 'make'] },
         { ex: 'Governments must ___ the problem of homelessness.', ok: ['tackle', 'address', 'solve', 'deal with'], bad: ['decide', 'win', 'close'] },
@@ -585,19 +585,19 @@ window.IELTS_SKILLS.w2 = {
         { ex: 'Experts are trying to ___ a solution to traffic jams.', ok: ['find', 'propose', 'offer'], bad: ['do', 'put', 'take'] },
         { ex: 'A ___ number of people now work from home.', ok: ['large', 'growing', 'significant', 'small', 'increasing'], bad: ['tall', 'wide', 'heavy', 'thick'] },
         { ex: 'Exams ___ a lot of pressure on children.', ok: ['put', 'place'], bad: ['make', 'do', 'give'] },
-        { ex: 'Many artists struggle to ___ a living.', ok: ['earn', 'make'], bad: ['win', 'gain', 'do'] },
+        { ex: 'Many artists struggle to ___ a living.', ok: ['earn', 'make'], bad: ['win', 'take', 'do'] },
         { ex: 'Cheap flights ___ a risk to the environment.', ok: ['pose'], bad: ['make', 'do', 'give'] },
         { ex: 'Students should ___ advantage of online courses.', ok: ['take'], bad: ['make', 'do', 'get'] },
         { ex: 'Schools must ___ the needs of all children.', ok: ['meet', 'satisfy'], bad: ['reach', 'make', 'do'] },
-        { ex: 'The ___ majority of people own a smartphone.', ok: ['vast', 'overwhelming'], bad: ['wide', 'tall', 'heavy'] },
+        { ex: 'The ___ majority of people own a smartphone.', ok: ['vast', 'overwhelming'], bad: ['deep', 'tall', 'heavy'] },
         { ex: 'Young people should ___ every opportunity to travel.', ok: ['take', 'seize'], bad: ['make', 'do', 'hold'] },
         { ex: 'Fast food can ___ serious harm to health.', ok: ['cause', 'do'], bad: ['make', 'give', 'put'] },
         { ex: 'Some regions suffer from ___ levels of unemployment.', ok: ['high', 'low', 'rising'], bad: ['tall', 'big', 'heavy'] },
         { ex: 'The government should ___ steps to protect wildlife.', ok: ['take'], bad: ['make', 'do', 'give'] },
         { ex: 'Technology has ___ a huge difference to our lives.', ok: ['made'], bad: ['done', 'given', 'taken'] },
-        { ex: 'Children should be taught to ___ responsibility for their actions.', ok: ['take', 'accept'], bad: ['make', 'do', 'hold'] },
+        { ex: 'Children should be taught to ___ responsibility for their actions.', ok: ['take', 'accept'], bad: ['make', 'do', 'give'] },
         { ex: 'Many people ___ the view that exams are unfair.', ok: ['take', 'hold', 'share'], bad: ['make', 'do', 'give'] },
-        { ex: 'This policy could have ___ consequences.', ok: ['serious', 'negative', 'far-reaching', 'unintended'], bad: ['tall', 'thick', 'heavy'] }
+        { ex: 'This policy could have ___ consequences.', ok: ['serious', 'negative', 'far-reaching', 'unintended'], bad: ['tall', 'thick', 'wide'] }
     ],
 
     // ---------- Конструктор: чем начать предложение ----------
