@@ -1567,6 +1567,7 @@ function renderPracticeCard() {
             if (window.Sound) Sound.play('done');
 
             document.getElementById('arena-content').innerHTML = `
+                ${window.themeSticker ? themeSticker() : ''}
                 <h2>🎉 Слова освоены!</h2>
                 <p style="margin: 12px 0; color: var(--text-muted);">
                     Вы проработали слова: <b>${bigSession.selected.map(w => esc(w.word)).join(', ')}</b>.<br>
@@ -1583,6 +1584,7 @@ function renderPracticeCard() {
         if (window.Review && Review.active()) { Review.finish(); return; }
         if (window.Sound) Sound.play('done');
         document.getElementById('arena-content').innerHTML = `
+            ${window.themeSticker ? themeSticker() : ''}
             <h2>🎉 Тренировка завершена!</h2>
             <p style="margin: 15px 0; color: var(--text-muted);">Статусы слов обновлены.</p>
             <button class="btn-primary" onclick="exitPractice()">Вернуться к выбору режима</button>

@@ -87,6 +87,7 @@
             }
             const last = i === STEPS.length - 1;
             box.innerHTML = `
+                ${(i === 0 || last) && window.themeHero ? themeHero() : ''}
                 <div class="guide-step">${i + 1} / ${STEPS.length}</div>
                 <h3>${esc(s.title)}</h3>
                 <p>${esc(s.text)}</p>

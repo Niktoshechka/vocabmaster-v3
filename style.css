@@ -68,15 +68,56 @@ html[data-theme="newyear"] {
     --surface: #f5f9fd; --surface-2: #eaf1f9; --surface-3: #dbe4ef;
     --primary-soft: #fdeeee; --primary-soft-2: #fadada; --primary-border: #f2b8b8; --primary-text: #8e1c1c;
 }
-html[data-theme="newyear"] .app-header { border-bottom: none; }
-html[data-theme="newyear"] .app-header::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 8px; pointer-events: none;
-    background: radial-gradient(circle, #ef4444 0 3px, transparent 3.5px) 0 0 / 48px 8px,
-                radial-gradient(circle, #22c55e 0 3px, transparent 3.5px) 16px 0 / 48px 8px,
-                radial-gradient(circle, #facc15 0 3px, transparent 3.5px) 32px 0 / 48px 8px;
-    animation: ny-blink 2.4s steps(2) infinite;
+/* ---------- Картинки тем (themes/<тема>/, сгенерированы в Gemini) — html[data-deco] ставит theme.js ----------
+   bg / bg-dark — бесшовный фон; strip — полоса под шапкой; hero — сценка; s1…s9 — наклейки */
+html[data-deco] .app-header { border-bottom: none; padding-bottom: 34px; }
+html[data-deco] .app-header::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 28px; pointer-events: none;
+    background: var(--deco-strip) repeat-x left center / auto 100%;
 }
-html[data-theme="newyear"] body::before {
+/* узор приглушён полупрозрачным слоем цвета фона, чтобы не мешать читать заголовки */
+html[data-deco] body {
+    background-image: linear-gradient(color-mix(in srgb, var(--bg-color) 40%, transparent), color-mix(in srgb, var(--bg-color) 40%, transparent)), var(--deco-bg);
+    background-size: auto, 380px; background-attachment: fixed;
+}
+html[data-deco] .container, html[data-deco] main { position: relative; z-index: 1; }
+html[data-deco="newyear"] { --deco-strip: url(themes/newyear/strip.webp); --deco-bg: url(themes/newyear/bg.webp); --deco-hero: url(themes/newyear/hero.webp); }
+html[data-deco="ocean"] { --deco-strip: url(themes/ocean/strip.webp); --deco-bg: url(themes/ocean/bg.webp); --deco-hero: url(themes/ocean/hero.webp); }
+html[data-deco="forest"] { --deco-strip: url(themes/forest/strip.webp); --deco-bg: url(themes/forest/bg.webp); --deco-hero: url(themes/forest/hero.webp); }
+html[data-deco="newyear"][data-theme="dark"] { --deco-bg: url(themes/newyear/bg-dark.webp); }
+html[data-deco="ocean"][data-theme="dark"] { --deco-bg: url(themes/ocean/bg-dark.webp); }
+html[data-deco="forest"][data-theme="dark"] { --deco-bg: url(themes/forest/bg-dark.webp); }
+
+/* тёмные варианты: палитра тёмной темы + акценты и фон своей темы */
+html[data-theme="dark"][data-deco="newyear"] { --bg-color: #0f172a; --primary: #d9363e; --primary-hover: #e8555c; --primary-2: #15803d; }
+html[data-theme="dark"][data-deco="ocean"] { --bg-color: #0e1f29; --card-bg: #15303d; --surface: #12283a; --surface-2: #1b3949; --border: #24495a; --surface-3: #24495a; --primary: #0e8aa8; --primary-hover: #13a3c5; --primary-2: #2563eb; }
+html[data-theme="dark"][data-deco="forest"] { --bg-color: #11201b; --card-bg: #1a2e27; --surface: #152721; --surface-2: #1f3a31; --border: #2b4a3f; --surface-3: #2b4a3f; --primary: #2f8a52; --primary-hover: #3ba363; --primary-2: #0f766e; }
+
+/* наклейки по бокам — только на широких экранах, где по краям есть пустое место */
+@media (min-width: 1360px) {
+    html[data-deco] body::after {
+        content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        background: var(--deco-s1) left 28px top 170px / 96px no-repeat, var(--deco-s2) right 34px top 210px / 90px no-repeat,
+                    var(--deco-s3) left 44px bottom 60px / 104px no-repeat, var(--deco-s4) right 40px bottom 80px / 96px no-repeat;
+    }
+}
+html[data-deco="newyear"] { --deco-s1: url(themes/newyear/s1.webp); --deco-s2: url(themes/newyear/s4.webp); --deco-s3: url(themes/newyear/s6.webp); --deco-s4: url(themes/newyear/s8.webp); }
+html[data-deco="ocean"] { --deco-s1: url(themes/ocean/s1.webp); --deco-s2: url(themes/ocean/s5.webp); --deco-s3: url(themes/ocean/s6.webp); --deco-s4: url(themes/ocean/s3.webp); }
+html[data-deco="forest"] { --deco-s1: url(themes/forest/s1.webp); --deco-s2: url(themes/forest/s5.webp); --deco-s3: url(themes/forest/s3.webp); --deco-s4: url(themes/forest/s6.webp); }
+
+/* сценка в карточке «Большая тренировка» (на узком экране не помещается) */
+@media (min-width: 760px) {
+    html[data-deco] .big-card { position: relative; padding-right: 190px; }
+    html[data-deco] .big-card::after {
+        content: ''; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 165px; height: 150px;
+        background: var(--deco-hero) center / contain no-repeat; pointer-events: none;
+    }
+}
+.theme-sticker { display: block; width: 96px; height: 96px; object-fit: contain; margin: 0 auto 6px; }
+.guide-hero { display: block; width: 150px; max-width: 45%; margin: 0 auto 6px; }
+
+/* Новогодняя: падающий снег (поверх фона, под содержимым) */
+html[data-deco="newyear"] body::before {
     content: ''; position: fixed; inset: -100px 0 0; pointer-events: none; z-index: 0; opacity: .55;
     background-image:
         radial-gradient(circle, #fff 0 2px, transparent 2.5px),
@@ -86,12 +127,8 @@ html[data-theme="newyear"] body::before {
     background-position: 0 0, 40px 30px, 90px 60px;
     animation: ny-snow 18s linear infinite;
 }
-html[data-theme="newyear"] .container, html[data-theme="newyear"] main { position: relative; z-index: 1; }
 @keyframes ny-snow { to { background-position: 0 120px, 40px 110px, 90px 230px; } }
-@keyframes ny-blink { 50% { filter: hue-rotate(120deg) brightness(1.15); } }
-@media (prefers-reduced-motion: reduce) {
-    html[data-theme="newyear"] body::before, html[data-theme="newyear"] .app-header::after { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { html[data-deco="newyear"] body::before { animation: none; } }
 
 /* Морская: бирюза */
 html[data-theme="ocean"] {
