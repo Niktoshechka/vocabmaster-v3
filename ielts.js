@@ -5,6 +5,8 @@
 // Экраны: главная (блоки навыков) → блок (подвкладки: о задании, типы эссе, фразы, band 7, ошибки, лексика) → тренажёр.
 // Тренажёр: «Вставь пропуск» (варианты-ловушки из фраз с другой функцией), перевод RU→EN и EN→RU,
 //   «Замени на band 7», «Что подходит для эссе», лексика по темам; смешанная тренировка по всему блоку.
+// Синонимы (подвкладка syn, sk.synonyms и sk.paraphrase): «Замени повтор» и «Перескажи задание»; к частым повторам
+//   в «Проверке текста» подсказываются синонимы из sk.synonyms (по полю forms).
 // Конструктор Writing (подвкладка drill): собери предложение, сочетания слов, переделай форму, верно ли по графику — см. drillUnits.
 // localStorage: vm_ielts = { s: { unitId: { best, runs, last } }, lang: 'ru' | 'en', langAt } — лучший результат каждого набора в %
 //   и язык интерфейса вкладки (синхронизируется через merge: побеждает более поздний выбор).
@@ -47,8 +49,17 @@
     DEFAULT_UI.en = {
         subs: [
             ['guide', '📋 About the task'], ['types', '🧩 Essay types'], ['phrases', '💬 Phrases'],
-            ['upgrade', '⬆️ Band 7'], ['avoid', '⚠️ Mistakes'], ['topics', '🗂 Topic vocabulary'], ['drill', '🏋️ Drills'], ['check', '✍️ Check your writing']
+            ['upgrade', '⬆️ Band 7'], ['syn', '🔁 Synonyms'], ['avoid', '⚠️ Mistakes'], ['topics', '🗂 Topic vocabulary'], ['drill', '🏋️ Drills'], ['check', '✍️ Check your writing']
         ],
+        upgradeGroups: [['verb', 'Verbs'], ['noun', 'Nouns'], ['adj', 'Adjectives and adverbs'], ['qty', 'Quantity and set phrases']],
+        synTitle: 'Avoid repetition',
+        synTask: 'Which word can replace the repeated one?',
+        synLead: 'Repeating the same word lowers your Lexical Resource score, and copying the wording of the task does not count. Below are synonyms for the words that come up most often in essays. They are not always interchangeable: read the note under each group.',
+        synGroups: [['n', 'Nouns'], ['v', 'Verbs'], ['adj', 'Adjectives and quantity']],
+        paraTitle: 'Paraphrase the task',
+        paraTask: 'Choose the best paraphrase of the task',
+        paraTips: ['Use synonyms: people → individuals, important → crucial.', 'Change the form of a word: increase (verb) → a rise in (noun).', 'Change the structure: Some people believe that… → It is sometimes argued that…', 'Keep the meaning and the topic words that have no synonym (school, tourism).'],
+        paraWhy: { copy: 'Almost a copy of the task: only one or two words changed.', meaning: 'The meaning has changed, often to the opposite.', other: 'This is a different idea, not a paraphrase of the task.', style: 'Informal style does not suit an essay.' },
         nextLabel: 'Next: essay types →',
         timeTitle: '⏱ How to spend the 40 minutes',
         checkTitle: '✅ Check yourself before you finish',
@@ -72,8 +83,17 @@
     DEFAULT_UI.ru = {
         subs: [
             ['guide', '📋 О задании'], ['types', '🧩 Типы эссе'], ['phrases', '💬 Фразы'],
-            ['upgrade', '⬆️ Band 7'], ['avoid', '⚠️ Ошибки'], ['topics', '🗂 Лексика по темам'], ['drill', '🏋️ Конструктор'], ['check', '✍️ Проверка текста']
+            ['upgrade', '⬆️ Band 7'], ['syn', '🔁 Синонимы'], ['avoid', '⚠️ Ошибки'], ['topics', '🗂 Лексика по темам'], ['drill', '🏋️ Конструктор'], ['check', '✍️ Проверка текста']
         ],
+        upgradeGroups: [['verb', 'Глаголы'], ['noun', 'Существительные'], ['adj', 'Прилагательные и наречия'], ['qty', 'Количество и обороты']],
+        synTitle: 'Замени повтор',
+        synTask: 'Чем заменить повторяющееся слово?',
+        synLead: 'Повтор одного и того же слова снижает балл за Lexical Resource, а слова, списанные из задания, не засчитываются. Ниже синонимы к словам, которые чаще всего встречаются в эссе. Они не всегда взаимозаменяемы: читай заметку под каждой группой.',
+        synGroups: [['n', 'Существительные'], ['v', 'Глаголы'], ['adj', 'Прилагательные и количество']],
+        paraTitle: 'Перескажи задание',
+        paraTask: 'Выберите лучший пересказ задания',
+        paraTips: ['Синонимы: people → individuals, important → crucial.', 'Другая часть речи: increase (глагол) → a rise in (существительное).', 'Другая конструкция: Some people believe that… → It is sometimes argued that…', 'Смысл сохраняется, а слова темы, у которых нет синонима (school, tourism), можно оставить.'],
+        paraWhy: { copy: 'Почти копия задания: заменено одно-два слова.', meaning: 'Смысл изменился, часто на противоположный.', other: 'Это другая мысль, а не пересказ задания.', style: 'Разговорный стиль не подходит для эссе.' },
         nextLabel: 'Дальше: типы эссе →',
         timeTitle: '⏱ Как распределить 40 минут',
         checkTitle: '✅ Проверь себя перед сдачей',
@@ -153,6 +173,8 @@
         return [
             ...(sk.sets || []).map(s => ({ id: s.id, kind: 'phrases', title: tx(s, 'title'), set: s })),
             ...(sk.upgrades ? [{ id: sk.id + '_upgrade', kind: 'upgrade', title: ui(sk).upgradeTitle }] : []),
+            ...(sk.synonyms ? [{ id: sk.id + '_syn', kind: 'syn', title: ui(sk).synTitle }] : []),
+            ...(sk.paraphrase ? [{ id: sk.id + '_para', kind: 'para', title: ui(sk).paraTitle }] : []),
             ...(sk.avoid ? [{ id: sk.id + '_avoid', kind: 'avoid', title: ui(sk).avoidTitle }] : []),
             ...(sk.topics || []).map(t => ({ id: sk.id + '_t_' + t.id, kind: 'topic', title: L('Лексика: ', 'Vocabulary: ') + tx(t, 'title'), topic: t })),
             ...drillUnits(sk)
@@ -317,16 +339,47 @@
     function qUpgrade(sk, u) {
         const start = u.ex.startsWith('*X*');
         const show = w => (start ? cap(w) : w);
-        const others = sk.upgrades.filter(x => x !== u && x.b !== u.b && !synClash(sk, u.b, x.b)).map(x => x.b);
-        const opts = shuffle([u.b, ...pick(others, 3)]).map(show);
+        const fits = x => x !== u && x.b !== u.b && !synClash(sk, u.b, x.b);
+        // ловушки из той же группы (глагол к глаголу), если их хватает: так ответ не угадывается по грамматике
+        const same = sk.upgrades.filter(x => fits(x) && u.g && x.g === u.g);
+        const others = (same.length >= 3 ? same : sk.upgrades.filter(fits)).map(x => x.b);
+        const opts = shuffle([u.b, ...pick([...new Set(others)], 3)]).map(show);
         const full = u.ex.replace('*X*', '*' + show(u.b) + '*');
+        const note = tx(u, 'n');
         return {
             label: ui(sk).upgradeTitle, task: ui(sk).upgradeTask,
             q: h(u.ex).replace('*X*', `<span class="ie-weak">${h(show(u.s))}</span>`), opts, ans: opts.indexOf(show(u.b)),
-            fb: `<p>${marked(full)} ${speakBtn(full)}</p><p class="ie-fb-ru">${h(u.s)} → <b>${h(u.b)}</b> — ${h(u.ru)}</p>`,
+            fb: `<p>${marked(full)} ${speakBtn(full)}</p><p class="ie-fb-ru">${h(u.s)} → <b>${h(u.b)}</b> — ${h(u.ru)}</p>${note ? `<p class="ie-fb-note">📌 ${h(note)}</p>` : ''}`,
             mist: u.ex.replace('*X*', show(u.s)), right: show(u.b)
         };
     }
+    // «Замени повтор»: в предложении слово встречается дважды, второе выделено; ловушки — синонимы других слов той же части речи
+    function qSyn(sk, g, use) {
+        const start = use.ex.startsWith('*X*');
+        const show = w => (start ? cap(w) : w);
+        const others = sk.synonyms.filter(x => x !== g && x.pos === g.pos && !(g.c && x.c === g.c)).flatMap(x => x.alts).filter(w => !g.alts.includes(w));
+        const opts = shuffle([use.b, ...pick([...new Set(others)], 3)]).map(show);
+        const full = use.ex.replace('*X*', '*' + show(use.b) + '*');
+        const note = tx(g, 'n');
+        return {
+            label: ui(sk).synTitle, task: ui(sk).synTask,
+            q: h(use.ex).replace('*X*', `<span class="ie-weak">${h(show(use.a))}</span>`), opts, ans: opts.indexOf(show(use.b)),
+            fb: `<p>${marked(full)} ${speakBtn(full)}</p><p class="ie-fb-ru">${h(g.w)} → <b>${h(g.alts.join(', '))}</b> — ${h(g.ru)}</p>${note ? `<p class="ie-fb-note">📌 ${h(note)}</p>` : ''}`,
+            mist: use.ex.replace('*X*', show(use.a)), right: show(use.b)
+        };
+    }
+    // «Перескажи задание»: удачный пересказ среди копии, смены смысла, другой мысли и разговорного стиля
+    function qPara(sk, p) {
+        const opts = shuffle([p.ok, ...p.bad.map(b => b[0])]);
+        const why = ui(sk).paraWhy;
+        return {
+            label: ui(sk).paraTitle, task: ui(sk).paraTask,
+            q: `<p class="ie-para-task">📝 ${h(p.q)}</p>`, opts, ans: opts.indexOf(p.ok), wide: true,
+            fb: `<p>✅ ${h(p.ok)} ${speakBtn(p.ok)}</p><ul class="ie-para-why">${p.bad.map(([t, r]) => `<li>❌ ${h(t)}<br><small>${h(why[r])}</small></li>`).join('')}</ul>`,
+            mist: p.q, right: p.ok
+        };
+    }
+    const synUses = sk => (sk.synonyms || []).flatMap(g => g.uses.map(use => ({ g, use })));
     function qAvoid(sk, a) {
         const bad = tx(a, 'bad');
         const opts = shuffle([bad, a.good]);
@@ -474,6 +527,8 @@
     function buildQuestions(sk, unit) {
         if (unit.kind === 'phrases') return pick(unit.set.items, SESSION).map((it, i) => phraseQ(sk, unit.set, it, i));
         if (unit.kind === 'upgrade') return pick(sk.upgrades, SESSION).map(u => qUpgrade(sk, u));
+        if (unit.kind === 'syn') return pick(synUses(sk), SESSION).map(x => qSyn(sk, x.g, x.use));
+        if (unit.kind === 'para') return pick(sk.paraphrase, SESSION).map(p => qPara(sk, p));
         if (unit.kind === 'avoid') return pick(sk.avoid, SESSION).map(a => qAvoid(sk, a));
         if (unit.kind === 'topic') return pick(unit.topic.items, SESSION).map((p, i) => qTopic(sk, unit.topic, p, i));
         if (unit.kind === 'order') return pick(orderPool(sk), SESSION).map(qOrder);
@@ -488,6 +543,8 @@
         sk.sets.forEach(s => s.items.forEach(it => all.push({ s, it })));
         const qs = pick(all, 7).map((x, i) => (i % 3 === 2 ? qRuEn(sk, x.s, x.it) : qGap(sk, x.s, x.it)));
         pick(sk.upgrades || [], 3).forEach(u => qs.push(qUpgrade(sk, u)));
+        pick(synUses(sk), 2).forEach(x => qs.push(qSyn(sk, x.g, x.use)));
+        pick(sk.paraphrase || [], 1).forEach(p => qs.push(qPara(sk, p)));
         pick(sk.avoid || [], 3).forEach(a => qs.push(qAvoid(sk, a)));
         const tp = [];
         (sk.topics || []).forEach(t => t.items.forEach(p => tp.push({ t, p })));
@@ -659,7 +716,7 @@
                     <span class="ie-soon">${L('скоро', 'soon')}</span></div>`;
             const pct = progress(s, d);
             const n = (s.sets || []).reduce((a, x) => a + x.items.length, 0) + (s.upgrades || []).length + (s.avoid || []).length + (s.topics || []).reduce((a, t) => a + t.items.length, 0)
-                + (s.colloc || []).length + (s.transform ? s.transform.items.length : 0);
+                + (s.colloc || []).length + (s.transform ? s.transform.items.length : 0) + (s.synonyms || []).length;
             return `
                 <button class="gr-topic ie-skill" data-ie-skill="${s.id}"><span class="ie-skill-ico">${s.icon}</span>
                     <span class="gr-topic-title">${h(tx(s, 'title'))}</span><span class="gr-topic-sub">${h(tx(s, 'sub'))}</span>
@@ -690,6 +747,7 @@
         else if (sub === 'types') body = typesHtml(sk);
         else if (sub === 'phrases') body = view.set ? setHtml(sk, view.set) : phrasesHtml(sk);
         else if (sub === 'upgrade') body = upgradeHtml(sk);
+        else if (sub === 'syn') body = sk.synonyms ? synHtml(sk) : guideHtml(sk);
         else if (sub === 'avoid') body = avoidHtml(sk);
         else if (sub === 'topics') body = topicsHtml(sk);
         else if (sub === 'drill') body = drillHtml(sk);
@@ -933,15 +991,47 @@
         return `
             <p class="ie-lead">${h(ui(sk).upgradeLead)}</p>
             ${trainBar(sk.id + '_upgrade', cnt(sk.upgrades.length, ['замена', 'замены', 'замен'], ['upgrade', 'upgrades']))}
-            <div class="ie-upgrades">${sk.upgrades.map(u => {
+            ${groupedCards(sk.upgrades, ui(sk).upgradeGroups, u => u.g, u => {
                 const start = u.ex.startsWith('*X*');
                 const full = u.ex.replace('*X*', '*' + (start ? cap(u.b) : u.b) + '*');
+                const note = tx(u, 'n');
                 return `<div class="ie-up">
                     <div class="ie-up-pair"><span class="ie-weak">${h(u.s)}</span> → <b>${h(u.b)}</b></div>
                     <div class="ie-phrase-ru">${h(u.ru)}</div>
                     <div class="ie-phrase-ex">${speakBtn(full)} ${marked(full)}</div>
+                    ${note ? `<div class="ie-up-note">📌 ${h(note)}</div>` : ''}
                 </div>`;
-            }).join('')}</div>`;
+            })}`;
+    }
+    // карточки по группам с заголовками; без поля группы у данных — одной сеткой
+    function groupedCards(list, groups, key, card) {
+        if (!groups || !list.some(key)) return `<div class="ie-upgrades">${list.map(card).join('')}</div>`;
+        return groups.map(([g, title]) => {
+            const part = list.filter(x => key(x) === g);
+            return part.length ? `<h3 class="ie-h">${h(title)} <small class="ie-h-n">${part.length}</small></h3><div class="ie-upgrades">${part.map(card).join('')}</div>` : '';
+        }).join('');
+    }
+
+    function synHtml(sk) {
+        const u = ui(sk);
+        return `
+            <p class="ie-lead">${h(u.synLead)}</p>
+            ${trainBar(sk.id + '_syn', `${u.synTitle}: ${cnt(synUses(sk).length, ['пример', 'примера', 'примеров'], ['example', 'examples'])}`)}
+            ${groupedCards(sk.synonyms, u.synGroups, g => g.pos, g => {
+                const use = g.uses[0];
+                const full = use.ex.replace('*X*', '*' + (use.ex.startsWith('*X*') ? cap(use.b) : use.b) + '*');
+                const note = tx(g, 'n');
+                return `<div class="ie-up">
+                    <div class="ie-up-pair"><span class="ie-weak">${h(g.w)}</span> → <b>${g.alts.map(h).join(' · ')}</b></div>
+                    <div class="ie-phrase-ru">${h(g.ru)}</div>
+                    <div class="ie-phrase-ex">${speakBtn(full)} ${marked(full)}</div>
+                    ${note ? `<div class="ie-up-note">📌 ${h(note)}</div>` : ''}
+                </div>`;
+            })}
+            ${sk.paraphrase ? `
+            <h3 class="ie-h">✍️ ${h(u.paraTitle)}</h3>
+            <ul class="ie-para-tips">${u.paraTips.map(t => `<li>${h(t)}</li>`).join('')}</ul>
+            ${trainBar(sk.id + '_para', `${u.paraTitle}: ${cnt(sk.paraphrase.length, ['задание', 'задания', 'заданий'], ['task', 'tasks'])}`)}` : ''}`;
     }
 
     function avoidHtml(sk) {
@@ -1524,7 +1614,13 @@
         wordsLow.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
         const lim = Math.max(5, Math.round(n / 40));
         const reps = Object.entries(freq).filter(([w, k]) => k >= (taskWords.has(w) || taskWords.has(w.replace(/s$/, '')) ? lim * 2 : lim)).sort((a, b) => b[1] - a[1]).slice(0, 5);
-        if (reps.length) add('warn', L('Частые повторы', 'Frequent repetition'), reps.map(([w, k]) => `${w} × ${k}`).join(', ') + L(' — замените часть синонимами или местоимениями.', ': replace some with synonyms or pronouns.'), { lr: reps.length >= 3 ? 1 : 0.5 });
+        // к повторам из списка «Синонимы» сразу подсказываем замены
+        const synFor = w => (sk.synonyms || []).find(g => (g.forms || []).includes(w));
+        const repText = reps.map(([w, k]) => { const g = synFor(w); return `${w} × ${k}${g ? ` (→ ${g.alts.slice(0, 3).join(', ')})` : ''}`; }).join(', ');
+        const repHint = reps.some(([w]) => synFor(w))
+            ? L(' — замените часть синонимами или местоимениями. Больше вариантов — в разделе «Синонимы».', ': replace some with synonyms or pronouns. See the “Synonyms” section for more.')
+            : L(' — замените часть синонимами или местоимениями.', ': replace some with synonyms or pronouns.');
+        if (reps.length) add('warn', L('Частые повторы', 'Frequent repetition'), repText + repHint, { lr: reps.length >= 3 ? 1 : 0.5 });
 
         // 7. предложения
         if (sentences.length) {
@@ -1566,7 +1662,7 @@
             const ups = [];
             sk.upgrades.forEach(u => {
                 // только явно простые слова и обороты: обычные many, show, need в нормальном тексте не ошибка
-                if (!u.s.includes(' ') && !WEAK_WORDS.has(u.s.toLowerCase())) return;
+                if (u.nc || (!u.s.includes(' ') && !WEAK_WORDS.has(u.s.toLowerCase()))) return;
                 const f = find(new RegExp('\\b' + reEsc(u.s) + '\\b', 'i'), 'ie-m-up', `${L('можно точнее', 'more precise')}: ${u.b}`);
                 if (f.length) ups.push(`${u.s} → ${u.b}`);
             });

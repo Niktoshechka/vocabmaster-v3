@@ -386,6 +386,11 @@ window.IELTS_SKILLS.w2 = {
         ['harmful', 'severe'], ['crucial', 'beneficial'], ['improve', 'transform'], ['purchase', 'obtain'],
         ['investigate', 'determine', 'discuss', 'tackle'], ['launch', 'establish'], ['prevent', 'eliminate', 'tackle', 'reduce'],
         ['certain', 'evident'], ['hazardous', 'challenging'],
+        ['investigate', 'examine', 'consider', 'monitor', 'discuss'], ['opt for', 'purchase'], ['deteriorate', 'decline'], ['expand', 'rise'],
+        ['significant', 'substantial', 'crucial'], ['immense', 'severe', 'substantial'], ['rapidly', 'considerably'], ['widespread', 'evident'],
+        ['accessible', 'affordable'], ['damage', 'exacerbate'], ['concern', 'pressing issue'],
+        ['individuals', 'elderly people', 'children', 'people on low incomes'],
+        ['numerous', 'an increasing number of', 'the majority of people', 'a wide range of'],
         // лексика по темам: почти одинаковые по смыслу
         ['to be addicted to', 'to rely heavily on'], ['a sedentary lifestyle', 'physical inactivity'], ['to commit a crime', 'to break the law'],
         ['urbanisation', 'to migrate to cities'], ['cultural diversity', 'a melting pot']
@@ -655,59 +660,319 @@ window.IELTS_SKILLS.w2 = {
         }
     ],
 
-    // ---------- Простое → band 7 ----------
-    // s: простое слово, b: академичная замена, ru: перевод замены, ex: предложение (*…* — место, куда подходят оба)
+    // ---------- Band 7: простое → точное ----------
+    // { s: простое, b: точнее, ru, ex (*X* — место замены), g: группа (verb | noun | adj | qty), n: заметка (необязательно, en.n — по-английски),
+    //   nc: 1 — не подсказывать замену в «Проверке текста» (простой вариант там не ошибка) }.
+    // Варианты-ловушки берутся из той же группы; близкие по смыслу пары — в syn выше.
     upgrades: [
-        { s: 'good', b: 'beneficial', ru: 'полезный', ex: 'Regular exercise is *X* for mental health.' },
-        { s: 'bad', b: 'harmful', ru: 'вредный', ex: 'Air pollution has a *X* effect on health.' },
-        { s: 'big problem', b: 'pressing issue', ru: 'острая проблема', ex: 'Unemployment is a *X* in many regions.' },
-        { s: 'very important', b: 'crucial', ru: 'крайне важный', ex: 'Education is *X* for a country\'s development.' },
-        { s: 'a lot of', b: 'a great deal of', ru: 'много (с неисчисляемыми)', ex: 'This job requires *X* patience.' },
-        { s: 'many', b: 'numerous', ru: 'многочисленные', ex: 'There are *X* reasons for this trend.' },
-        { s: 'think', b: 'believe', ru: 'считать', ex: 'Many experts *X* that the trend will continue.' },
-        { s: 'show', b: 'demonstrate', ru: 'показывать, доказывать', ex: 'These figures *X* that the policy is working.' },
-        { s: 'get', b: 'obtain', ru: 'получать', ex: 'It can be difficult to *X* a work visa.' },
-        { s: 'help', b: 'assist', ru: 'помогать', ex: 'Volunteers *X* elderly people with their shopping.' },
-        { s: 'make worse', b: 'exacerbate', ru: 'усугублять', ex: 'Cutting funding would only *X* the problem.' },
-        { s: 'make better', b: 'improve', ru: 'улучшать', ex: 'New laws could *X* working conditions.' },
-        { s: 'go up', b: 'rise', ru: 'расти', ex: 'House prices are expected to *X* again next year.' },
-        { s: 'go down', b: 'decline', ru: 'снижаться', ex: 'Crime rates are expected to *X*.' },
-        { s: 'need', b: 'require', ru: 'требовать', ex: 'Most jobs now *X* basic computer skills.' },
-        { s: 'buy', b: 'purchase', ru: 'покупать', ex: 'More and more people *X* goods online.' },
-        { s: 'enough', b: 'sufficient', ru: 'достаточный', ex: 'Many students do not get *X* sleep.' },
-        { s: 'get rid of', b: 'eliminate', ru: 'устранить, искоренить', ex: 'It is impossible to *X* poverty completely.' },
-        { s: 'look into', b: 'investigate', ru: 'расследовать, изучать', ex: 'The government should *X* the causes of the problem.' },
-        { s: 'find out', b: 'determine', ru: 'установить, выяснить', ex: 'Further research is needed to *X* the long-term effects.' },
-        { s: 'deal with', b: 'tackle', ru: 'решать (проблему)', ex: 'Governments must *X* climate change together.' },
-        { s: 'kids', b: 'children', ru: 'дети', ex: '*X* spend too much time in front of screens.' },
-        { s: 'things', b: 'factors', ru: 'факторы', ex: 'Several *X* contribute to obesity.' },
-        { s: 'old people', b: 'elderly people', ru: 'пожилые люди', ex: '*X* often feel isolated.' },
-        { s: 'poor people', b: 'people on low incomes', ru: 'люди с низким доходом', ex: 'Rising prices hit *X* hardest.' },
-        { s: 'rich', b: 'wealthy', ru: 'богатый, обеспеченный', ex: '*X* countries should help developing nations.' },
-        { s: 'cheap', b: 'affordable', ru: 'доступный по цене', ex: 'The city needs more *X* housing.' },
-        { s: 'very big', b: 'substantial', ru: 'значительный', ex: 'The project will require a *X* investment.' },
-        { s: 'very small', b: 'negligible', ru: 'ничтожный, пренебрежимо малый', ex: 'The difference in cost is *X*.' },
-        { s: 'a lot', b: 'considerably', ru: 'значительно', ex: 'Prices have risen *X* in recent years.' },
-        { s: 'very bad', b: 'severe', ru: 'серьёзный, тяжёлый', ex: 'The storm caused *X* damage.' },
-        { s: 'hard', b: 'challenging', ru: 'трудный, требующий усилий', ex: 'Learning a language as an adult can be *X*.' },
-        { s: 'easy', b: 'straightforward', ru: 'простой, несложный', ex: 'The application process is relatively *X*.' },
-        { s: 'change', b: 'transform', ru: 'преобразить', ex: 'Artificial intelligence will *X* the way we work.' },
-        { s: 'keep', b: 'maintain', ru: 'поддерживать, сохранять', ex: 'It is important to *X* a healthy lifestyle.' },
-        { s: 'give', b: 'provide', ru: 'предоставлять', ex: 'Employers should *X* training for their staff.' },
-        { s: 'happen', b: 'occur', ru: 'происходить', ex: 'Most road accidents *X* at night.' },
-        { s: 'famous', b: 'renowned', ru: 'известный, прославленный', ex: 'The city is *X* for its architecture.' },
-        { s: 'dangerous', b: 'hazardous', ru: 'опасный', ex: 'Some jobs are extremely *X*.' },
-        { s: 'clear', b: 'evident', ru: 'очевидный', ex: 'It is *X* that change is needed.' },
-        { s: 'put up with', b: 'tolerate', ru: 'терпеть, мириться', ex: 'Residents should not have to *X* constant noise.' },
-        { s: 'set up', b: 'establish', ru: 'учредить, создать', ex: 'The government plans to *X* new training centres.' },
-        { s: 'cut down on', b: 'reduce', ru: 'сокращать', ex: 'People should *X* their sugar intake.' },
-        { s: 'start', b: 'launch', ru: 'запустить', ex: 'The city will *X* a new recycling scheme next year.' },
-        { s: 'stop', b: 'prevent', ru: 'предотвращать', ex: 'Strict laws alone cannot *X* crime.' },
-        { s: 'nice', b: 'pleasant', ru: 'приятный', ex: 'Parks make cities more *X* places to live.' },
-        { s: 'talk about', b: 'discuss', ru: 'обсуждать', ex: 'This essay will *X* both points of view.' },
-        { s: 'sure', b: 'certain', ru: 'уверенный, несомненный', ex: 'It is not *X* that the plan will work.' },
-        { s: 'very expensive', b: 'prohibitively expensive', ru: 'непомерно дорогой', ex: 'University fees are *X* for many families.' },
-        { s: 'lots of people say', b: 'it is widely believed', ru: 'широко распространено мнение', ex: '*X* that money cannot buy happiness.' }
+        // глаголы
+        { g: 'verb', s: 'think', b: 'believe', ru: 'считать', ex: 'Many experts *X* that the trend will continue.' },
+        { g: 'verb', s: 'show', b: 'demonstrate', ru: 'показывать, доказывать', ex: 'These figures *X* that the policy is working.' },
+        { g: 'verb', s: 'get', b: 'obtain', ru: 'получать', ex: 'It can be difficult to *X* a work visa.' },
+        { g: 'verb', s: 'help', b: 'assist', ru: 'помогать', ex: 'Volunteers *X* elderly people with their shopping.' },
+        { g: 'verb', s: 'make worse', b: 'exacerbate', ru: 'усугублять', ex: 'Cutting funding would only *X* the problem.' },
+        { g: 'verb', s: 'make better', b: 'improve', ru: 'улучшать', ex: 'New laws could *X* working conditions.' },
+        { g: 'verb', s: 'go up', b: 'rise', ru: 'расти', ex: 'House prices are expected to *X* again next year.' },
+        { g: 'verb', s: 'go down', b: 'decline', ru: 'снижаться', ex: 'Crime rates are expected to *X*.' },
+        { g: 'verb', s: 'get worse', b: 'deteriorate', ru: 'ухудшаться', ex: 'Air quality in many cities continues to *X*.' },
+        { g: 'verb', s: 'grow', b: 'expand', ru: 'расширяться, разрастаться', ex: 'The tourism industry is expected to *X* rapidly.' },
+        { g: 'verb', s: 'need', b: 'require', ru: 'требовать', ex: 'Most jobs now *X* basic computer skills.' },
+        { g: 'verb', s: 'buy', b: 'purchase', ru: 'покупать', ex: 'More and more people *X* goods online.' },
+        { g: 'verb', s: 'choose', b: 'opt for', ru: 'выбирать (в пользу)', ex: 'Many students *X* online courses.' },
+        { g: 'verb', s: 'try', b: 'attempt', ru: 'пытаться', ex: 'Many governments *X* to reduce traffic congestion.' },
+        { g: 'verb', s: 'get rid of', b: 'eliminate', ru: 'устранить, искоренить', ex: 'It is impossible to *X* poverty completely.' },
+        { g: 'verb', s: 'look into', b: 'investigate', ru: 'расследовать, изучать', ex: 'The government should *X* the causes of the problem.' },
+        { g: 'verb', s: 'look at', b: 'examine', ru: 'рассматривать, изучать', ex: 'This essay will *X* the main causes of the problem.' },
+        { g: 'verb', s: 'think about', b: 'consider', ru: 'рассматривать, учитывать', ex: 'Parents should *X* the risks of social media.' },
+        { g: 'verb', s: 'find out', b: 'determine', ru: 'установить, выяснить', ex: 'Further research is needed to *X* the long-term effects.' },
+        { g: 'verb', s: 'deal with', b: 'tackle', ru: 'решать (проблему)', ex: 'Governments must *X* climate change together.' },
+        { g: 'verb', s: 'come up with', b: 'devise', ru: 'разработать, придумать', ex: 'Governments must *X* new ways to fund healthcare.' },
+        { g: 'verb', s: 'affect', b: 'have an impact on', ru: 'влиять на', ex: 'Social media can *X* young people\'s self-esteem.',
+            n: 'Не путайте: affect — глагол, effect — существительное (have an effect on).', en: { n: 'Do not mix them up: affect is a verb, effect is a noun (have an effect on).' } },
+        { g: 'verb', s: 'cause', b: 'give rise to', ru: 'порождать, вызывать', ex: 'Rapid urbanisation can *X* serious social problems.' },
+        { g: 'verb', s: 'hurt', b: 'damage', ru: 'вредить, наносить ущерб', ex: 'Too much screen time can *X* children\'s eyesight.' },
+        { g: 'verb', s: 'check', b: 'monitor', ru: 'следить, контролировать', ex: 'Parents should *X* how much time their children spend online.' },
+        { g: 'verb', s: 'make money', b: 'generate income', ru: 'приносить доход', ex: 'Tourism helps local communities *X*.' },
+        { g: 'verb', s: 'change', b: 'transform', ru: 'преобразить', ex: 'Artificial intelligence will *X* the way we work.',
+            n: 'transform — коренное изменение. Для небольших перемен лучше alter или modify.', en: { n: 'transform means a radical change. For small changes, alter or modify is better.' } },
+        { g: 'verb', s: 'keep', b: 'maintain', ru: 'поддерживать, сохранять', ex: 'It is important to *X* a healthy lifestyle.' },
+        { g: 'verb', s: 'give', b: 'provide', ru: 'предоставлять', ex: 'Employers should *X* training for their staff.' },
+        { g: 'verb', s: 'happen', b: 'occur', ru: 'происходить', ex: 'Most road accidents *X* at night.' },
+        { g: 'verb', s: 'put up with', b: 'tolerate', ru: 'терпеть, мириться', ex: 'Residents should not have to *X* constant noise.' },
+        { g: 'verb', s: 'set up', b: 'establish', ru: 'учредить, создать', ex: 'The government plans to *X* new training centres.' },
+        { g: 'verb', s: 'cut down on', b: 'reduce', ru: 'сокращать', ex: 'People should *X* their sugar intake.' },
+        { g: 'verb', s: 'start', b: 'launch', ru: 'запустить', ex: 'The city will *X* a new recycling scheme next year.' },
+        { g: 'verb', s: 'stop', b: 'prevent', ru: 'предотвращать', ex: 'Strict laws alone cannot *X* crime.' },
+        { g: 'verb', s: 'talk about', b: 'discuss', ru: 'обсуждать', ex: 'This essay will *X* both points of view.' },
+        // существительные
+        { g: 'noun', s: 'big problem', b: 'pressing issue', ru: 'острая проблема', ex: 'Unemployment is a *X* in many regions.' },
+        { g: 'noun', s: 'problem', b: 'concern', ru: 'проблема, повод для беспокойства', ex: 'Obesity is a growing *X* in many countries.' },
+        { g: 'noun', s: 'good thing', b: 'advantage', ru: 'преимущество', ex: 'One *X* of city life is the range of jobs available.' },
+        { g: 'noun', s: 'bad thing', b: 'drawback', ru: 'недостаток', ex: 'The main *X* of this approach is its cost.' },
+        { g: 'noun', s: 'way', b: 'approach', ru: 'подход', ex: 'A different *X* is needed to tackle youth crime.' },
+        { g: 'noun', s: 'things', b: 'factors', ru: 'факторы', ex: 'Several *X* contribute to obesity.' },
+        { g: 'noun', s: 'result', b: 'consequence', ru: 'последствие', ex: 'One *X* of rising prices is that families save less.',
+            n: 'consequence чаще о нежелательных последствиях. О хорошем результате — outcome.', en: { n: 'consequence is usually about unwanted results. For a good result, use outcome.' } },
+        { g: 'noun', s: 'chance', b: 'opportunity', ru: 'возможность', ex: 'Studying abroad gives students the *X* to learn a new language.' },
+        { g: 'noun', s: 'idea', b: 'notion', ru: 'представление, идея', ex: 'The *X* that money brings happiness is questionable.' },
+        { g: 'noun', s: 'money', b: 'funding', ru: 'финансирование', ex: 'Schools need more government *X*.' },
+        { g: 'noun', s: 'rules', b: 'regulations', ru: 'правила, нормы', ex: 'The government should introduce stricter *X* on advertising.' },
+        { g: 'noun', s: 'people', b: 'individuals', ru: 'люди (отдельные)', ex: 'Some *X* prefer to work from home.',
+            n: 'Только в значении «отдельные люди». «Народ страны» — the people, а не individuals.', en: { n: 'Only in the sense of “separate people”. The people of a country are not individuals.' } },
+        { g: 'noun', s: 'kids', b: 'children', ru: 'дети', ex: '*X* spend too much time in front of screens.' },
+        { g: 'noun', s: 'old people', b: 'elderly people', ru: 'пожилые люди', ex: '*X* often feel isolated.' },
+        { g: 'noun', s: 'poor people', b: 'people on low incomes', ru: 'люди с низким доходом', ex: 'Rising prices hit *X* hardest.' },
+        // прилагательные и наречия
+        { g: 'adj', s: 'good', b: 'beneficial', ru: 'полезный', ex: 'Regular exercise is *X* for mental health.' },
+        { g: 'adj', s: 'bad', b: 'harmful', ru: 'вредный', ex: 'Air pollution has a *X* effect on health.' },
+        { g: 'adj', s: 'very bad', b: 'severe', ru: 'серьёзный, тяжёлый', ex: 'The storm caused *X* damage.' },
+        { g: 'adj', s: 'very important', b: 'crucial', ru: 'крайне важный', ex: 'Education is *X* for a country\'s development.' },
+        { g: 'adj', s: 'important', b: 'significant', ru: 'значительный, существенный', ex: 'Technology has had a *X* impact on education.' },
+        { g: 'adj', s: 'main', b: 'primary', ru: 'основной', ex: 'The *X* cause of the problem is poverty.' },
+        { g: 'adj', s: 'very big', b: 'substantial', ru: 'значительный', ex: 'The project will require a *X* investment.' },
+        { g: 'adj', s: 'huge', b: 'immense', ru: 'огромный', ex: 'Climate change puts *X* pressure on farmers.' },
+        { g: 'adj', s: 'very small', b: 'negligible', ru: 'ничтожный, пренебрежимо малый', ex: 'The difference in cost is *X*.' },
+        { g: 'adj', s: 'rich', b: 'wealthy', ru: 'богатый, обеспеченный', ex: '*X* countries should help developing nations.' },
+        { g: 'adj', s: 'cheap', b: 'affordable', ru: 'доступный по цене', ex: 'The city needs more *X* housing.' },
+        { g: 'adj', s: 'easy to get', b: 'accessible', ru: 'доступный', ex: 'Fast food is cheap and *X*.' },
+        { g: 'adj', s: 'very expensive', b: 'prohibitively expensive', ru: 'непомерно дорогой', ex: 'University fees are *X* for many families.' },
+        { g: 'adj', s: 'not enough', b: 'insufficient', ru: 'недостаточный', ex: 'Many schools receive *X* funding.', nc: 1 },
+        { g: 'adj', s: 'enough', b: 'sufficient', ru: 'достаточный', ex: 'Many students do not get *X* sleep.' },
+        { g: 'adj', s: 'hard', b: 'challenging', ru: 'трудный, требующий усилий', ex: 'Learning a language as an adult can be *X*.' },
+        { g: 'adj', s: 'easy', b: 'straightforward', ru: 'простой, несложный', ex: 'The application process is relatively *X*.' },
+        { g: 'adj', s: 'different', b: 'diverse', ru: 'разнообразный', ex: 'Big cities are home to people from *X* backgrounds.' },
+        { g: 'adj', s: 'new', b: 'innovative', ru: 'новаторский', ex: 'The city needs *X* solutions to traffic congestion.' },
+        { g: 'adj', s: 'old-fashioned', b: 'outdated', ru: 'устаревший', ex: 'Many schools still use *X* teaching methods.' },
+        { g: 'adj', s: 'common', b: 'widespread', ru: 'широко распространённый', ex: 'Obesity is becoming more *X* among children.' },
+        { g: 'adj', s: 'famous', b: 'renowned', ru: 'известный, прославленный', ex: 'The city is *X* for its architecture.' },
+        { g: 'adj', s: 'dangerous', b: 'hazardous', ru: 'опасный', ex: 'Some jobs are extremely *X*.' },
+        { g: 'adj', s: 'clear', b: 'evident', ru: 'очевидный', ex: 'It is *X* that change is needed.' },
+        { g: 'adj', s: 'sure', b: 'certain', ru: 'уверенный, несомненный', ex: 'It is not *X* that the plan will work.' },
+        { g: 'adj', s: 'nice', b: 'pleasant', ru: 'приятный', ex: 'Parks make cities more *X* places to live.' },
+        { g: 'adj', s: 'a lot', b: 'considerably', ru: 'значительно', ex: 'Prices have risen *X* in recent years.' },
+        { g: 'adj', s: 'a bit', b: 'slightly', ru: 'немного, слегка', ex: 'Prices fell *X* last year.' },
+        { g: 'adj', s: 'quickly', b: 'rapidly', ru: 'быстро, стремительно', ex: 'The population is growing *X*.' },
+        // количество и обороты
+        { g: 'qty', s: 'a lot of', b: 'a great deal of', ru: 'много (с неисчисляемыми)', ex: 'This job requires *X* patience.' },
+        { g: 'qty', s: 'many', b: 'numerous', ru: 'многочисленные', ex: 'There are *X* reasons for this trend.' },
+        { g: 'qty', s: 'lots of', b: 'a wide range of', ru: 'широкий выбор, множество', ex: 'The city offers *X* leisure activities.' },
+        { g: 'qty', s: 'more and more', b: 'an increasing number of', ru: 'всё больше', ex: '*X* people work from home.',
+            n: 'Только с исчисляемыми. С неисчисляемыми — an increasing amount of.', en: { n: 'Only with countable nouns. With uncountable nouns, use an increasing amount of.' } },
+        { g: 'qty', s: 'most people', b: 'the majority of people', ru: 'большинство людей', ex: '*X* own a smartphone.', nc: 1 },
+        { g: 'qty', s: 'a few', b: 'a handful of', ru: 'лишь несколько', ex: 'Only *X* students passed the exam.', nc: 1 },
+        { g: 'qty', s: 'because of', b: 'owing to', ru: 'из-за', ex: 'Many flights were cancelled *X* bad weather.', nc: 1 },
+        { g: 'qty', s: 'all over the world', b: 'worldwide', ru: 'во всём мире', ex: 'Obesity rates are rising *X*.' },
+        { g: 'qty', s: 'in the end', b: 'ultimately', ru: 'в конечном счёте', ex: '*X*, the decision lies with parents.' },
+        { g: 'qty', s: 'lots of people say', b: 'it is widely believed', ru: 'широко распространено мнение', ex: '*X* that money cannot buy happiness.' }
+    ],
+
+    // ---------- Синонимы: как не повторяться ----------
+    // { w: слово, ru, pos: n | v | adj (варианты-ловушки — из групп той же части речи), c: кластер близких групп (их слова
+    //   не ставим ловушками друг к другу), alts: синонимы, forms: формы слова для «Проверки текста» (частые повторы),
+    //   n: где синонимы не взаимозаменяемы (en.n — по-английски), uses: [{ ex (*X* — повтор), a: повторённое слово, b: замена }] }.
+    synonyms: [
+        { w: 'people', ru: 'люди', pos: 'n', c: 'who', alts: ['individuals', 'citizens', 'residents', 'the public'], forms: ['people'],
+            n: 'citizens — граждане страны, residents — жители города или района, the public — общество в целом.',
+            en: { n: 'citizens are people of a country, residents live in a town or area, the public means society as a whole.' },
+            uses: [
+                { ex: 'Many people work long hours, and these *X* often have little free time.', a: 'people', b: 'individuals' },
+                { ex: 'People in big cities pay high rents, and many *X* cannot afford to buy a home.', a: 'people', b: 'residents' }
+            ] },
+        { w: 'children', ru: 'дети', pos: 'n', c: 'who', alts: ['young people', 'youngsters', 'the younger generation', 'minors', 'pupils'], forms: ['children', 'child', 'kids'],
+            n: 'minors — несовершеннолетние (юридический термин), pupils — школьники. Kids — разговорное, в эссе не используйте.',
+            en: { n: 'minors is a legal term (under 18), pupils are schoolchildren. Kids is informal: avoid it in an essay.' },
+            uses: [
+                { ex: 'Children need physical activity, and *X* who exercise regularly sleep better.', a: 'children', b: 'youngsters' },
+                { ex: 'Shops must not sell alcohol to children, and selling cigarettes to *X* is also illegal.', a: 'children', b: 'minors' }
+            ] },
+        { w: 'government', ru: 'правительство', pos: 'n', alts: ['the authorities', 'the state', 'policymakers', 'officials'], forms: ['government', 'governments'],
+            n: 'the state — государство как система, policymakers — те, кто принимает решения, the authorities — власти (часто местные).',
+            en: { n: 'the state is the country as a system, policymakers are the people who make decisions, the authorities are those in power (often local).' },
+            uses: [
+                { ex: 'The government should build more houses, and *X* should also control rents.', a: 'the government', b: 'the authorities' },
+                { ex: 'The government pays for schools, so *X* should also fund universities.', a: 'the government', b: 'the state' }
+            ] },
+        { w: 'problem', ru: 'проблема', pos: 'n', c: 'bad', alts: ['issue', 'challenge', 'concern', 'difficulty'], forms: ['problem', 'problems'],
+            n: 'challenge — трудная задача, звучит конструктивно; concern — повод для беспокойства.',
+            en: { n: 'challenge is a difficult task and sounds constructive; concern is a reason to worry.' },
+            uses: [
+                { ex: 'Traffic is a serious problem in cities, and this *X* is getting worse.', a: 'problem', b: 'issue' },
+                { ex: 'Youth unemployment is a problem, and it is a *X* that governments must address.', a: 'problem', b: 'challenge' }
+            ] },
+        { w: 'advantage', ru: 'преимущество', pos: 'n', alts: ['benefit', 'merit', 'strength', 'upside'], forms: ['advantage', 'advantages'],
+            n: 'merit — достоинство идеи или подхода; upside — скорее разговорное, в эссе лучше benefit.',
+            en: { n: 'merit is the good side of an idea or approach; upside is rather informal, benefit is better in an essay.' },
+            uses: [
+                { ex: 'One advantage of online learning is flexibility; another *X* is the low cost.', a: 'advantage', b: 'benefit' }
+            ] },
+        { w: 'disadvantage', ru: 'недостаток', pos: 'n', c: 'bad', alts: ['drawback', 'downside', 'shortcoming', 'limitation'], forms: ['disadvantage', 'disadvantages'],
+            n: 'shortcoming — недоработка, слабое место; limitation — ограничение возможностей.',
+            en: { n: 'shortcoming is a weak point; limitation is a limit on what something can do.' },
+            uses: [
+                { ex: 'The main disadvantage of the plan is its cost; a further *X* is the time it takes.', a: 'disadvantage', b: 'drawback' }
+            ] },
+        { w: 'job', ru: 'работа', pos: 'n', alts: ['position', 'post', 'occupation', 'employment', 'career'], forms: ['job', 'jobs'],
+            n: 'employment и work — неисчисляемые (без a), career — профессиональный путь на годы, а не одно место работы.',
+            en: { n: 'employment and work are uncountable (no a); career is a long professional path, not one job.' },
+            uses: [
+                { ex: 'Many people lose their job in a crisis, and finding a new *X* takes time.', a: 'job', b: 'position' }
+            ] },
+        { w: 'money', ru: 'деньги', pos: 'n', alts: ['funding', 'funds', 'finances', 'resources', 'income'], forms: ['money'],
+            n: 'funding — деньги на проект от государства или спонсора, income — доход человека или семьи.',
+            en: { n: 'funding is money for a project from the state or a sponsor; income is what a person or family earns.' },
+            uses: [
+                { ex: 'Schools need more money, and this *X* should come from the government.', a: 'money', b: 'funding' }
+            ] },
+        { w: 'city', ru: 'город', pos: 'n', c: 'place', alts: ['urban area', 'metropolis', 'town', 'municipality'], forms: ['city', 'cities'],
+            n: 'town — город поменьше, metropolis — огромный город, municipality — город как административная единица.',
+            en: { n: 'a town is smaller than a city, a metropolis is a very large city, a municipality is a city as an administrative unit.' },
+            uses: [
+                { ex: 'The city centre is crowded, and the rest of the *X* has poor transport links.', a: 'city', b: 'urban area' }
+            ] },
+        { w: 'country', ru: 'страна', pos: 'n', c: 'place', alts: ['nation', 'state', 'society'], forms: ['country', 'countries'],
+            n: 'nation — страна и её народ, society — общество (люди, а не территория).',
+            en: { n: 'nation is a country and its people; society means the people, not the territory.' },
+            uses: [
+                { ex: 'Every country has its own traditions, and each *X* should protect them.', a: 'country', b: 'nation' }
+            ] },
+        { w: 'environment', ru: 'окружающая среда', pos: 'n', alts: ['the natural world', 'nature', 'the planet', 'ecosystems'], forms: ['environment'],
+            n: 'ecosystems — когда речь о конкретных природных системах (леса, океаны).',
+            en: { n: 'ecosystems is for specific natural systems (forests, oceans).' },
+            uses: [
+                { ex: 'Pollution harms the environment, so we must protect *X* for future generations.', a: 'the environment', b: 'the planet' }
+            ] },
+        { w: 'technology', ru: 'технологии', pos: 'n', alts: ['digital tools', 'modern devices', 'innovation', 'technological advances'], forms: ['technology', 'technologies'],
+            n: 'Technology в общем смысле неисчисляемое: technology has (не have).',
+            en: { n: 'In the general sense technology is uncountable: technology has, not have.' },
+            uses: [
+                { ex: 'Technology is changing education, and teachers must learn to use *X* in class.', a: 'technology', b: 'digital tools' }
+            ] },
+        { w: 'effect', ru: 'влияние, последствие', pos: 'n', c: 'change', alts: ['impact', 'influence', 'consequence', 'outcome'], forms: ['effect', 'effects'],
+            n: 'consequence чаще о нежелательном, outcome — нейтральный итог.',
+            en: { n: 'consequence is usually negative, outcome is a neutral result.' },
+            uses: [
+                { ex: 'Social media has an effect on teenagers, and this *X* is not always positive.', a: 'effect', b: 'influence' }
+            ] },
+        { w: 'change', ru: 'перемена', pos: 'n', c: 'change', alts: ['shift', 'transformation', 'development', 'trend'], forms: ['change', 'changes', 'changed', 'changing'],
+            n: 'shift — сдвиг в привычках или мнениях, transformation — коренная перемена.',
+            en: { n: 'shift is a move in habits or opinions, transformation is a radical change.' },
+            uses: [
+                { ex: 'There has been a change in how people shop, and this *X* is likely to continue.', a: 'change', b: 'shift' }
+            ] },
+        { w: 'important', ru: 'важный', pos: 'adj', c: 'big', alts: ['significant', 'crucial', 'essential', 'vital', 'key'], forms: ['important'],
+            n: 'essential и vital — «необходимый», сильнее, чем important. Key ставится только перед существительным: a key factor.',
+            en: { n: 'essential and vital mean “necessary” and are stronger than important. Key goes only before a noun: a key factor.' },
+            uses: [
+                { ex: 'Education is important, and it is *X* that every child can attend school.', a: 'important', b: 'essential' },
+                { ex: 'Exercise plays an important role, and diet plays an equally *X* role.', a: 'important', b: 'significant' }
+            ] },
+        { w: 'big', ru: 'большой', pos: 'adj', c: 'big', alts: ['major', 'considerable', 'substantial', 'large-scale'], forms: ['big'],
+            n: 'large-scale — о масштабе проекта или явления. Big в эссе можно, но не два раза подряд.',
+            en: { n: 'large-scale is about the size of a project or event. Big is fine in an essay, just not twice in a row.' },
+            uses: [
+                { ex: 'Cities face big challenges, and pollution is a *X* one.', a: 'big', b: 'major' }
+            ] },
+        { w: 'good', ru: 'хороший', pos: 'adj', c: 'big', alts: ['beneficial', 'positive', 'favourable', 'worthwhile'], forms: ['good'],
+            n: 'beneficial — «полезный для», worthwhile — «стоящий, оправданный».',
+            en: { n: 'beneficial means “good for”, worthwhile means “worth the time or money”.' },
+            uses: [
+                { ex: 'Exercise is good for health, and a balanced diet is equally *X*.', a: 'good', b: 'beneficial' }
+            ] },
+        { w: 'bad', ru: 'плохой', pos: 'adj', alts: ['harmful', 'negative', 'detrimental', 'damaging'], forms: ['bad'],
+            n: 'detrimental — формальное «пагубный»: has a detrimental effect on.',
+            en: { n: 'detrimental is a formal word for very harmful: has a detrimental effect on.' },
+            uses: [
+                { ex: 'Smoking is bad for health, and air pollution is equally *X*.', a: 'bad', b: 'harmful' }
+            ] },
+        { w: 'many', ru: 'много', pos: 'adj', alts: ['numerous', 'a large number of', 'a great many', 'countless'], forms: [],
+            n: 'countless — «бесчисленные», звучит эмоционально: не для точных данных.',
+            en: { n: 'countless means “too many to count” and sounds emotional: not for exact data.' },
+            uses: [
+                { ex: 'Many people own a car, and *X* households have two.', a: 'many', b: 'numerous' }
+            ] },
+        { w: 'increase', ru: 'расти, увеличивать', pos: 'v', c: 'up', alts: ['rise', 'grow', 'climb', 'soar'], forms: ['increase', 'increases', 'increased', 'increasing'],
+            n: 'rise — без дополнения (prices rise), raise — с дополнением (raise prices). Soar — резкий рост.',
+            en: { n: 'rise has no object (prices rise), raise has one (raise prices). Soar means a sharp increase.' },
+            uses: [
+                { ex: 'Prices increased in 2020 and continued to *X* in 2021.', a: 'increase', b: 'rise' }
+            ] },
+        { w: 'decrease', ru: 'снижаться', pos: 'v', alts: ['fall', 'decline', 'drop', 'reduce'], forms: ['decrease', 'decreases', 'decreased', 'decreasing'],
+            n: 'reduce — с дополнением: reduce costs. Fall, decline, drop — без дополнения.',
+            en: { n: 'reduce takes an object: reduce costs. Fall, decline and drop do not.' },
+            uses: [
+                { ex: 'Crime decreased last year and is expected to *X* further.', a: 'decrease', b: 'fall' }
+            ] },
+        { w: 'help', ru: 'помогать', pos: 'v', c: 'up', alts: ['support', 'assist', 'aid', 'benefit'], forms: ['help', 'helps', 'helped', 'helping'],
+            n: 'benefit (кому-то) — «идти на пользу», без with: benefit farmers.',
+            en: { n: 'benefit someone means “be good for them”, with no with: benefit farmers.' },
+            uses: [
+                { ex: 'Governments should help farmers and *X* small businesses too.', a: 'help', b: 'support' }
+            ] },
+        { w: 'improve', ru: 'улучшать', pos: 'v', c: 'up', alts: ['enhance', 'boost', 'raise', 'upgrade'], forms: ['improve', 'improves', 'improved', 'improving'],
+            n: 'raise — о стандартах и уровне (raise standards), boost — о росте экономики, продаж.',
+            en: { n: 'raise is for standards and levels (raise standards), boost is for the economy or sales.' },
+            uses: [
+                { ex: 'New technology can improve healthcare and *X* the quality of life.', a: 'improve', b: 'enhance' }
+            ] },
+        { w: 'cause', ru: 'вызывать', pos: 'v', alts: ['lead to', 'result in', 'contribute to', 'trigger'], forms: ['cause', 'causes', 'caused', 'causing'],
+            n: 'contribute to — «быть одной из причин», мягче и осторожнее, чем cause.',
+            en: { n: 'contribute to means “be one of the causes”: softer and more careful than cause.' },
+            uses: [
+                { ex: 'Pollution causes breathing problems and can *X* serious diseases.', a: 'cause', b: 'lead to' }
+            ] },
+        { w: 'show', ru: 'показывать', pos: 'v', c: 'say', alts: ['demonstrate', 'indicate', 'reveal', 'suggest'], forms: ['show', 'shows', 'showed', 'shown'],
+            n: 'suggest — «указывает на», осторожнее, чем show и demonstrate.',
+            en: { n: 'suggest means “points to” and is more careful than show or demonstrate.' },
+            uses: [
+                { ex: 'Studies show that exercise reduces stress, and research can also *X* that it improves sleep.', a: 'show', b: 'indicate' }
+            ] },
+        { w: 'think', ru: 'думать, считать', pos: 'v', c: 'say', alts: ['believe', 'argue', 'claim', 'feel', 'maintain'], forms: ['think', 'thinks', 'thought'],
+            n: 'claim — с оттенком сомнения автора, argue — «приводить доводы».',
+            en: { n: 'claim suggests the writer has doubts, argue means “give reasons for”.' },
+            uses: [
+                { ex: 'Some people think that zoos are cruel, while others *X* that they protect rare species.', a: 'think', b: 'argue' }
+            ] }
+    ],
+
+    // ---------- Перескажи задание ----------
+    // { q: задание, ok: удачный пересказ, bad: [[вариант, причина: copy | meaning | other | style]] }
+    paraphrase: [
+        { q: 'Some people believe that children should start school at the age of four.',
+            ok: 'It is sometimes argued that formal education should begin when a child is four years old.',
+            bad: [['Some people believe that children should start school at the age of four years.', 'copy'], ['Many people think that four-year-olds are too young for school.', 'meaning'], ['Some guys reckon kids should go to school at four.', 'style']] },
+        { q: 'In many countries, the number of people living alone is increasing.',
+            ok: 'Across a large number of nations, a rising number of individuals now live on their own.',
+            bad: [['In many countries, the number of people living alone is growing.', 'copy'], ['In many countries, fewer people now live by themselves.', 'meaning'], ['In many countries, people who live alone often feel lonely.', 'other']] },
+        { q: 'Governments should spend more money on public transport than on roads.',
+            ok: 'The state ought to invest more heavily in public transport than in road building.',
+            bad: [['Governments should spend more money on roads than on public transport.', 'meaning'], ['Public transport is cheaper than building roads.', 'other'], ['Governments should spend more cash on public transport than on roads.', 'copy']] },
+        { q: 'Advertising encourages people to buy things they do not need.',
+            ok: 'Advertisements persuade consumers to purchase unnecessary goods.',
+            bad: [['Advertising encourages people to buy things that they do not need.', 'copy'], ['Advertising helps people to choose the products they really need.', 'meaning'], ['People do not need advertising to buy things.', 'other']] },
+        { q: 'Many young people today prefer to work for themselves rather than for a company.',
+            ok: 'Nowadays, a large number of young adults would rather be self-employed than work for an employer.',
+            bad: [['Many young people today would like to work for a big company.', 'meaning'], ['Many young people today prefer to work for themselves instead of a company.', 'copy'], ['Young people today cannot find work in companies.', 'other']] },
+        { q: 'The rise of online shopping has led to the closure of many local shops.',
+            ok: 'The growth of e-commerce has caused numerous neighbourhood stores to shut down.',
+            bad: [['The rise of online shopping has resulted in the closure of many local shops.', 'copy'], ['Local shops have become more popular than online shopping.', 'meaning'], ['Online shopping is more convenient than visiting local shops.', 'other']] },
+        { q: 'Some people think that university education should be free for everyone.',
+            ok: 'It is sometimes claimed that higher education ought to be available to all at no cost.',
+            bad: [['Some people think that university education should be free to everyone.', 'copy'], ['Some argue that students should pay the full cost of university.', 'meaning'], ['University education is free in some countries.', 'other']] },
+        { q: 'Plastic pollution is one of the biggest threats to marine life.',
+            ok: 'Plastic waste poses one of the most serious dangers to ocean wildlife.',
+            bad: [['Plastic pollution is one of the largest threats to marine life.', 'copy'], ['Marine life is not seriously affected by plastic.', 'meaning'], ['Plastic is one of the most useful materials in the world.', 'other']] },
+        { q: 'Working from home has both advantages and disadvantages for employees.',
+            ok: 'Remote working brings staff a mix of benefits and drawbacks.',
+            bad: [['Working from home has both good and bad sides for employees.', 'style'], ['Working from home is only beneficial for employees.', 'meaning'], ['Employers dislike it when staff work from home.', 'other']] },
+        { q: 'The gap between rich and poor is widening in many parts of the world.',
+            ok: 'In numerous regions, the divide between wealthy and low-income groups is growing.',
+            bad: [['The gap between rich and poor is becoming wider in many parts of the world.', 'copy'], ['In many parts of the world, inequality is falling.', 'meaning'], ['Rich people live in many parts of the world.', 'other']] },
+        { q: 'Children today spend too much time in front of screens.',
+            ok: 'Young people nowadays devote an excessive amount of time to digital devices.',
+            bad: [['Kids today spend way too much time in front of screens.', 'style'], ['Children today do not spend enough time using computers.', 'meaning'], ['Children today spend too much time in front of screens and phones.', 'copy']] },
+        { q: 'Tourism brings economic benefits but can damage local culture.',
+            ok: 'Although tourism boosts the economy, it may also harm the traditions of host communities.',
+            bad: [['Tourism brings economic benefits but can harm local culture.', 'copy'], ['Tourism damages the economy but protects local culture.', 'meaning'], ['Tourists often enjoy learning about local culture.', 'other']] }
     ],
 
     // ---------- Чего избегать ----------

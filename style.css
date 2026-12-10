@@ -1961,6 +1961,14 @@ button.cc-card:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 
 .ie-trainbar button { width: auto; }
 .ie-upgrades { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
 .ie-up-pair { font-size: 1rem; }
+.ie-up-note { color: #92400e; font-size: .84rem; margin-top: 6px; }
+.ie-h-n { color: var(--text-muted); font-weight: 400; font-size: .85rem; }
+.ie-para-tips { margin: 0 0 12px; padding-left: 20px; font-size: .92rem; }
+.ie-para-tips li { margin-bottom: 4px; }
+.ie-para-task { font-weight: 600; margin: 0; }
+.ie-para-why { list-style: none; padding: 0; margin: 8px 0 0; font-size: .88rem; }
+.ie-para-why li { margin-bottom: 6px; }
+.ie-para-why small { color: var(--text-muted); }
 .ie-weak { color: #b91c1c; background: #fee2e2; border-radius: 4px; padding: 0 4px; }
 .ie-avoid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
 .ie-av-bad { color: #b91c1c; text-decoration: line-through; text-decoration-color: rgba(185, 28, 28, .45); font-size: .92rem; }

@@ -45,6 +45,20 @@ function shuffle(arr) {
     return a;
 }
 
+// Буквы для «Собери слово»: обычный shuffle у коротких слов часто оставляет буквы на своих местах
+// (у слова из 3 букв в 1 случае из 6 — весь исходный порядок). Берём перестановку, где на своём месте
+// как можно меньше букв (сравниваем буквы, а не номера: у «see» две e взаимозаменяемы) и слово не читается сразу.
+function scrambleWord(word) {
+    const src = word.split('');
+    const fixed = a => a.reduce((n, ch, i) => n + (ch === src[i] ? 1 : 0), 0);
+    let best = null, bestN = Infinity;
+    for (let k = 0; k < 60 && bestN > 0; k++) {
+        const a = shuffle(src), n = fixed(a);
+        if (a.join('') !== word && n < bestN) { best = a; bestN = n; }
+    }
+    return best || shuffle(src);   // слово из одинаковых букв: переставлять нечего
+}
+
 function normText(s) {
     return String(s ?? '').trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
 }
@@ -466,9 +480,11 @@ function recordedHash(text) {
 }
 // ?v= — версия записей: после переозвучки браузер не возьмёт старый файл из своего кэша
 const RECORDED_V = '?v=2';
+// британские слова: v3 — 2026-12-10 перезаписаны ~200 слов с посторонним звуком (advanced, roam, end…)
+const RECORDED_UK_V = '?v=3';
 function recordedUrl(text) {
     const s = recordedSlug(text);
-    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3${RECORDED_V}` : null;
+    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3${RECORDED_UK_V}` : null;
     if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3${RECORDED_V}`;
     const g = recordedHash(text);
     if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3${RECORDED_V}`;
@@ -1639,7 +1655,7 @@ function renderPracticeCard() {
     } else if (taskType === 'scramble') {
         scrambleAnswer = [];
         scrambleHinted = false;
-        scrambleLetters = shuffle(currentWord.word.toLowerCase().split(''));
+        scrambleLetters = scrambleWord(currentWord.word.toLowerCase());
         arena.innerHTML = `
             <span class="badge">${esc(currentWord.level)} • Собери слово</span>
             <h2 style="margin: 15px 0;">${esc(currentWord.translation)}</h2>
