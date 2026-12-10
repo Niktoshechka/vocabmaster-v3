@@ -482,10 +482,13 @@ function recordedHash(text) {
 const RECORDED_V = '?v=2';
 // британские слова: v3 — 2026-12-10 перезаписаны ~200 слов с посторонним звуком (advanced, roam, end…)
 const RECORDED_UK_V = '?v=3';
+// отдельные перезаписанные слова (обе озвучки): своя версия, чтобы не сбрасывать кэш всех записей.
+// ahead — 2026-12-10: начальное «а» было еле слышно (звучало как head)
+const RECORDED_FIX = { ahead: '?v=4' };
 function recordedUrl(text) {
     const s = recordedSlug(text);
-    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3${RECORDED_UK_V}` : null;
-    if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3${RECORDED_V}`;
+    if (settings.accent === 'en-GB') return s && recordedUk.has(s) ? `audio/words_uk/${s}.mp3${RECORDED_FIX[s] || RECORDED_UK_V}` : null;
+    if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3${RECORDED_FIX[s] || RECORDED_V}`;
     const g = recordedHash(text);
     if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3${RECORDED_V}`;
     if (recordedIelts.has(g)) return `audio/ielts/${g}.mp3${RECORDED_V}`;
