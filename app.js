@@ -444,7 +444,8 @@ function renderVoiceOptions() {
 // (делает D:\piper-work\gen_words_uk.py); предложения грамматики записаны только в US.
 // предложения грамматики — audio/grammar/<FNV-1a текста>.mp3, список audio/grammar/manifest.json
 // (файлы делает D:\piper-work\gen_grammar.py, хеш считается так же, как в export_grammar.js).
-let recordedSet = null, recordedAudio = null, recordedGrammar = null, recordedUk = new Set();
+// фразы IELTS — audio/ielts/<FNV-1a текста>.mp3 (D:\piper-work\export_ielts.js + gen_grammar.py), только US.
+let recordedSet = null, recordedAudio = null, recordedGrammar = null, recordedUk = new Set(), recordedIelts = new Set();
 function loadRecordedManifest() {
     if (recordedSet) return;
     recordedSet = new Set();
@@ -452,6 +453,7 @@ function loadRecordedManifest() {
     fetch('audio/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedSet = new Set(list); }).catch(() => {});
     fetch('audio/grammar/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedGrammar = new Set(list); }).catch(() => {});
     fetch('audio/words_uk/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedUk = new Set(list); }).catch(() => {});
+    fetch('audio/ielts/manifest.json').then(r => r.ok ? r.json() : []).then(list => { recordedIelts = new Set(list); }).catch(() => {});
 }
 function recordedSlug(text) {
     return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -470,6 +472,7 @@ function recordedUrl(text) {
     if (s && recordedSet && recordedSet.has(s)) return `audio/words/${s}.mp3${RECORDED_V}`;
     const g = recordedHash(text);
     if (recordedGrammar && recordedGrammar.has(g)) return `audio/grammar/${g}.mp3${RECORDED_V}`;
+    if (recordedIelts.has(g)) return `audio/ielts/${g}.mp3${RECORDED_V}`;
     return null;
 }
 // rateMul — замедление (0.7 для кнопки «Медленнее»)
@@ -604,6 +607,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
         if (targetTab === 'dialogs' && window.DialogsUI) DialogsUI.renderTab();
         if (targetTab === 'grammar' && window.GrammarUI) GrammarUI.renderTab();
         if (targetTab === 'tips' && window.TipsUI) TipsUI.renderTab();
+        if (targetTab === 'ielts' && window.IeltsUI) IeltsUI.renderTab();
         if (targetTab === 'friends' && window.Friends) Friends.renderTab();
         if (targetTab === 'collection' && window.Collection) Collection.render();
     });
@@ -2386,7 +2390,7 @@ function exportData() {
 }
 
 // ---------- Полный сброс прогресса (двойное подтверждение) ----------
-const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history', 'vm_achv', 'vm_grammar'];
+const PROGRESS_KEYS = ['vm_words_delta', 'vm_words', 'vm_dialogs', 'vm_dialog_stats', 'vm_level_history', 'vm_achv', 'vm_grammar', 'vm_ielts'];
 
 function wipeProgress() {
     // слова базы: заново из стартовой базы; добавленные в базу вручную: только содержимое, без прогресса

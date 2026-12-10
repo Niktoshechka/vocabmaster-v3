@@ -4,7 +4,7 @@
 // увеличивайте номер в CACHE_VERSION. Тогда у пользователей новая версия скачается целиком
 // и заменит старую; пока номер тот же, устройство отдаёт файлы из кэша.
 // Новый файл, подключённый в index.html через <script>, нужно добавить в APP_SHELL (код) или DATA_FILES (словари и статьи).
-const CACHE_VERSION = 'vocabmaster-v3-87';
+const CACHE_VERSION = 'vocabmaster-v3-90';
 
 // Код и оболочка: кладутся в кэш за один раз (или не кладётся ничего), без них приложение не откроется
 const APP_SHELL = [
@@ -29,6 +29,11 @@ const APP_SHELL = [
     './dialogs.js',
     './grammar_data.js',
     './grammar.js',
+    './ielts_w2.js',
+    './ielts_sp.js',
+    './ielts_w1a.js',
+    './ielts_w1g.js',
+    './ielts.js',
     './userwords.js',
     './topics_home.js',
     './topics_person.js',
@@ -39,6 +44,7 @@ const APP_SHELL = [
     './audio/manifest.json',
     './audio/words_uk/manifest.json',
     './audio/grammar/manifest.json',
+    './audio/ielts/manifest.json',
     './audio/dialogs/manifest.json',
     './topics_world.js',
     './topics_data.js',

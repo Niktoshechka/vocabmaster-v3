@@ -14,7 +14,7 @@
     const PUSH_DELAY_MS = 45000;    // изменения уходят в облако не чаще раза в 45 секунд
 
     // ---------- снимок прогресса ----------
-    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar', avatar: 'vm_avatar', study: 'vm_study_list', series: 'vm_series', gifts: 'vm_cards_gift' };
+    const LS_KEYS = { daily: 'vm_daily', dialogs: 'vm_dialogs', dialogStats: 'vm_dialog_stats', levelHistory: 'vm_level_history', userLevel: 'vm_user_level', achv: 'vm_achv', deleted: 'vm_deleted', grammar: 'vm_grammar', ielts: 'vm_ielts', avatar: 'vm_avatar', study: 'vm_study_list', series: 'vm_series', gifts: 'vm_cards_gift' };
 
     // сериал и подарки (cards.js) объединяются: открытое на одном устройстве не пропадает на другом
     function mergeSeries(a, b) {
@@ -192,7 +192,8 @@
             study: (a.study && b.study) ? (num(a.study.at) >= num(b.study.at) ? a.study : b.study) : (a.study || b.study || null),
             series: mergeSeries(a.series, b.series),
             gifts: mergeGifts(a.gifts, b.gifts),
-            grammar: window.GrammarUI ? GrammarUI.merge(a.grammar, b.grammar) : (a.grammar || b.grammar || null)
+            grammar: window.GrammarUI ? GrammarUI.merge(a.grammar, b.grammar) : (a.grammar || b.grammar || null),
+            ielts: window.IeltsUI ? IeltsUI.merge(a.ielts, b.ielts) : (a.ielts || b.ielts || null)
         };
     }
 
@@ -235,6 +236,7 @@
             if (tab('stats') && typeof renderStats === 'function') renderStats();
             if (tab('dialogs') && window.DialogsUI) DialogsUI.renderTab();
             if (tab('grammar') && window.GrammarUI) GrammarUI.renderTab();
+            if (tab('ielts') && window.IeltsUI) IeltsUI.renderTab();
         } catch (e) { /* ignore */ }
     }
 
