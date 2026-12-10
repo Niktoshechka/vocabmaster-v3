@@ -1989,3 +1989,94 @@ button.cc-card:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 
 .ie-flow li::before { content: counter(flow); position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .ie-flow li:not(:last-child)::after { content: '→'; position: absolute; right: -17px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
 @media (max-width: 600px) { .ie-chart th, .ie-chart td { white-space: normal; } }
+.ie-svg { width: 100%; height: auto; display: block; max-width: 640px; margin: 0 auto; }
+.ie-svg-pie { max-width: 520px; }
+.ie-svg-map { max-width: 620px; }
+.ie-ax { font-size: 11px; fill: #6b7280; }
+.ie-val { font-size: 10px; fill: #374151; font-weight: 600; }
+.ie-pie-title { font-size: 13px; font-weight: 700; fill: #1f2937; }
+.ie-pie-val { font-size: 11px; font-weight: 700; fill: #fff; }
+.ie-map-label { font-size: 10px; fill: #1f2937; font-weight: 600; }
+.ie-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 6px; font-size: .82rem; }
+.ie-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ie-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.ie-chart-data { margin-top: 8px; font-size: .85rem; }
+.ie-chart-data summary { cursor: pointer; color: var(--primary); font-weight: 600; margin-bottom: 6px; }
+@media (max-width: 600px) {
+    .ie-ax { font-size: 17px; }
+    .ie-val { font-size: 15px; }
+    .ie-pie-title { font-size: 18px; }
+    .ie-pie-val { font-size: 15px; }
+    .ie-map-label { font-size: 12px; }
+}
+.ie-maps { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.ie-maps .ie-svg-map { flex: 1 1 260px; max-width: 320px; margin: 0; }
+/* IELTS конструктор: плитки, утверждения по графику, списки сочетаний */
+.ie-order-ans { min-height: 54px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; margin: 10px 0; border: 2px dashed var(--border); border-radius: 12px; background: #f8fafc; }
+.ie-order-ans.ok { border-style: solid; border-color: #22c55e; background: #f0fdf4; }
+.ie-order-ans.bad { border-style: solid; border-color: #ef4444; background: #fef2f2; }
+.ie-order-hint { color: var(--text-muted); font-size: .85rem; }
+.ie-order-pool { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.ie-tile { border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 11px; font-size: .95rem; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); font-family: inherit; color: inherit; }
+.ie-tile:hover:not(:disabled) { border-color: var(--primary); }
+.ie-tile:disabled { cursor: default; }
+.ie-tile-ghost { visibility: hidden; }
+.ie-order-ans .ie-tile { background: #eef2ff; border-color: #c7d2fe; }
+.ie-src { display: block; padding: 10px 14px; background: #f8fafc; border-left: 4px solid var(--primary); border-radius: 8px; }
+.ie-chart-q { margin: 0 0 10px; }
+.ie-chart-q .ie-svg { max-width: 520px; }
+.ie-statement { font-size: 1.05rem; font-weight: 600; text-align: center; margin: 6px 0 2px; }
+.ie-colloc { list-style: none; padding: 0; display: grid; gap: 8px; }
+.ie-colloc li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: #fff; border: 1px solid var(--border); border-radius: 10px; }
+.ie-colloc-ok { color: #15803d; font-size: .88rem; }
+.ie-colloc-bad { color: #b91c1c; font-size: .85rem; }
+/* IELTS конструктор, этап 2: абзацы, связки, «найди ошибку» */
+.ie-paras { flex-direction: column; align-items: stretch; }
+.ie-paras .ie-tile { text-align: left; line-height: 1.4; font-size: .9rem; }
+.ie-paras-fb { padding-left: 20px; font-size: .9rem; display: grid; gap: 4px; }
+.ie-ctx { color: var(--text-muted); }
+.ie-words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
+.ie-word { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 1rem; cursor: pointer; font-family: inherit; color: inherit; }
+.ie-word:hover:not(:disabled) { border-color: var(--primary); background: #eef2ff; }
+.ie-word:disabled { cursor: default; }
+.ie-word.correct { background: #fee2e2; border-color: #ef4444; color: #b91c1c; font-weight: 700; text-decoration: line-through; }
+.ie-word.wrong { background: #e5e7eb; border-color: #9ca3af; }
+/* IELTS: проверка своего текста */
+.ie-select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: .95rem; background: #fff; margin-bottom: 10px; font-family: inherit; }
+.ie-textarea { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 1rem; line-height: 1.6; font-family: inherit; resize: vertical; min-height: 260px; }
+.ie-textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, .15); }
+.ie-count { font-size: .88rem; color: var(--text-muted); margin: 6px 0 10px; }
+.ie-count b.ok { color: #15803d; }
+.ie-check-res { margin-top: 16px; }
+.ie-res-sum { display: flex; gap: 14px; font-weight: 700; font-size: 1.05rem; margin-bottom: 10px; }
+.ie-res { list-style: none; padding: 0; display: grid; gap: 8px; }
+.ie-res li { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: #fff; display: flex; flex-direction: column; gap: 3px; }
+.ie-res li span { font-size: .88rem; color: #374151; }
+.ie-res li.bad { border-color: #fca5a5; background: #fef2f2; }
+.ie-res li.warn { border-color: #fcd34d; background: #fffbeb; }
+.ie-res li.ok { border-color: #bbf7d0; background: #f0fdf4; }
+.ie-marked { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #fff; line-height: 1.8; font-size: .98rem; }
+.ie-marked mark, .ie-mark-legend mark { border-radius: 4px; padding: 0 2px; cursor: help; }
+mark.ie-m-err { background: #fecaca; text-decoration: underline wavy #dc2626; }
+mark.ie-m-style { background: #fed7aa; }
+mark.ie-m-up { background: #fef08a; }
+mark.ie-m-ok { background: #bbf7d0; }
+.ie-mark-legend { font-size: .85rem; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ie-mark-legend small { color: var(--text-muted); }
+.ie-tip { position: sticky; top: 64px; z-index: 5; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.ie-tip.ie-m-err { background: #fee2e2; } .ie-tip.ie-m-style { background: #ffedd5; } .ie-tip.ie-m-up { background: #fef9c3; } .ie-tip.ie-m-ok { background: #dcfce7; }
+/* IELTS: примерный балл */
+.ie-score { border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; background: #fff; }
+.ie-score-hi { border-color: #86efac; background: linear-gradient(#f0fdf4, #fff 60%); }
+.ie-score-mid { border-color: #fcd34d; background: linear-gradient(#fffbeb, #fff 60%); }
+.ie-score-lo { border-color: #fca5a5; background: linear-gradient(#fef2f2, #fff 60%); }
+.ie-score-main { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.ie-score-num { white-space: nowrap; font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.ie-score-cap { font-weight: 600; line-height: 1.3; }
+.ie-score-cap small { font-weight: 400; color: var(--text-muted); }
+.ie-score-crit { display: grid; gap: 4px; }
+.ie-score-row summary { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; cursor: pointer; border-bottom: 1px dashed var(--border); list-style: none; }
+.ie-score-row summary::-webkit-details-marker { display: none; }
+.ie-score-row summary small { color: var(--text-muted); }
+.ie-score-row p { font-size: .85rem; color: #374151; margin: 4px 4px 8px; }
+.ie-score-warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; font-size: .85rem; line-height: 1.45; color: #7c2d12; }

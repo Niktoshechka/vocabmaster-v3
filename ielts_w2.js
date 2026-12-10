@@ -69,7 +69,7 @@ window.IELTS_SKILLS.w2 = {
                 'In conclusion, I firmly hold the view that [позиция другими словами], because [итог аргументов].'
             ],
             sample: [
-                '*It is often argued that* university education should be free for every student, regardless of their background. *I strongly believe that* this policy would benefit both individuals and society as a whole, *for the reasons outlined below*.',
+                '*It is often argued that* higher education should be provided without charge to every student, regardless of their background. *I strongly believe that* this policy would benefit both individuals and society as a whole, *for the reasons outlined below*.',
                 '*Firstly*, free higher education would create equal opportunities. At present, many talented young people from low-income families decide not to apply to university because they cannot afford tuition fees or are afraid of graduating with large debts. This is unfair, since ability rather than wealth should determine who receives a degree. Countries *such as* Germany, where public universities charge no tuition fees, show that removing this barrier allows students from all social groups to study. *In addition*, a free system would encourage more adults to retrain later in life, when changing careers often requires a new qualification.',
                 '*Furthermore*, society as a whole gains from a better-educated population. Graduates *tend to* earn higher salaries, pay more in taxes and are less likely to depend on social welfare. *Admittedly*, funding free tuition would place a considerable burden on taxpayers. *However*, *I would argue that* this is a long-term investment rather than a cost, because a skilled workforce drives innovation and economic growth. *Moreover*, much of the money spent today is likely to return to the state through higher tax revenues in the future.',
                 '*In conclusion*, *I firmly hold the view that* university education should be free for all. *Not only* would it give every young person a fair chance to succeed, but it would also strengthen the economy *in the long run*, which is a price worth paying.'
@@ -564,5 +564,127 @@ window.IELTS_SKILLS.w2 = {
             ['to commute to work', 'ездить на работу'], ['air pollution', 'загрязнение воздуха'], ['pedestrian zones', 'пешеходные зоны'],
             ['to migrate to cities', 'переезжать в города'], ['quality of life', 'качество жизни']
         ] }
-    ]
+    ],
+
+    // проверка своего текста (ielts.js → runCheck); позиция обязательна в эссе-мнении
+    check: { kind: 'essay', min: 250, max: 320, paras: [4, 5], opinionTypes: ['opinion'] },
+
+    // ---------- Конструктор: сочетания слов ----------
+    // ok — все подходящие слова, bad — точно неверные (в вопросе «лишнее» нужно ≥3 ok)
+    colloc: [
+        { ex: 'Social media has a ___ impact on young people.', ok: ['significant', 'positive', 'negative', 'major', 'profound'], bad: ['tall', 'wide', 'thick', 'heavy'] },
+        { ex: 'Parents ___ an important role in education.', ok: ['play'], bad: ['make', 'do', 'give'] },
+        { ex: 'Campaigns can ___ awareness of the problem.', ok: ['raise', 'increase'], bad: ['rise', 'arise', 'make'] },
+        { ex: 'Governments must ___ the problem of homelessness.', ok: ['tackle', 'address', 'solve', 'deal with'], bad: ['decide', 'win', 'close'] },
+        { ex: 'We should ___ more attention to mental health.', ok: ['pay', 'draw'], bad: ['make', 'do', 'put'] },
+        { ex: 'Young people often have to ___ difficult decisions.', ok: ['make', 'take', 'reach'], bad: ['do', 'give', 'build'] },
+        { ex: 'Students should ___ an effort to read more.', ok: ['make'], bad: ['do', 'build', 'create'] },
+        { ex: 'Scientists ___ research into new medicines.', ok: ['do', 'carry out', 'conduct'], bad: ['make', 'build', 'give'] },
+        { ex: 'This is a ___ argument for free education.', ok: ['strong', 'convincing', 'persuasive', 'compelling'], bad: ['hard', 'heavy', 'tall', 'thick'] },
+        { ex: 'Better street lighting can help ___ crime.', ok: ['reduce', 'prevent', 'tackle', 'combat'], bad: ['low', 'short', 'small'] },
+        { ex: 'Experts are trying to ___ a solution to traffic jams.', ok: ['find', 'propose', 'offer'], bad: ['do', 'put', 'take'] },
+        { ex: 'A ___ number of people now work from home.', ok: ['large', 'growing', 'significant', 'small', 'increasing'], bad: ['tall', 'wide', 'heavy', 'thick'] },
+        { ex: 'Exams ___ a lot of pressure on children.', ok: ['put', 'place'], bad: ['make', 'do', 'give'] },
+        { ex: 'Many artists struggle to ___ a living.', ok: ['earn', 'make'], bad: ['win', 'gain', 'do'] },
+        { ex: 'Cheap flights ___ a risk to the environment.', ok: ['pose'], bad: ['make', 'do', 'give'] },
+        { ex: 'Students should ___ advantage of online courses.', ok: ['take'], bad: ['make', 'do', 'get'] },
+        { ex: 'Schools must ___ the needs of all children.', ok: ['meet', 'satisfy'], bad: ['reach', 'make', 'do'] },
+        { ex: 'The ___ majority of people own a smartphone.', ok: ['vast', 'overwhelming'], bad: ['wide', 'tall', 'heavy'] },
+        { ex: 'Young people should ___ every opportunity to travel.', ok: ['take', 'seize'], bad: ['make', 'do', 'hold'] },
+        { ex: 'Fast food can ___ serious harm to health.', ok: ['cause', 'do'], bad: ['make', 'give', 'put'] },
+        { ex: 'Some regions suffer from ___ levels of unemployment.', ok: ['high', 'low', 'rising'], bad: ['tall', 'big', 'heavy'] },
+        { ex: 'The government should ___ steps to protect wildlife.', ok: ['take'], bad: ['make', 'do', 'give'] },
+        { ex: 'Technology has ___ a huge difference to our lives.', ok: ['made'], bad: ['done', 'given', 'taken'] },
+        { ex: 'Children should be taught to ___ responsibility for their actions.', ok: ['take', 'accept'], bad: ['make', 'do', 'hold'] },
+        { ex: 'Many people ___ the view that exams are unfair.', ok: ['take', 'hold', 'share'], bad: ['make', 'do', 'give'] },
+        { ex: 'This policy could have ___ consequences.', ok: ['serious', 'negative', 'far-reaching', 'unintended'], bad: ['tall', 'thick', 'heavy'] }
+    ],
+
+    // ---------- Конструктор: чем начать предложение ----------
+    // группы связок по смыслу; в вариантах — одна связка нужной группы и по одной из других групп
+    linkers: {
+        groups: {
+            contrast: ['Противопоставление', ['However', 'Nevertheless', 'Even so']],
+            addition: ['Добавление', ['Moreover', 'In addition', 'Furthermore', 'What is more']],
+            result: ['Следствие', ['As a result', 'Therefore', 'Consequently', 'For this reason']],
+            example: ['Пример', ['For example', 'For instance']]
+        },
+        // пример часто можно прочитать и как следствие — такие группы не ставим вариантами друг другу
+        clash: [['example', 'result']],
+        items: [
+            { a: 'Many people believe that homework helps children learn.', b: '___, some experts argue that it causes unnecessary stress.', rel: 'contrast' },
+            { a: 'Public transport reduces traffic in city centres.', b: '___, it produces far less pollution per passenger than private cars.', rel: 'addition' },
+            { a: 'Fast food is cheap and widely available.', b: '___, many families eat it several times a week.', rel: 'result' },
+            { a: 'Some sports are extremely expensive.', b: '___, a good set of golf clubs can cost over £1,000.', rel: 'example' },
+            { a: 'Living in a big city offers many job opportunities.', b: '___, housing there is often very expensive.', rel: 'contrast' },
+            { a: 'Many young people cannot afford to buy a home.', b: '___, they continue to live with their parents into their thirties.', rel: 'result' },
+            { a: 'Learning a foreign language improves job prospects.', b: '___, it allows people to understand other cultures.', rel: 'addition' },
+            { a: 'Some jobs are particularly stressful.', b: '___, doctors and nurses often work twelve-hour shifts.', rel: 'example' },
+            { a: 'Social media helps people stay in touch with friends.', b: '___, it can make some users feel lonely and anxious.', rel: 'contrast' },
+            { a: 'The population of cities is growing rapidly.', b: '___, there is increasing pressure on housing and transport.', rel: 'result' },
+            { a: 'Regular exercise strengthens the heart.', b: '___, it helps people sleep better.', rel: 'addition' },
+            { a: 'Some countries have successfully reduced plastic waste.', b: '___, Rwanda banned plastic bags in 2008.', rel: 'example' },
+            { a: 'Electric cars produce no exhaust fumes.', b: '___, the electricity they use often comes from burning coal.', rel: 'contrast' },
+            { a: 'Robots can work 24 hours a day without breaks.', b: '___, many factories are replacing workers with machines.', rel: 'result' },
+            { a: 'Online courses are usually cheaper than traditional ones.', b: '___, students can study at any time that suits them.', rel: 'addition' },
+            { a: 'Many traditional skills are disappearing.', b: '___, very few young people today know how to repair their own clothes.', rel: 'example' }
+        ]
+    },
+
+    // ---------- Конструктор: найди ошибку ----------
+    // [неверно|верно] — слово с ошибкой и исправление; [слово|] — лишнее слово
+    errors: [
+        { s: 'Many people [thinks|think] that university education should be free.', why: 'people — множественное число: people think.' },
+        { s: 'Governments should invest more money [to|in] public transport.', why: 'invest in something.' },
+        { s: 'This essay will discuss both [point|points] of view.', why: 'После both — множественное число.' },
+        { s: 'The number of cars has increased [dramatical|dramatically] in recent years.', why: 'К глаголу — наречие: increased dramatically.' },
+        { s: 'Education plays an important role [on|in] society.', why: 'play a role in something.' },
+        { s: 'People who live in cities [has|have] more opportunities.', why: 'people — множественное число: people who live… have.' },
+        { s: 'Despite [of|] the cost, many people buy organic food.', why: 'Despite без of (in spite of — с of).' },
+        { s: 'There is a lot of useful [informations|information] online.', why: 'information — неисчисляемое, без -s.' },
+        { s: 'Parents should spend more time [for|with] their children.', why: 'spend time with somebody.' },
+        { s: 'In conclusion, I strongly believe [what|that] exams are necessary.', why: 'believe that…, а не what (калька с «что»).' },
+        { s: 'The government should [rise|raise] taxes on cigarettes.', why: 'raise — поднимать что-то; rise — подниматься самому.' },
+        { s: 'Many students suffer [of|from] stress before exams.', why: 'suffer from something.' },
+        { s: 'Older people are often [depend|dependent] on their families.', why: 'be dependent on (прилагательное) или depend on (глагол без be).' },
+        { s: 'Working from home has many [advantage|advantages].', why: 'many + множественное число.' },
+        { s: 'Advertising has a strong [affect|effect] on children.', why: 'effect — существительное, affect — глагол.' },
+        { s: 'Nowadays more and more people [is|are] moving to cities.', why: 'people — множественное число.' },
+        { s: 'It is difficult to find a good [work|job] without a degree.', why: 'a job — исчисляемое (работа-должность); work — неисчисляемое.' },
+        { s: 'Young people should be [encourage|encouraged] to vote.', why: 'Пассив: be + третья форма — be encouraged.' }
+    ],
+
+    // ---------- Конструктор: переделай форму ----------
+    transform: {
+        title: 'Переделай форму',
+        desc: 'Глагол ↔ существительное: reduce crime → a reduction in crime. Такие замены делают эссе академичнее и помогают не повторяться.',
+        toB: 'Перепишите через существительное или прилагательное',
+        toA: 'Перепишите через глагол',
+        items: [
+            { a: 'This policy will reduce crime.', b: 'This policy will lead to a reduction in crime.',
+              wa: ['This policy will reduction crime.', 'This policy will reduced crime.'], wb: ['This policy will lead to a reduce in crime.', 'This policy will lead to reducing in crime.'] },
+            { a: 'Technology has improved healthcare.', b: 'Technology has led to an improvement in healthcare.',
+              wa: ['Technology has improvement healthcare.', 'Technology has improve healthcare.'], wb: ['Technology has led to an improve in healthcare.', 'Technology has led to an improving of healthcare.'] },
+            { a: 'Tourism affects the environment.', b: 'Tourism has an effect on the environment.',
+              wa: ['Tourism effects the environment.', 'Tourism affects on the environment.'], wb: ['Tourism has an affect on the environment.', 'Tourism has an effect to the environment.'], n: 'affect — глагол (влиять), effect — существительное (влияние): have an effect on.' },
+            { a: 'Pollution harms people\'s health.', b: 'Pollution is harmful to people\'s health.',
+              wa: ['Pollution harmful people\'s health.', 'Pollution harms to people\'s health.'], wb: ['Pollution is harm to people\'s health.', 'Pollution is harmed to people\'s health.'] },
+            { a: 'Children benefit from sport.', b: 'Sport is beneficial to children.',
+              wa: ['Children benefit of sport.', 'Children are benefit from sport.'], wb: ['Sport is benefit to children.', 'Sport is beneficial from children.'] },
+            { a: 'Many people depend on cars.', b: 'Many people are dependent on cars.',
+              wa: ['Many people depend of cars.', 'Many people dependent on cars.'], wb: ['Many people are depend on cars.', 'Many people are dependent from cars.'] },
+            { a: 'The government should regulate advertising.', b: 'There should be government regulation of advertising.',
+              wa: ['The government should regulation advertising.', 'The government should regulates advertising.'], wb: ['There should be government regulate of advertising.', 'There should be government regulating of advertising.'] },
+            { a: 'People are increasingly concerned about privacy.', b: 'There is growing concern about privacy.',
+              wa: ['People are increasingly concern about privacy.', 'People are increasing concerned about privacy.'], wb: ['There is growing concerned about privacy.', 'There is growing concerns about privacy.'] },
+            { a: 'Prices have risen, so many families struggle.', b: 'Due to the rise in prices, many families struggle.',
+              wa: ['Prices have rose, so many families struggle.', 'Prices have raised, so many families struggle.'], wb: ['Due to prices have risen, many families struggle.', 'Due to the raise in prices, many families struggle.'], n: 'После due to — существительное, а не целое предложение: due to the rise in prices.' },
+            { a: 'Cities are growing rapidly, which causes traffic problems.', b: 'The rapid growth of cities causes traffic problems.',
+              wa: ['Cities are growing rapid, which causes traffic problems.', 'Cities are grow rapidly, which causes traffic problems.'], wb: ['The rapidly growth of cities causes traffic problems.', 'The rapid grow of cities causes traffic problems.'] },
+            { a: 'If people consume less, there will be less waste.', b: 'Lower consumption will result in less waste.',
+              wa: ['If people consumption less, there will be less waste.', 'If people consume fewer, there will be less waste.'], wb: ['Lower consume will result in less waste.', 'Lower consumption will result to less waste.'] },
+            { a: 'Many young people cannot afford housing.', b: 'Housing is unaffordable for many young people.',
+              wa: ['Many young people cannot afford for housing.', 'Many young people cannot affordable housing.'], wb: ['Housing is unafford for many young people.', 'Housing is unaffordability for many young people.'] }
+        ]
+    }
 };

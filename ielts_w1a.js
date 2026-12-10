@@ -1,6 +1,6 @@
 // ielts_w1a.js — контент вкладки «🎓 IELTS», блок Writing Task 1 Academic (графики, таблицы, процессы, карты).
 // Тексты и данные графиков придуманы для приложения (не из материалов Cambridge / British Council / IDP).
-// Формат фраз как в ielts_w2.js. У типов заданий: chart { title, head, rows } — данные таблицей, flow — этапы процесса.
+// Формат фраз как в ielts_w2.js. У типов заданий: chart { type, title, head, rows } — график рисуется в ielts.js (chartHtml), flow — этапы процесса.
 window.IELTS_SKILLS = window.IELTS_SKILLS || {};
 window.IELTS_SKILLS.w1a = {
     id: 'w1a',
@@ -11,7 +11,7 @@ window.IELTS_SKILLS.w1a = {
     ui: {
         subs: [
             ['guide', '📋 О задании'], ['types', '🧩 Типы графиков'], ['phrases', '💬 Фразы'],
-            ['upgrade', '🎯 Точнее'], ['avoid', '⚠️ Ошибки']
+            ['upgrade', '🎯 Точнее'], ['avoid', '⚠️ Ошибки'], ['drill', '🏋️ Конструктор'], ['check', '✍️ Проверка текста']
         ],
         nextLabel: 'Дальше: типы графиков →',
         timeTitle: '⏱ Как распределить 20 минут',
@@ -28,8 +28,12 @@ window.IELTS_SKILLS.w1a = {
         avoidTitle: 'Что подходит для отчёта',
         avoidTask: 'Какой вариант подходит для Task 1?',
         avoidLead: 'Task 1 — отчёт о том, что видно на графике. Чаще всего балл снижают за отсутствие обзора, мнение и догадки о причинах, перечисление всех цифр и ошибки с предлогами.',
-        avoidGroups: [['style', '📊 Ошибки отчёта'], ['error', '🇷🇺 Типичные ошибки русскоязычных']]
+        avoidGroups: [['style', '📊 Ошибки отчёта'], ['error', '🇷🇺 Типичные ошибки русскоязычных']],
+        parasTitle: 'Собери отчёт'
     },
+
+    // проверка своего текста (ielts.js → runCheck)
+    check: { kind: 'report', min: 150, max: 200, paras: [3, 5] },
 
     // ---------- О задании ----------
     guide: {
@@ -76,7 +80,11 @@ window.IELTS_SKILLS.w1a = {
             id: 'line', icon: '📈', title: 'Line graph', ru: 'Линейный график (динамика)',
             recognize: ['Общее направление каждой линии: растёт, падает, стабильна', 'Самая высокая и самая низкая линии', 'Пики, спады и точки пересечения', 'Начальное и конечное значения'],
             question: 'The graph below shows the average number of hours per week that people in one country spent using the internet, by age group, between 2005 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
-            chart: { title: 'Hours per week spent online, by age group', head: ['Age group', '2005', '2010', '2015', '2020', '2025'], rows: [
+            chart: { type: 'line', unit: 'hours per week', facts: {
+                cmp: 'in {c}, people aged {a} spent more time online than people aged {b}.',
+                top: 'in {c}, people aged {a} spent the most time online.',
+                up: 'internet use among people aged {a} rose between {c0} and {c1}.',
+                down: 'internet use among people aged {a} fell between {c0} and {c1}.' }, title: 'Hours per week spent online, by age group', head: ['Age group', '2005', '2010', '2015', '2020', '2025'], rows: [
                 ['16–24', '8', '14', '21', '27', '30'], ['25–44', '6', '10', '15', '20', '22'], ['45–64', '3', '5', '8', '12', '15'], ['65+', '1', '1', '3', '6', '9']
             ] },
             plan: [
@@ -107,7 +115,11 @@ window.IELTS_SKILLS.w1a = {
             id: 'bar', icon: '📊', title: 'Bar chart', ru: 'Столбчатая диаграмма (сравнение)',
             recognize: ['Самые высокие и самые низкие столбцы', 'Какая категория лидирует в каждой группе', 'Необычные исключения из общей картины', 'Есть ли время на оси: тогда описываешь ещё и изменения'],
             question: 'The chart below shows the percentage of households in three countries that owned a car, a computer and a pet in 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
-            chart: { title: 'Households owning each item, 2020 (%)', head: ['Item', 'Country A', 'Country B', 'Country C'], rows: [
+            chart: { type: 'bar', unit: '%', facts: {
+                names: { Car: 'cars', Computer: 'computers', Pet: 'pets' },
+                cmp: 'in {c}, {a} were more common than {b}.',
+                top: 'in {c}, {a} were the most common of the three items.',
+                cmpCol: '{a} were more common in {c} than in {d}.' }, title: 'Households owning each item, 2020 (%)', head: ['Item', 'Country A', 'Country B', 'Country C'], rows: [
                 ['Car', '85', '62', '40'], ['Computer', '78', '90', '55'], ['Pet', '45', '30', '52']
             ] },
             plan: [
@@ -123,7 +135,7 @@ window.IELTS_SKILLS.w1a = {
                 '[Категория] showed a different pattern: [описание с цифрами].'
             ],
             sample: [
-                '*The bar chart compares* *the proportion of* households in three countries that owned a car, a computer and a pet in 2020.',
+                '*The bar chart compares* how common car, computer and pet ownership was in three countries in 2020, measured as *the proportion of* households owning each item.',
                 '*Overall*, cars and computers were far more common than pets in Countries A and B, *whereas* Country C had the lowest ownership rates for both cars and computers but *the highest* for pets.',
                 'Country A had the highest rate of car ownership, at 85%, *compared with* 62% in Country B and just 40% in Country C. Computers, on the other hand, were most widespread in Country B, where *nine out of ten* households had one. The figures for Countries A and C were 78% and 55% *respectively*.',
                 'Pet ownership showed a different pattern. *Just over* half of households in Country C (52%) kept a pet, *slightly* more than in Country A (45%). Country B had the smallest proportion of pet owners, at 30%, less than *a third* of all households. Interestingly, in Country C pets were more common than cars, which is the reverse of the pattern in the other two countries.'
@@ -138,7 +150,12 @@ window.IELTS_SKILLS.w1a = {
             id: 'pie', icon: '🥧', title: 'Pie charts', ru: 'Круговые диаграммы (доли)',
             recognize: ['Самая большая и самая маленькая доля', 'Что изменилось между диаграммами (если их несколько)', 'Что осталось прежним', 'Доли, которые удобно назвать словами: четверть, треть, половина'],
             question: 'The pie charts show how a typical household in one city spent its monthly budget in 2000 and in 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
-            chart: { title: 'Share of monthly household spending (%)', head: ['Category', '2000', '2020'], rows: [
+            chart: { type: 'pie', facts: {
+                names: { Housing: 'housing', Food: 'food', Transport: 'transport', Entertainment: 'entertainment', Other: 'other expenses' },
+                cmp: 'in {c}, households spent a larger share of their budget on {a} than on {b}.',
+                top: 'in {c}, {a} accounted for the largest share of spending.',
+                up: 'the share of spending on {a} rose between {c0} and {c1}.',
+                down: 'the share of spending on {a} fell between {c0} and {c1}.' }, title: 'Share of monthly household spending (%)', head: ['Category', '2000', '2020'], rows: [
                 ['Housing', '25', '35'], ['Food', '30', '20'], ['Transport', '15', '15'], ['Entertainment', '10', '12'], ['Other', '20', '18']
             ] },
             plan: [
@@ -169,7 +186,12 @@ window.IELTS_SKILLS.w1a = {
             id: 'table', icon: '🔢', title: 'Table', ru: 'Таблица',
             recognize: ['Самые большие и самые маленькие числа', 'Общий рост или снижение по строкам', 'Исключения: строка, которая ведёт себя иначе', 'Не обязательно упоминать каждое число'],
             question: 'The table below shows the number of visitors (in thousands) to four museums in one city in 2010, 2015 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
-            chart: { title: 'Museum visitors (thousands)', head: ['Museum', '2010', '2015', '2020'], rows: [
+            chart: { type: 'table', facts: {
+                names: { 'Science Museum': 'the Science Museum', 'Art Gallery': 'the Art Gallery', 'History Museum': 'the History Museum', "Children's Museum": "the Children's Museum" },
+                cmp: 'in {c}, {a} attracted more visitors than {b}.',
+                top: 'in {c}, {a} was the most visited museum.',
+                up: 'visitor numbers at {a} rose between {c0} and {c1}.',
+                down: 'visitor numbers at {a} fell between {c0} and {c1}.' }, title: 'Museum visitors (thousands)', head: ['Museum', '2010', '2015', '2020'], rows: [
                 ['Science Museum', '420', '510', '600'], ['Art Gallery', '380', '350', '300'], ['History Museum', '250', '270', '260'], ["Children's Museum", '90', '180', '310']
             ] },
             plan: [
@@ -185,7 +207,7 @@ window.IELTS_SKILLS.w1a = {
                 '[Строка 2], by contrast, saw a gradual decline from [цифра] to [цифра].'
             ],
             sample: [
-                '*The table gives information about* how many people visited four museums in one city in 2010, 2015 and 2020.',
+                '*The table gives information about* how many people visited four museums in a single city in three separate years: 2010, 2015 and 2020.',
                 '*Overall*, the Science Museum was the most popular attraction *throughout the period*, and the Children\'s Museum *saw the most significant change*. In contrast, the Art Gallery was the only museum to lose visitors.',
                 'The Science Museum attracted 420,000 visitors in 2010, and this number rose *steadily* to 600,000 in 2020. Even more striking was the growth of the Children\'s Museum, where visitor numbers more than tripled, from 90,000 to 310,000. As a result, it *overtook* both the History Museum and the Art Gallery by the end of the period.',
                 'The Art Gallery, *by contrast*, saw *a gradual decline* in attendance, from 380,000 to 300,000. Visitor numbers at the History Museum remained relatively stable, *fluctuating* between 250,000 and 270,000. It ended the period at 260,000, only 10,000 more than in 2010, which made it the least popular of the four museums in 2020.'
@@ -215,7 +237,7 @@ window.IELTS_SKILLS.w1a = {
                 'In the following stage, [этап 5]. Finally, [последний этап].'
             ],
             sample: [
-                '*The diagram shows how* used glass bottles are recycled to make new ones.',
+                '*The diagram shows how* empty glass bottles are collected and turned into new ones.',
                 '*Overall*, the process *consists of* eight stages, beginning with the collection of used bottles and ending with the delivery of new, filled bottles to shops. It is a circular process, since the new bottles can eventually be returned to the recycling bins.',
                 '*First*, used bottles are collected from recycling bins and taken by truck to a processing plant. *Once* they arrive, they are sorted by colour, typically into clear, green and brown glass. *Next*, the bottles are washed to remove labels and dirt, *after which* they are crushed into small pieces.',
                 '*In the following stage*, the crushed glass is heated in a furnace until it melts, at a temperature of around 1,500°C. The liquid glass *is then* poured into moulds to form new bottles. *Finally*, these bottles are filled and delivered to shops, where they can be bought and later recycled again, *completing the cycle*.'
@@ -230,7 +252,17 @@ window.IELTS_SKILLS.w1a = {
             id: 'map', icon: '🗺', title: 'Maps', ru: 'Карты (изменения)',
             recognize: ['Что исчезло, что появилось, что изменилось', 'Что осталось прежним', 'Общий характер перемен: город стал жилым, зелёным, промышленным…', 'Где находятся объекты: север, юг, у реки, в центре'],
             question: 'The maps below show the town of Riverton in 2000 and today. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
-            chart: { title: 'Riverton: changes since 2000', head: ['Area', '2000', 'Today'], rows: [
+            chart: { type: 'map', title: 'Riverton: changes since 2000', plan: { w: 280, h: 210, items: [
+                { x: 0, y: 95, w: 280, h: 22, kind: 'water', label: 'River', lx: 40 },
+                { x: 10, y: 10, w: 110, h: 75, before: ['farm', 'Farmland'], after: ['housing', 'Housing estate'], ly: 22 },
+                { x: 40, y: 50, w: 50, h: 24, before: null, after: ['school', 'School'] },
+                { x: 165, y: 50, w: 105, h: 40, before: ['factory', 'Factory'], after: ['park', 'Riverside park'] },
+                { x: 168, y: 24, w: 40, h: 20, before: null, after: ['cafe', 'Café'] },
+                { x: 10, y: 130, w: 110, h: 60, before: ['parking', 'Car park'], after: ['shop', 'Shopping\ncentre'] },
+                { x: 165, y: 130, w: 105, h: 70, kind: 'forest', label: 'Forest' },
+                { x: 130, y: 0, w: 14, afterW: 22, h: 210, kind: 'road', label: 'Main road' },
+                { x: 152, y: 0, w: 6, h: 210, before: null, after: ['lane', ''] }
+            ] }, head: ['Area', '2000', 'Today'], rows: [
                 ['North of the river', 'Farmland', 'Housing estate and a school'], ['River bank', 'Factory', 'Riverside park with a café'], ['Town centre', 'Car park', 'Shopping centre'], ['Main road', 'Narrow road', 'Wider road with a cycle lane'], ['South-east', 'Forest', 'Forest (no change)']
             ] },
             plan: [
@@ -504,5 +536,115 @@ window.IELTS_SKILLS.w1a = {
         { g: 'error', bad: 'The most popular was car.', good: 'The car was the most popular form of transport.', why: 'Нужны артикль и полное подлежащее.' },
         { g: 'error', bad: 'The factory was demolished and built a park.', good: 'The factory was demolished and a park was built.', why: 'Во второй части тоже пассив: парк построили, а не он построил.' },
         { g: 'error', bad: 'Sales reached the peak of 500 in 2019.', good: 'Sales reached a peak of 500 in 2019.', why: 'reach a peak of — с артиклем a.' }
-    ]
+    ],
+
+    // ---------- Конструктор: сочетания слов ----------
+    // ok — все подходящие слова, bad — точно неверные (в вопросе «лишнее» нужно ≥3 ok)
+    colloc: [
+        { ex: 'There was a ___ rise in sales.', ok: ['sharp', 'steady', 'slight', 'dramatic', 'gradual'], bad: ['strong', 'tall', 'heavy', 'wide'] },
+        { ex: 'There was a ___ fall in profits.', ok: ['sharp', 'slight', 'dramatic', 'steady'], bad: ['tall', 'heavy', 'strong', 'wide'] },
+        { ex: 'Sales rose ___ between 2010 and 2015.', ok: ['sharply', 'steadily', 'slightly', 'dramatically', 'gradually'], bad: ['highly', 'strongly', 'heavily', 'largely'] },
+        { ex: 'The number of visitors fell ___ after 2018.', ok: ['sharply', 'slightly', 'dramatically', 'steadily'], bad: ['highly', 'heavily', 'deeply', 'lowly'] },
+        { ex: 'Visitor numbers reached a ___ of 2 million in 2019.', ok: ['peak', 'high', 'maximum'], bad: ['top', 'roof', 'summit'] },
+        { ex: 'Prices hit a ___ of $2 in March.', ok: ['low', 'high', 'peak'], bad: ['bottom', 'base', 'deep'] },
+        { ex: 'The price remained ___ at £3.', ok: ['stable', 'constant', 'steady', 'unchanged'], bad: ['calm', 'quiet', 'silent', 'still'] },
+        { ex: 'There was a ___ increase in exports.', ok: ['significant', 'considerable', 'marked', 'modest'], bad: ['tall', 'heavy', 'wide', 'deep'] },
+        { ex: 'Housing took up a ___ proportion of the budget.', ok: ['large', 'small', 'significant', 'high'], bad: ['tall', 'heavy', 'wide', 'thick'] },
+        { ex: 'After 2015, growth levelled ___ at around 50%.', ok: ['off', 'out'], bad: ['up', 'down', 'away'] },
+        { ex: 'Temperatures fluctuated ___ 10 and 15 degrees.', ok: ['between'], bad: ['among', 'from', 'within'] },
+        { ex: 'Unemployment decreased ___ 2%.', ok: ['by'], bad: ['on', 'with', 'for'] },
+        { ex: 'There was a sharp rise ___ unemployment.', ok: ['in'], bad: ['of', 'on', 'at'] },
+        { ex: 'There was a slight ___ in sales in May.', ok: ['dip', 'drop', 'decline', 'fall', 'rise'], bad: ['down', 'low', 'reduce'] },
+        { ex: 'Car sales showed an upward ___.', ok: ['trend'], bad: ['way', 'road', 'walk'] },
+        { ex: 'The ___ of people using buses fell.', ok: ['number'], bad: ['amount', 'quantity', 'sum'] },
+        { ex: 'The ___ of water used by households rose.', ok: ['amount', 'volume', 'quantity'], bad: ['number', 'count', 'many'] },
+        { ex: 'Food accounted ___ 30% of spending.', ok: ['for'], bad: ['to', 'of', 'with'] },
+        { ex: 'Cars remained popular ___ the period.', ok: ['throughout', 'over', 'during'], bad: ['along', 'on', 'among'] },
+        { ex: 'The old factory was ___ to make way for housing.', ok: ['demolished', 'knocked down', 'pulled down'], bad: ['broken', 'crashed', 'fallen'] },
+        { ex: 'The car park has been converted ___ a shopping centre.', ok: ['into'], bad: ['in', 'onto', 'at'] },
+        { ex: 'A new school was built ___ the north of the river.', ok: ['to'], bad: ['at', 'on', 'for'] },
+        { ex: 'After that, the bottles are ___ to remove dirt.', ok: ['washed', 'cleaned', 'rinsed'], bad: ['washing', 'wash', 'cleaning'] },
+        { ex: 'In 2015, online sales ___ shop sales for the first time.', ok: ['overtook', 'exceeded', 'surpassed'], bad: ['overcame', 'overdid', 'overlooked'] }
+    ],
+
+    // ---------- Конструктор: чем начать предложение ----------
+    linkers: {
+        groups: {
+            contrast: ['Противопоставление', ['By contrast', 'In contrast', 'However']],
+            similarity: ['Сходство', ['Similarly', 'Likewise']],
+            sequence: ['Следующий этап процесса', ['Next', 'After that', 'Subsequently']],
+            overview: ['Обзор (главное)', ['Overall', 'In general']]
+        },
+        items: [
+            { a: 'Car ownership rose steadily in Country A.', b: '___, it fell sharply in Country B.', rel: 'contrast' },
+            { a: 'The number of cyclists doubled in the north.', b: '___, cycling became twice as popular in the south.', rel: 'similarity' },
+            { a: 'First, the bottles are sorted by colour.', b: '___, they are washed to remove labels and dirt.', rel: 'sequence' },
+            { a: 'The line graph shows internet use by age group from 2005 to 2025.', b: '___, internet use increased in every age group.', rel: 'overview', n: 'Обзор идёт сразу после вступления: главная тенденция без цифр.' },
+            { a: 'Spending on housing grew from 25% to 35%.', b: '___, the share spent on food fell to 20%.', rel: 'contrast' },
+            { a: 'Sales of tea rose by around 10% over the period.', b: '___, coffee sales increased by roughly the same amount.', rel: 'similarity' },
+            { a: 'The glass is melted in a furnace.', b: '___, it is poured into moulds.', rel: 'sequence' },
+            { a: 'The table compares visitor numbers at four museums.', b: '___, the Science Museum was the most popular throughout the period.', rel: 'overview' },
+            { a: 'Most museums gained visitors between 2010 and 2020.', b: '___, the Art Gallery lost visitors.', rel: 'contrast' },
+            { a: 'In 2000, a quarter of the budget went on housing.', b: '___, food took up a similar proportion.', rel: 'similarity' },
+            { a: 'The tea leaves are picked by hand.', b: '___, they are dried in the sun for two days.', rel: 'sequence' },
+            { a: 'The maps show the changes in Riverton since 2000.', b: '___, the town has become more residential.', rel: 'overview' },
+            { a: 'Men spent about five hours a week on sport.', b: '___, women spent only three hours.', rel: 'contrast' },
+            { a: 'The clay is shaped into bricks.', b: '___, the bricks are fired in a kiln.', rel: 'sequence' }
+        ]
+    },
+
+    // ---------- Конструктор: найди ошибку ----------
+    // [неверно|верно] — слово с ошибкой и исправление; [слово|] — лишнее слово
+    errors: [
+        { s: 'The number of tourists increased [on|by] 20%.', why: 'На сколько — by: increased by 20%.' },
+        { s: 'Prices rose from £2 [until|to] £5.', why: 'from … to, а не until.' },
+        { s: 'There was a sharp rise [of|in] unemployment.', why: 'a rise in — в чём; a rise of 5% — на сколько.' },
+        { s: 'The [amount|number] of cars on the roads doubled.', why: 'cars исчисляемые: the number of.' },
+        { s: 'In 2010, sales [increase|increased] sharply.', why: 'Прошлый год — прошедшее время.' },
+        { s: 'Coal consumption fell [sharp|sharply] after 1990.', why: 'К глаголу — наречие: fell sharply.' },
+        { s: 'The [percent|percentage] of smokers dropped.', why: 'Без числа — percentage; per cent только после числа.' },
+        { s: 'Sales reached [the|a] peak of 500 units in 2019.', why: 'reach a peak of — с артиклем a.' },
+        { s: 'There was a [slightly|slight] fall in profits.', why: 'К существительному — прилагательное: a slight fall.' },
+        { s: 'Food accounted [to|for] 30% of spending.', why: 'account for.' },
+        { s: 'Temperatures fluctuated [among|between] 10 and 15 degrees.', why: 'between … and.' },
+        { s: 'After that, the bottles are [wash|washed] to remove dirt.', why: 'Пассив: are + третья форма — are washed.' },
+        { s: 'Spending on transport remained [stabile|stable] at 15%.', why: 'stable — без i (калька с «стабильный»).' },
+        { s: 'The graph [illustrate|illustrates] changes in energy use.', why: 'The graph — он: illustrates.' },
+        { s: 'In 1990 [year|], the figure was very low.', why: 'Калька «в 1990 году»: year не добавляют.' },
+        { s: 'The old factory was demolished and a park [built|was built].', why: 'Во второй части тоже пассив: a park was built.' }
+    ],
+
+    // ---------- Конструктор: переделай форму ----------
+    transform: {
+        title: 'Переделай форму',
+        desc: 'Одна мысль двумя способами: глагол + наречие (rose sharply) ↔ прилагательное + существительное (a sharp rise). Чередуя их, вы не повторяетесь.',
+        toB: 'Перепишите через прилагательное + существительное',
+        toA: 'Перепишите через глагол + наречие',
+        items: [
+            { a: 'Sales rose sharply in 2010.', b: 'There was a sharp rise in sales in 2010.',
+              wa: ['Sales rose sharp in 2010.', 'Sales raised sharply in 2010.'], wb: ['There was a sharply rise in sales in 2010.', 'There was a sharp raise of sales in 2010.'] },
+            { a: 'The number of visitors fell slightly.', b: 'There was a slight fall in the number of visitors.',
+              wa: ['The number of visitors fell slight.', 'The number of visitors fallen slightly.'], wb: ['There was a slightly fall in the number of visitors.', 'There was a slight falling of the number of visitors.'] },
+            { a: 'Prices increased steadily.', b: 'There was a steady increase in prices.',
+              wa: ['Prices increased steady.', 'Prices were increased steadily.'], wb: ['There was a steadily increase in prices.', 'There was a steady increasing of prices.'] },
+            { a: 'Unemployment decreased gradually.', b: 'There was a gradual decrease in unemployment.',
+              wa: ['Unemployment decreased gradual.', 'Unemployment was decreasing gradual.'], wb: ['There was a gradually decrease in unemployment.', 'There was a gradual decreasing in unemployment.'] },
+            { a: 'Car sales dropped dramatically.', b: 'There was a dramatic drop in car sales.',
+              wa: ['Car sales dropped dramatic.', 'Car sales were dropped dramatically.'], wb: ['There was a dramatically drop in car sales.', 'There was a dramatic dropping on car sales.'] },
+            { a: 'Exports grew significantly.', b: 'There was significant growth in exports.',
+              wa: ['Exports grew significant.', 'Exports growed significantly.'], wb: ['There was a significant grow in exports.', 'There was significantly growth in exports.'], n: 'growth — неисчисляемое: there was significant growth, без a.' },
+            { a: 'Demand declined considerably.', b: 'There was a considerable decline in demand.',
+              wa: ['Demand declined considerable.', 'Demand was declined considerably.'], wb: ['There was a considerably decline in demand.', 'There was a considerable declining of demand.'] },
+            { a: 'The population increased rapidly.', b: 'There was a rapid increase in the population.',
+              wa: ['The population increased rapid.', 'The population was increased rapidly.'], wb: ['There was a rapidly increase in the population.', 'There was a rapid increasing in the population.'] },
+            { a: 'Profits fell sharply after 2015.', b: 'Profits saw a sharp fall after 2015.',
+              wa: ['Profits fell sharp after 2015.', 'Profits fallen sharply after 2015.'], wb: ['Profits saw a sharply fall after 2015.', 'Profits saw a sharp falling after 2015.'], n: 'saw a sharp fall — ещё один способ: подлежащее + saw / experienced + прилагательное + существительное.' },
+            { a: 'Usage rose marginally.', b: 'There was a marginal rise in usage.',
+              wa: ['Usage rose marginal.', 'Usage raised marginally.'], wb: ['There was a marginally rise in usage.', 'There was a marginal raise in usage.'], n: 'rise (рост) и raise (поднимать что-то) — разные слова: цифры rise, а не raise.' },
+            { a: 'Spending climbed steadily.', b: 'There was a steady climb in spending.',
+              wa: ['Spending climbed steady.', 'Spending was climbed steadily.'], wb: ['There was a steadily climb in spending.', 'There was a steady climbing of spending.'] },
+            { a: 'The figure dipped slightly in May.', b: 'There was a slight dip in the figure in May.',
+              wa: ['The figure dipped slight in May.', 'The figure was dipped slightly in May.'], wb: ['There was a slightly dip in the figure in May.', 'There was a slight dipping of the figure in May.'] }
+        ]
+    }
 };

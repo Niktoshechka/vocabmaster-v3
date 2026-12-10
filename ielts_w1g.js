@@ -11,7 +11,7 @@ window.IELTS_SKILLS.w1g = {
     ui: {
         subs: [
             ['guide', '📋 О задании'], ['types', '🧩 Типы писем'], ['phrases', '💬 Фразы'],
-            ['upgrade', '🎩 Формальнее'], ['avoid', '⚠️ Ошибки']
+            ['upgrade', '🎩 Формальнее'], ['avoid', '⚠️ Ошибки'], ['drill', '🏋️ Конструктор'], ['check', '✍️ Проверка текста']
         ],
         nextLabel: 'Дальше: типы писем →',
         timeTitle: '⏱ Как распределить 20 минут',
@@ -28,8 +28,13 @@ window.IELTS_SKILLS.w1g = {
         avoidTitle: 'Какой вариант лучше для письма',
         avoidTask: 'Какой вариант лучше для этого письма?',
         avoidLead: 'Чаще всего балл за письмо снижают за смешанный тон, неправильную пару «обращение — подпись», нераскрытые пункты задания и типичные ошибки с предлогами.',
-        avoidGroups: [['style', '🎩 Тон и оформление'], ['error', '🇷🇺 Типичные ошибки русскоязычных']]
+        avoidGroups: [['style', '🎩 Тон и оформление'], ['error', '🇷🇺 Типичные ошибки русскоязычных']],
+        quietShort: true, // обращения и подписи в разделе ошибок без озвучки
+        parasTitle: 'Собери письмо'
     },
+
+    // проверка своего текста (ielts.js → runCheck); тон письма — tone у типа
+    check: { kind: 'letter', min: 150, max: 200 },
 
     // ---------- О задании ----------
     guide: {
@@ -73,7 +78,7 @@ window.IELTS_SKILLS.w1g = {
     // ---------- Типы писем ----------
     types: [
         {
-            id: 'complaint', icon: '😠', title: 'Complaint', ru: 'Жалоба (формальное)',
+            id: 'complaint', tone: 'formal', icon: '😠', title: 'Complaint', ru: 'Жалоба (формальное)',
             recognize: ['Пишешь компании, магазину, отелю, администрации', 'Имя адресата неизвестно: «Dear Sir or Madam»', 'Пункты: что случилось, в чём проблема, чего ты хочешь'],
             card: { title: 'You recently bought a coffee machine from an online shop, but it stopped working properly after a week. Write a letter to the shop.', lead: 'In your letter:', points: ['give details of what you bought', 'explain what the problem is', 'say what you would like the shop to do.'], begin: 'Begin your letter as follows: Dear Sir or Madam,' },
             plan: [
@@ -107,7 +112,7 @@ window.IELTS_SKILLS.w1g = {
             ]
         },
         {
-            id: 'request', icon: '📨', title: 'Request / Enquiry', ru: 'Просьба, запрос (формальное)',
+            id: 'request', tone: 'formal', icon: '📨', title: 'Request / Enquiry', ru: 'Просьба, запрос (формальное)',
             recognize: ['Пишешь организации: колледжу, компании, турфирме', 'Нужна информация или помощь', 'Пункты: что тебя интересует, почему, какие вопросы'],
             card: { title: 'You are planning to take an evening course at a local college. Write a letter to the college.', lead: 'In your letter:', points: ['explain which course you are interested in', 'say why you want to take it', 'ask for some information about the course.'], begin: 'Begin your letter as follows: Dear Sir or Madam,' },
             plan: [
@@ -139,7 +144,7 @@ window.IELTS_SKILLS.w1g = {
             ]
         },
         {
-            id: 'semi', icon: '🤝', title: 'Semi-formal', ru: 'Полуформальное письмо',
+            id: 'semi', tone: 'semi', icon: '🤝', title: 'Semi-formal', ru: 'Полуформальное письмо',
             recognize: ['Пишешь знакомому, но не близкому человеку: соседу, коллеге, начальнику, преподавателю', 'Обращение по фамилии: «Dear Mr Collins»', 'Тон вежливый, но тёплый, немного сокращений допустимо'],
             card: { title: 'Your neighbour has complained that your dog barks while you are at work. Write a letter to your neighbour.', lead: 'In your letter:', points: ['apologise for the problem', 'explain why it has been happening', 'say what you will do to solve it.'], begin: 'Begin your letter as follows: Dear Mr Collins,' },
             plan: [
@@ -171,7 +176,7 @@ window.IELTS_SKILLS.w1g = {
             ]
         },
         {
-            id: 'informal', icon: '😊', title: 'Informal', ru: 'Дружеское письмо',
+            id: 'informal', tone: 'informal', icon: '😊', title: 'Informal', ru: 'Дружеское письмо',
             recognize: ['Пишешь другу или родственнику', 'Обращение по имени: «Dear Kate»', 'Тон тёплый, сокращения, восклицания, разговорные фразы'],
             card: { title: 'A friend has invited you to spend a weekend at their new home in another city, but you cannot go. Write a letter to your friend.', lead: 'In your letter:', points: ['thank your friend for the invitation', 'explain why you cannot come', 'suggest another time to meet.'], begin: 'Begin your letter as follows: Dear Kate,' },
             plan: [
@@ -392,5 +397,26 @@ window.IELTS_SKILLS.w1g = {
         { g: 'error', bad: 'Can you explain me why the order is late?', good: 'Could you explain to me why the order is late?', why: 'explain something to somebody; в просьбе вежливее could.' },
         { g: 'error', bad: 'I am waiting your answer.', good: 'I look forward to your reply.', why: 'wait for, а в письме естественнее look forward to your reply.' },
         { g: 'error', bad: 'I am interesting in the job.', good: 'I am interested in the job.', why: 'interested — тот, кому интересно.' }
+    ],
+
+    // ---------- Конструктор: найди ошибку ----------
+    // [неверно|верно] — слово с ошибкой и исправление; [слово|] — лишнее слово
+    errors: [
+        { s: 'I am writing to complain [on|about] the service I received.', why: 'complain about something.' },
+        { s: 'I look forward to [hear|hearing] from you.', why: 'После look forward to — форма на -ing.' },
+        { s: 'I would be grateful if you [can|could] send me a brochure.', why: 'После would be grateful if — could.' },
+        { s: 'Thank you for your letter [from|of] 5 May.', why: 'Письмо от такого-то числа — letter of.' },
+        { s: 'I bought the coffee machine two weeks [before|ago].', why: 'Назад от сегодняшнего дня — ago.' },
+        { s: 'I am [interesting|interested] in the evening course.', why: 'interested — тот, кому интересно; interesting — тот, кто интересен.' },
+        { s: 'I am writing to [enquiry|enquire] about your courses.', why: 'После to — глагол enquire; enquiry — существительное (запрос).' },
+        { s: 'I apologise [of|for] the inconvenience.', why: 'apologise for something.' },
+        { s: 'The heating in my flat has not been [repair|repaired] yet.', why: 'Пассив: has been + третья форма — repaired.' },
+        { s: 'I would like to [informed|inform] you that I am moving out.', why: 'После would like to — начальная форма: inform.' },
+        { s: 'It was so kind of you [for|to] help me move.', why: 'It was kind of you to do something.' },
+        { s: 'I can\'t wait [for|to] see you again!', why: 'can\'t wait to do something.' },
+        { s: 'I\'m afraid I won\'t be able to [came|come] on Saturday.', why: 'После be able to — начальная форма: come.' },
+        { s: 'Please let me know [if|] whether the room has a balcony.', why: 'Лишнее if: let me know whether (или if) — одно из двух.' },
+        { s: 'I have been a loyal customer [since|for] ten years.', why: 'Период — for ten years; since — с момента (since 2015).' },
+        { s: 'The room was much smaller [that|than] advertised.', why: 'Сравнение: smaller than.' }
     ]
 };
