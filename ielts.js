@@ -747,8 +747,8 @@
                     <span class="gr-topic-sub">${L('Слова для IELTS от A2 до C2 с примерами: открываются в Словаре, учатся в Тренировке', 'IELTS words from A2 to C2 with examples: they open in the Dictionary and are learnt in Training')}</span>
                     <span class="gr-topic-meta">${cnt(vocab, ['слово', 'слова', 'слов'], ['word', 'words'])}</span></button>
             </div>
-            <p class="ie-disclaimer">${L('VocabMaster не связан с IELTS, British Council, IDP или Cambridge. Все тексты и образцы написаны для приложения и не являются официальными материалами экзамена.',
-                'VocabMaster is not affiliated with IELTS, the British Council, IDP or Cambridge. All texts and models were written for this app and are not official exam materials.')}</p>`;
+            <p class="ie-disclaimer">${L('FluentMaster не связан с IELTS, British Council, IDP или Cambridge. Все тексты и образцы написаны для приложения и не являются официальными материалами экзамена.',
+                'FluentMaster is not affiliated with IELTS, the British Council, IDP or Cambridge. All texts and models were written for this app and are not official exam materials.')}</p>`;
     }
 
     function skillHtml(sk) {

@@ -747,7 +747,7 @@ function getExamplesList(item) {
 // «Сообщить об ошибке»: готовое письмо с данными карточки, отправляет его сам пользователь из своей почты
 const REPORT_EMAIL = 'stack-forgist@proton.me';
 function reportMailUrl(item) {
-    const subject = `VocabMaster: ошибка в слове «${item.word}»`;
+    const subject = `FluentMaster: ошибка в слове «${item.word}»`;
     const body = [
         `Слово: ${item.word}`,
         `Транскрипция: ${item.transcription}`,
@@ -2553,7 +2553,7 @@ function exportData() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vocabmaster_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `fluentmaster_backup_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -2647,7 +2647,7 @@ function importData(event) {
             const newArticles = Array.isArray(parsed.articles) ? normalizeList(parsed.articles, normalizeArticle) : null;
             const newVerbs = Array.isArray(parsed.irregularVerbs) ? normalizeList(parsed.irregularVerbs, normalizeVerb) : null;
 
-            if (!newWords && !newArticles && !newVerbs) throw new Error('В файле нет данных VocabMaster');
+            if (!newWords && !newArticles && !newVerbs) throw new Error('В файле нет данных FluentMaster');
 
             const summary = [
                 newWords ? `слов: ${newWords.length}` : null,
@@ -2835,7 +2835,7 @@ function renderStats() {
 initSettings();
 initData();
 document.getElementById('accent-select').value = settings.accent;
-document.getElementById('app-version').textContent = `VocabMaster v3 · версия базы ${DATA_VERSION}`;
+document.getElementById('app-version').textContent = `FluentMaster v3 · версия базы ${DATA_VERSION}`;
 loadVoices();
 renderDictionary(true);
 updateDeckBadges();
@@ -2853,10 +2853,65 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
             const worker = reg.installing;
             if (!worker) return;
             worker.addEventListener('statechange', () => {
-                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                    showToast('Вышла новая версия. Закройте и снова откройте приложение.', 'success');
-                }
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
             });
         });
+        // раз в час и при возвращении в приложение проверяем, не вышла ли новая версия
+        const check = () => { try { reg.update(); } catch (e) { /* ignore */ } };
+        setInterval(check, 60 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     }).catch(err => console.warn('Service worker не зарегистрирован:', err));
 }
+
+// Плашка «вышла новая версия»: по кнопке страница перезагружается и подхватывает свежие файлы
+function showUpdateBar() {
+    if (document.getElementById('update-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'update-bar';
+    bar.className = 'relogin-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span class="relogin-ico">✨</span>
+        <span class="relogin-text"><b>Вышла новая версия</b><small>Прогресс сохранён. Обновите, чтобы получить изменения.</small></span>
+        <span class="relogin-actions">
+            <button class="relogin-btn" data-update="go">Обновить</button>
+            <button class="relogin-close" data-update="later" aria-label="Позже">✕</button>
+        </span>`;
+    bar.addEventListener('click', e => {
+        const a = e.target.closest('[data-update]');
+        if (!a) return;
+        if (a.dataset.update === 'go') location.reload(); else bar.remove();
+    });
+    const header = document.querySelector('.app-header');
+    if (header && header.parentNode) header.parentNode.insertBefore(bar, header.nextSibling);
+    else document.body.prepend(bar);
+}
+
+// Установка приложения: Chrome, Edge и Android дают системное окно, iPhone только через «Поделиться»
+(function initInstall() {
+    const btn = document.getElementById('install-app-btn');
+    const iosHint = document.getElementById('install-ios-hint');
+    if (!btn) return;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (standalone) return;
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferred = e;
+        btn.classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+        deferred = null;
+        btn.classList.add('hidden');
+        if (iosHint) iosHint.classList.add('hidden');
+        showToast('Приложение установлено', 'success');
+    });
+    btn.addEventListener('click', async () => {
+        if (!deferred) return;
+        deferred.prompt();
+        try { await deferred.userChoice; } catch (e) { /* ignore */ }
+        deferred = null;
+        btn.classList.add('hidden');
+    });
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIos && iosHint) iosHint.classList.remove('hidden');
+})();

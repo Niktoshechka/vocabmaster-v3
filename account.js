@@ -281,6 +281,7 @@
             updateRelogin();
             renderModal();
             if (window.Friends && Friends.onAuth) Friends.onAuth(u);
+            if (window.Pro && Pro.onAuth) Pro.onAuth(u);
         });
         return fb;
     }
@@ -634,9 +635,12 @@
                 <p class="acc-who"><b>${esc(user.displayName || user.email || 'Вы вошли')}</b>${user.displayName && user.email ? `<br><small>${esc(user.email)}</small>` : ''}</p>
                 ${user.emailVerified === false && user.providerData && user.providerData[0] && user.providerData[0].providerId === 'password' ? '<p class="hint">Почта пока не подтверждена: загляните в письмо от Firebase.</p>' : ''}
                 <p class="hint">Прогресс (слова, диалоги, серия, награды) объединяется между устройствами. Последняя синхронизация: ${syncing ? 'идёт…' : agoText(meta.lastSync)}.</p>
+                ${window.Pro ? Pro.statusHtml() : ''}
                 ${m}
                 <button class="btn-primary" data-acc="sync" ${syncing ? 'disabled' : ''}>🔄 Синхронизировать сейчас</button>
                 <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
+                ${window.Pro && Pro.isAdmin() ? '<button class="btn-secondary" data-acc="teacher">🎓 Преподаватель: выдать Про</button>' : ''}
+                ${!window.VM_ADMIN_UID ? '<button class="placement-link" data-acc="copyid">📋 Скопировать мой ID (для настройки преподавателя)</button>' : ''}
                 <button class="btn-secondary" data-acc="signout">Выйти</button>
                 <button class="btn-secondary" data-acc="close">Закрыть</button>
                 <button class="placement-link" data-acc="delete">Удалить аккаунт…</button>`;
@@ -686,6 +690,12 @@
                 else if (act === 'pick') { picking = true; renderModal(); }
                 else if (act === 'pick-done') { picking = false; renderModal(); }
                 else if (act === 'avatar') { saveAvatar(a.dataset.av); updateButton(); renderModal(); }
+                else if (act === 'teacher') { close(); if (window.Pro) Pro.openAdmin(); }
+                else if (act === 'copyid') {
+                    const id = user ? user.uid : '';
+                    if (navigator.clipboard && id) navigator.clipboard.writeText(id).then(() => showToast('ID скопирован', 'success'), () => { msg = 'ID: ' + id; renderModal(); });
+                    else { msg = 'ID: ' + id; renderModal(); }
+                }
                 else if (act === 'sync') sync({ silent: false });
                 else if (act === 'signout') signOut();
                 else if (act === 'delete') { confirmDelete = true; msg = ''; renderModal(); }
@@ -716,6 +726,8 @@
     }
 
     function close() { if (modal) modal.classList.add('hidden'); }
+
+    window.addEventListener('vm-pro-change', () => { renderModal(); });
 
     // ---------- запуск ----------
     function init() {

@@ -6,8 +6,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#ffffff">
-    <meta name="apple-mobile-web-app-title" content="VocabMaster">
-    <title>VocabMaster — Личный тренажер английского</title>
+    <meta name="apple-mobile-web-app-title" content="FluentMaster">
+    <title>FluentMaster — Личный тренажер английского</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
@@ -17,7 +17,7 @@
 
     <header class="app-header">
         <div class="header-content">
-            <h1>Vocab<span>Master</span></h1>
+            <h1>Fluent<span>Master</span></h1>
             <div class="voice-controls">
                 <label for="accent-select">Озвучка:</label>
                 <select id="accent-select" aria-label="Акцент озвучки">
@@ -420,6 +420,8 @@
             <button class="close-modal" onclick="closeSettings()">✕</button>
             <h3>⚙️ Настройки</h3>
             <button class="btn-secondary" id="guide-open-btn">🧭 Как пользоваться приложением</button>
+            <button class="btn-secondary hidden" id="install-app-btn">📲 Установить приложение</button>
+            <p class="hint hidden" id="install-ios-hint">Чтобы установить на iPhone: в Safari нажмите «Поделиться» → «На экран “Домой”».</p>
             <label for="theme-select" class="setting-label">Тема оформления</label>
             <select id="theme-select">
                 <option value="auto">🌓 Как в системе</option>
@@ -611,6 +613,7 @@
     <script src="achievements.js"></script>
     <script src="tips.js"></script>
     <script src="firebase-config.js"></script>
+    <script src="pro.js"></script>
     <script src="account.js"></script>
     <script src="friends.js"></script>
     <script src="duels.js"></script>

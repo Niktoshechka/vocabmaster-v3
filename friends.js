@@ -621,9 +621,9 @@
 
     async function share() {
         const link = inviteLink();
-        const text = `Давай учить английский вместе в VocabMaster! Мой код друга: ${st.me.code}`;
+        const text = `Давай учить английский вместе в FluentMaster! Мой код друга: ${st.me.code}`;
         if (navigator.share) {
-            try { await navigator.share({ title: 'VocabMaster', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+            try { await navigator.share({ title: 'FluentMaster', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
         }
         if (await copyText(`${text}\n${link}`)) showToast('Ссылка-приглашение скопирована: отправьте её другу.', 'success');
     }

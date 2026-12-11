@@ -11,6 +11,24 @@ service cloud.firestore {
       allow read, write: if signedIn() && me() == uid;
     }
 
+    // Подписка «Про». Поля: pro (bool), until (мс с 1970 или Timestamp: конец периода),
+    // source ('play' | 'web' | 'manual' | 'gift'), для подарка ещё note, code, at.
+    // Читает владелец записи и преподаватель. Платные записи (play, web, manual) создаёт только сервер
+    // (Admin SDK обходит эти правила). Преподаватель может выдавать, продлевать и отзывать только подарки (gift).
+    // ВАЖНО: замените ЗАМЕНИТЕ_НА_ВАШ_UID на ваш uid (Firebase → Authentication → Users → User UID).
+    function isAdmin() { return signedIn() && me() == 'ЗАМЕНИТЕ_НА_ВАШ_UID'; }
+    match /entitlements/{uid} {
+      allow get: if signedIn() && (me() == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['pro', 'until', 'source', 'note', 'code', 'at'])
+        && request.resource.data.source == 'gift'
+        && request.resource.data.pro is bool
+        && request.resource.data.until is number
+        && (resource == null || resource.data.source == 'gift');
+      allow delete: if isAdmin() && resource.data.source == 'gift';
+    }
+
     // ---------- Друзья ----------
     // Сводка для друзей (без почты). Открыть можно, только зная uid: списка всех профилей нет.
     match /profiles/{uid} {

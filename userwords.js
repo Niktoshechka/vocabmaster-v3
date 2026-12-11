@@ -157,7 +157,7 @@
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `vocabmaster-sets-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `fluentmaster-sets-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -169,7 +169,7 @@
         let data;
         try { data = JSON.parse(text); } catch (e) { return { ok: false, message: 'Файл не похож на JSON.' }; }
         if (!data || data.format !== EXPORT_FORMAT || !Array.isArray(data.sets)) {
-            return { ok: false, message: 'Это не файл наборов VocabMaster.' };
+            return { ok: false, message: 'Это не файл наборов FluentMaster.' };
         }
         const idMap = new Map();     // id из файла -> id в приложении
         let addedWords = 0;
