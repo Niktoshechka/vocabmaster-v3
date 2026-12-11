@@ -641,7 +641,7 @@ function updateBackupInfo() {
     try { iso = localStorage.getItem('vm_last_backup'); } catch (e) { /* ignore */ }
     el.textContent = iso
         ? `Последний бэкап: ${new Date(iso).toLocaleDateString('ru-RU')}`
-        : 'Бэкап ещё не скачивался. Скачайте его на вкладке «База / Импорт».';
+        : 'Бэкап ещё не скачивался. Скачайте его в настройках (⚙️ → «Резервная копия»).';
 }
 
 function openSettings() {
@@ -2522,31 +2522,6 @@ function saveWordFromReader() {
 // ==========================================
 // 8. ДОБАВЛЕНИЕ СЛОВ, ТЕКСТОВ И БЭКАП
 // ==========================================
-document.getElementById('add-word-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const wordText = document.getElementById('new-word').value.trim();
-    if (words.some(w => w.word.toLowerCase() === wordText.toLowerCase())) {
-        showToast(`Слово «${wordText}» уже есть в словаре.`, 'error');
-        return;
-    }
-    const exText = document.getElementById('new-example').value.trim();
-    words.unshift({
-        id: safeId(null, 'w_'),
-        word: wordText,
-        transcription: document.getElementById('new-transcription').value.trim(),
-        translation: document.getElementById('new-translation').value.trim(),
-        examples: exText ? [{ en: exText, ru: '' }] : [],
-        family: [],
-        level: document.getElementById('new-level').value,
-        category: document.getElementById('new-category').value,
-        status: 0,
-        lastReviewed: 0,
-        forgotten: false
-    });
-    if (saveData()) showToast('Слово добавлено в словарь', 'success');
-    e.target.reset();
-});
-
 document.getElementById('add-article-form').addEventListener('submit', (e) => {
     e.preventDefault();
     articles.unshift({
@@ -2618,7 +2593,7 @@ function openResetDialog() {
     const step1 = () => {
         box.innerHTML = `<div class="modal-content" style="max-width: 460px;">
             <h3>🗑 Сбросить весь прогресс?</h3>${warn}
-            <p class="hint">Совет: сначала скачайте резервную копию (кнопка «Скачать базу» в разделе «База / Импорт»).</p>
+            <p class="hint">Совет: сначала скачайте резервную копию (⚙️ Настройки → «Резервная копия» → «Скачать полную базу»).</p>
             <div class="reset-actions">
                 <button class="btn-secondary" data-reset="cancel">Отмена</button>
                 <button class="btn-danger" data-reset="next">Продолжить (шаг 1 из 2)</button>
