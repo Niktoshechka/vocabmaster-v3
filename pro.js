@@ -7,6 +7,8 @@
 // лежат у пользователя, поэтому по-настоящему платное (озвучка, ИИ-проверка) держите на сервере.
 // API: Pro.isPro(), Pro.until(), Pro.refresh(), Pro.gate(название, действие), Pro.paywall(название),
 //      Pro.statusHtml(), Pro.onAuth(user). Событие 'vm-pro-change' на window при смене статуса.
+// Ограничения для бесплатных включает флаг window.VM_PRO_ENFORCE = true (firebase-config.js); пока он выключен,
+// Pro.can() всегда true и ни один гейт ничего не закрывает. Состав бесплатного — объект FREE ниже.
 (function () {
     'use strict';
 
@@ -76,6 +78,7 @@
 
     // вызывается из account.js при смене состояния входа
     function onAuth(u) {
+        decorate();
         if (!u) {
             const meta = (function () { try { return JSON.parse(localStorage.getItem('vm_cloud_meta') || 'null'); } catch (e) { return null; } })();
             // сам вышел: статус не храним; сессия слетела: оставляем запомненный до повторного входа
@@ -123,12 +126,85 @@
         document.body.appendChild(box);
     }
 
+    // ---------- что бесплатно, что в Про ----------
+    // Ограничения ВЫКЛЮЧЕНЫ, пока в firebase-config.js не стоит window.VM_PRO_ENFORCE = true. Гейты расставлены
+    // заранее: при выключенном флаге они всех пропускают и ничего не меняют. Преподаватель (VM_ADMIN_UID) может
+    // включить «просмотр как бесплатный пользователь» у себя в окне аккаунта, не трогая флаг.
+    const FREE = {
+        dailyWords: 20,                                                       // новых слов в день без Про
+        modes: ['flashcards', 'quiz', 'spelling', 'scramble', 'blitz', 'mixed'], // бесплатные тренировки (mixed: классическая)
+        ieltsSubs: ['guide', 'types']                                        // бесплатные разделы IELTS: «О тесте» и «Типы заданий»
+    };
+    const MODE_NAMES = {
+        context: 'Контекст', odd: 'Лишнее слово', pairs: 'Найди пары', listen: 'На слух', revctx: 'Обратный контекст',
+        phrase: 'Собери фразу', audioctx: 'Аудио-контекст', pronounce: 'Произношение', synonyms: 'Синонимы и антонимы', story: 'Мини-история'
+    };
+    const PREVIEW_KEY = 'vm_pro_preview';
+
+    function previewFree() {
+        try { return isAdmin() && localStorage.getItem(PREVIEW_KEY) === '1'; } catch (e) { return false; }
+    }
+    function setPreviewFree(on) {
+        try { if (on) localStorage.setItem(PREVIEW_KEY, '1'); else localStorage.removeItem(PREVIEW_KEY); } catch (e) { /* ignore */ }
+        decorate();
+        emit();
+    }
+    const enforced = () => window.VM_PRO_ENFORCE === true || previewFree();
+    // можно ли пользоваться платным: ограничения выключены, есть Про, либо это преподаватель (кроме режима просмотра)
+    function can() { return !enforced() || isPro() || (isAdmin() && !previewFree()); }
+
     // Pro.gate('Экзамен IELTS', () => start()): выполняет действие для подписчика, остальным показывает окно
     function gate(feature, fn) {
-        if (isPro()) { return fn(); }
+        if (can()) { return fn(); }
         paywall(feature);
         return undefined;
     }
+
+    // тренировка слов: true — можно запускать
+    function allowMode(mode) {
+        if (can()) return true;
+        if (mode === 'mixed') {
+            const v = document.querySelector('input[name="big-variant"]:checked');
+            if (v && v.value === 'extended') { paywall('Расширенная большая тренировка'); return false; }
+            const today = window.Daily && Daily.info ? Daily.info().today : 0;
+            if (today >= FREE.dailyWords) { paywall('Больше ' + FREE.dailyWords + ' новых слов в день'); return false; }
+            return true;
+        }
+        if (FREE.modes.includes(mode)) return true;
+        paywall('Тренировка «' + (MODE_NAMES[mode] || mode) + '»');
+        return false;
+    }
+
+    // IELTS: true — переход закрыт (окно уже показано); ds — dataset нажатого элемента
+    function ieltsLocked(ds) {
+        if (can()) return false;
+        const locked = Boolean(ds.ieTrain || ds.ieSet || ds.ieVocab !== undefined || (ds.ieSub && !FREE.ieltsSubs.includes(ds.ieSub)));
+        if (locked) paywall('Расширенный IELTS: практика, фразы, тренажёры');
+        return locked;
+    }
+
+    // значок «⭐ Про» на закрытых тренировках (только когда ограничения действуют и Про нет)
+    function decorate() {
+        const lock = !can();
+        document.querySelectorAll('[onclick^="startPractice("]').forEach(el => {
+            const m = /startPractice\('([a-z]+)'\)/.exec(el.getAttribute('onclick') || '');
+            if (!m || FREE.modes.includes(m[1])) return;
+            el.classList.toggle('pro-lock', lock);
+            const has = el.querySelector('.pro-badge');
+            if (lock && !has) { const b = document.createElement('span'); b.className = 'pro-badge'; b.textContent = '⭐ Про'; el.appendChild(b); }
+            else if (!lock && has) has.remove();
+        });
+        const ext = document.querySelector('input[name="big-variant"][value="extended"]');
+        const lab = ext && ext.closest('label');
+        if (lab) {
+            lab.classList.toggle('pro-lock', lock);
+            const has = lab.querySelector('.pro-badge');
+            if (lock && !has) { const b = document.createElement('span'); b.className = 'pro-badge'; b.textContent = '⭐ Про'; lab.appendChild(b); }
+            else if (!lock && has) has.remove();
+        }
+    }
+    window.addEventListener('vm-pro-change', decorate);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorate); else decorate();
 
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
 
@@ -277,5 +353,9 @@
         reload();
     }
 
-    window.Pro = { isPro, until, refresh, onAuth, gate, paywall, statusHtml, isAdmin, openAdmin, _t: { read, GRACE_MS, normCode } };
+    window.Pro = {
+        isPro, until, refresh, onAuth, gate, paywall, statusHtml, isAdmin, openAdmin,
+        can, enforced, allowMode, ieltsLocked, previewFree, setPreviewFree, FREE,
+        _t: { read, GRACE_MS, normCode }
+    };
 })();

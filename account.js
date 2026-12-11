@@ -640,6 +640,7 @@
                 <button class="btn-primary" data-acc="sync" ${syncing ? 'disabled' : ''}>🔄 Синхронизировать сейчас</button>
                 <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
                 ${window.Pro && Pro.isAdmin() ? '<button class="btn-secondary" data-acc="teacher">🎓 Преподаватель: выдать Про</button>' : ''}
+                ${window.Pro && Pro.isAdmin() ? `<button class="btn-secondary" data-acc="preview">${Pro.previewFree() ? '👁 Выключить просмотр как бесплатный' : '👁 Посмотреть как бесплатный пользователь'}</button>` : ''}
                 ${!window.VM_ADMIN_UID ? '<button class="placement-link" data-acc="copyid">📋 Скопировать мой ID (для настройки преподавателя)</button>' : ''}
                 <button class="btn-secondary" data-acc="signout">Выйти</button>
                 <button class="btn-secondary" data-acc="close">Закрыть</button>
@@ -691,6 +692,7 @@
                 else if (act === 'pick-done') { picking = false; renderModal(); }
                 else if (act === 'avatar') { saveAvatar(a.dataset.av); updateButton(); renderModal(); }
                 else if (act === 'teacher') { close(); if (window.Pro) Pro.openAdmin(); }
+                else if (act === 'preview') { if (window.Pro) { Pro.setPreviewFree(!Pro.previewFree()); showToast(Pro.previewFree() ? 'Просмотр как бесплатный: включён' : 'Просмотр выключен: у вас снова всё открыто', 'info'); } renderModal(); }
                 else if (act === 'copyid') {
                     const id = user ? user.uid : '';
                     if (navigator.clipboard && id) navigator.clipboard.writeText(id).then(() => showToast('ID скопирован', 'success'), () => { msg = 'ID: ' + id; renderModal(); });

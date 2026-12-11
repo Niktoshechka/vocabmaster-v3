@@ -1930,6 +1930,7 @@
         if (!t) return;
         const ds = t.dataset;
         if (t.tagName === 'A') ev.preventDefault();
+        if (window.Pro && Pro.ieltsLocked(ds)) return;   // платное: практика, фразы, тренажёры (пока выключено, пропускает всех)
         if (ds.ieTile !== undefined || ds.iePlaced !== undefined) { orderTap(ds); return; }
         if (ds.ieCheck !== undefined) { orderCheck(); return; }
         if (ds.ieOpt !== undefined) { answer(Number(ds.ieOpt)); return; }

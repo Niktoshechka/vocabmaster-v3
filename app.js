@@ -1289,6 +1289,7 @@ function openShortageDialog(mode, pool, need, fill) {
 }
 
 function startPractice(mode) {
+    if (window.Pro && !Pro.allowMode(mode)) return;   // платные тренировки (пока ограничения выключены, пропускает всех)
     let pool = buildPracticePool(currentDeck, readPracticeFilters());
     const pass = modeWordFilter(mode);
     if (pass) pool = pool.filter(pass);

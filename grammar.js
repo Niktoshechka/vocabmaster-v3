@@ -590,7 +590,10 @@
         if ('grHome' in ds) return renderHome();
         if (ds.grGoto) { e.preventDefault(); return scrollToSection(view.topicId, ds.grGoto); }
         if (ds.grTrain) return startTopic(ds.grTrain, false);
-        if (ds.grTrainAll) return startTopic(ds.grTrainAll, true);
+        if (ds.grTrainAll) {
+            const tid = ds.grTrainAll;   // расширенная практика темы: платная
+            return window.Pro ? Pro.gate('Расширенная практика по теме', () => startTopic(tid, true)) : startTopic(tid, true);
+        }
         if ('grMixed' in ds) return startMixed();
         if ('grReview' in ds) return startReview();
         if (ds.grRule) { e.preventDefault(); const [tid, r] = ds.grRule.split('|'); return openRuleModal(tid, r); }

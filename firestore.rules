@@ -16,7 +16,7 @@ service cloud.firestore {
     // Читает владелец записи и преподаватель. Платные записи (play, web, manual) создаёт только сервер
     // (Admin SDK обходит эти правила). Преподаватель может выдавать, продлевать и отзывать только подарки (gift).
     // ВАЖНО: замените ЗАМЕНИТЕ_НА_ВАШ_UID на ваш uid (Firebase → Authentication → Users → User UID).
-    function isAdmin() { return signedIn() && me() == 'ЗАМЕНИТЕ_НА_ВАШ_UID'; }
+    function isAdmin() { return signedIn() && me() == '7xg6YKszr1MY6WztWKyTXF0loyi1'; }
     match /entitlements/{uid} {
       allow get: if signedIn() && (me() == uid || isAdmin());
       allow list: if isAdmin();
